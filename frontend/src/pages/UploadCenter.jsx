@@ -1,0 +1,355 @@
+import { useState, useCallback, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useDropzone } from 'react-dropzone';
+import { uploadAPI, projectsAPI, latexAPI } from '../api/client';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
+import ImageIcon from '@mui/icons-material/Image';
+import DeleteIcon from '@mui/icons-material/Delete';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import FolderIcon from '@mui/icons-material/Folder';
+import CloseIcon from '@mui/icons-material/Close';
+
+const ACCEPTED_FILES = {
+  'application/pdf': ['.pdf'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+  'text/markdown': ['.md'],
+  'text/plain': ['.txt'],
+  'image/png': ['.png'],
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/svg+xml': ['.svg'],
+};
+
+export default function UploadCenter() {
+  const [searchParams] = useSearchParams();
+  const projectId = searchParams.get('project');
+  const [activeProjectId, setActiveProjectId] = useState(projectId);
+  const [files, setFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploaded, setUploaded] = useState(false);
+  const [extractedContent, setExtractedContent] = useState([]);
+  const [templateType, setTemplateType] = useState('ieee');
+  const [recentProjects, setRecentProjects] = useState([]);
+  const navigate = useNavigate();
+
+
+  const loadRecentProjects = async () => {
+    try {
+      const res = await projectsAPI.list(0, 10);
+      setRecentProjects(res.data);
+    } catch (err) {
+      console.error('Failed to load recent projects:', err);
+    }
+  };
+
+  useEffect(() => {
+    loadRecentProjects();
+  }, []);
+
+
+  const deleteProject = async (e, id) => {
+    e.stopPropagation();
+    if (confirm('Are you sure you want to delete this project?')) {
+      try {
+        await projectsAPI.delete(id);
+        setRecentProjects((prev) => prev.filter((p) => p.id !== id));
+        if (activeProjectId === id) setActiveProjectId(null);
+      } catch (err) {
+        console.error('Failed to delete project:', err);
+      }
+    }
+  };
+
+  const onDrop = useCallback((acceptedFiles) => {
+    setFiles((prev) => [...prev, ...acceptedFiles]);
+    setUploaded(false);
+    setExtractedContent([]);
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: ACCEPTED_FILES,
+    maxSize: 100 * 1024 * 1024,
+  });
+
+  const removeFile = (index) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleUpload = async () => {
+    if (files.length === 0) return;
+
+    let currentProjectId = activeProjectId;
+
+    if (!currentProjectId) {
+      try {
+        const res = await projectsAPI.create({ title: files[0].name.replace(/\.[^/.]+$/, '') });
+        currentProjectId = res.data.id;
+        setActiveProjectId(currentProjectId);
+      } catch (err) {
+        console.error('Failed to create project:', err);
+        return;
+      }
+    }
+
+    setUploading(true);
+    setUploadProgress(0);
+
+    try {
+      await uploadAPI.uploadFiles(currentProjectId, files, (event) => {
+        const progress = Math.round((event.loaded * 100) / event.total);
+        setUploadProgress(progress);
+      });
+
+      setUploadProgress(100);
+
+      try {
+        const projectRes = await projectsAPI.get(currentProjectId);
+        if (projectRes.data.documents) {
+           setExtractedContent(projectRes.data.documents);
+        }
+      } catch (err) {
+         console.error('Failed to fetch project data for preview', err);
+      }
+      
+      setUploaded(true);
+      loadRecentProjects(); // refresh list
+    } catch (err) {
+      console.error('Upload failed:', err);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const getFileIcon = (file) => {
+    if (file.type.startsWith('image/')) return <ImageIcon style={{ color: 'var(--color-accent-500)' }} />;
+    return <InsertDriveFileIcon style={{ color: 'var(--color-primary-500)' }} />;
+  };
+
+  const handleProceedToLatex = () => {
+    navigate(`/editor?project=${activeProjectId}&template=${templateType}`);
+  };
+
+  return (
+    <div className="page-container animate-fadeIn">
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '2rem' }}>
+        {/* Main Upload Area */}
+        <div>
+          <div style={{ marginBottom: '2rem' }}>
+            <h2>Upload Documents</h2>
+            <p style={{ color: 'var(--text-secondary)' }}>
+              Drag & drop your DOCX, PDF, Markdown, or images to extract content.
+            </p>
+          </div>
+
+          {!uploaded ? (
+            <>
+              <div
+                {...getRootProps()}
+                className={`dropzone ${isDragActive ? 'active' : ''}`}
+                style={{
+                  padding: '4rem 2rem',
+                  textAlign: 'center',
+                  background: isDragActive ? 'rgba(99, 102, 241, 0.05)' : 'var(--surface-card)',
+                  border: `2px dashed ${isDragActive ? 'var(--color-primary-500)' : 'var(--border-color)'}`,
+                  borderRadius: 'var(--radius-xl)',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                  marginBottom: '2rem',
+                }}
+              >
+                <input {...getInputProps()} />
+                <CloudUploadIcon style={{ fontSize: 48, color: 'var(--color-primary-500)', marginBottom: '1rem' }} />
+                <h3>Drop files here or click to browse</h3>
+                <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem', fontSize: '0.9rem' }}>
+                  Supports PDF, DOCX, MD, TXT, PNG, JPG (Max 100MB)
+                </p>
+              </div>
+
+              {files.length > 0 && (
+                <div className="card" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
+                  <h4 style={{ marginBottom: '1rem' }}>Selected Files ({files.length})</h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    {files.map((file, index) => (
+                      <div
+                        key={`${file.name}-${index}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '0.75rem',
+                          background: 'var(--surface-bg)',
+                          borderRadius: 'var(--radius-md)',
+                          border: '1px solid var(--border-color)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                          {getFileIcon(file)}
+                          <div>
+                            <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{file.name}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                              {(file.size / 1024 / 1024).toFixed(2)} MB
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => removeFile(index)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: 'var(--text-muted)',
+                            cursor: 'pointer',
+                            padding: '0.25rem',
+                          }}
+                          disabled={uploading}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    <button
+                      onClick={handleUpload}
+                      disabled={uploading}
+                      className="btn btn-primary"
+                      style={{ width: uploading ? '100%' : 'auto' }}
+                    >
+                      {uploading ? `Uploading... ${uploadProgress}%` : 'Process Files'}
+                    </button>
+                  </div>
+                  
+                  {uploading && (
+                    <div className="progress-bar" style={{ marginTop: '1rem' }}>
+                      <div className="progress-fill" style={{ width: `${uploadProgress}%` }} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="card animate-scaleIn" style={{ padding: '2rem', textAlign: 'center' }}>
+              <CheckCircleIcon style={{ fontSize: 64, color: 'var(--color-success)', marginBottom: '1rem' }} />
+              <h3 style={{ marginBottom: '0.5rem' }}>Processing Complete</h3>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
+                Files uploaded and content extracted successfully!
+              </p>
+
+              <div style={{ background: 'var(--surface-bg)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', textAlign: 'left', marginBottom: '2rem' }}>
+                <h4 style={{ marginBottom: '1rem' }}>Next Step: Choose Template</h4>
+                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                  {['ieee', 'springer', 'acm', 'elsevier', 'nature'].map((type) => (
+                    <label
+                      key={type}
+                      style={{
+                        padding: '0.75rem 1rem',
+                        border: `2px solid ${templateType === type ? 'var(--color-primary-500)' : 'var(--border-color)'}`,
+                        borderRadius: 'var(--radius-md)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        background: templateType === type ? 'rgba(99, 102, 241, 0.05)' : 'transparent',
+                        textTransform: 'uppercase',
+                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        transition: 'all 0.2s',
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name="template"
+                        value={type}
+                        checked={templateType === type}
+                        onChange={(e) => setTemplateType(e.target.value)}
+                        style={{ display: 'none' }}
+                      />
+                      {type}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <button onClick={handleProceedToLatex} className="btn btn-primary" style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
+                Continue to LaTeX Editor <PlayArrowIcon style={{ marginLeft: '0.5rem' }} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Sidebar: Recent Projects */}
+        <div style={{ borderLeft: '1px solid var(--border-color)', paddingLeft: '2rem' }}>
+          <h3 style={{ marginBottom: '1.5rem', fontSize: '1.25rem' }}>Recent Projects</h3>
+          {recentProjects.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No recent projects found.</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {recentProjects.map((project) => (
+                <div
+                  key={project.id}
+                  className={`card ${activeProjectId === project.id ? 'card-glow' : ''}`}
+                  style={{
+                    padding: '1rem',
+                    cursor: 'pointer',
+                    position: 'relative',
+                    transition: 'all 0.2s'
+                  }}
+                  onClick={() => setActiveProjectId(project.id)}
+                >
+                  <button
+                    onClick={(e) => deleteProject(e, project.id)}
+                    style={{
+                      position: 'absolute',
+                      top: '0.5rem',
+                      right: '0.5rem',
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '0.25rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: '50%'
+                    }}
+                    onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = 'var(--color-error)'; }}
+                    onMouseOut={(e) => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--text-muted)'; }}
+                    title="Delete Project"
+                  >
+                    <CloseIcon fontSize="small" />
+                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem', paddingRight: '1.5rem' }}>
+                    <FolderIcon style={{ color: 'var(--color-primary-500)', fontSize: 20 }} />
+                    <h4 style={{ fontSize: '0.95rem', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {project.title}
+                    </h4>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      {new Date(project.updated_at).toLocaleDateString()}
+                    </span>
+                    <span className={`badge badge-${project.status === 'compiled' ? 'success' : project.status === 'failed' ? 'error' : 'info'}`} style={{ fontSize: '0.65rem' }}>
+                      {project.status}
+                    </span>
+                  </div>
+                  {activeProjectId === project.id && (
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); navigate(`/editor?project=${project.id}`); }} 
+                      className="btn btn-secondary" 
+                      style={{ width: '100%', marginTop: '0.75rem', padding: '0.4rem', fontSize: '0.8rem' }}
+                    >
+                      Open in Editor
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

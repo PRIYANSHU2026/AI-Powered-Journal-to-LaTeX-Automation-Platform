@@ -1,0 +1,552 @@
+import { useState, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { latexAPI, projectsAPI } from '../api/client';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import EditIcon from '@mui/icons-material/Edit';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ImageIcon from '@mui/icons-material/Image';
+import TextFieldsIcon from '@mui/icons-material/TextFields';
+import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
+import SmartToyIcon from '@mui/icons-material/SmartToy';
+import TableChartIcon from '@mui/icons-material/TableChart';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+
+const SECTION_TYPES = [
+  { value: 'abstract', label: 'Abstract' },
+  { value: 'keywords', label: 'Keywords' },
+  { value: 'introduction', label: 'Introduction' },
+  { value: 'literature_review', label: 'Literature Review' },
+  { value: 'methodology', label: 'Methodology' },
+  { value: 'experimental_setup', label: 'Experimental Setup' },
+  { value: 'results', label: 'Results' },
+  { value: 'discussion', label: 'Discussion' },
+  { value: 'conclusion', label: 'Conclusion' },
+  { value: 'future_work', label: 'Future Work' },
+  { value: 'acknowledgments', label: 'Acknowledgments' },
+  { value: 'references', label: 'References' },
+  { value: 'other', label: 'Other' },
+];
+
+const SECTION_COLORS = {
+  abstract: '#8b5cf6',
+  keywords: '#06b6d4',
+  introduction: '#3b82f6',
+  literature_review: '#6366f1',
+  methodology: '#10b981',
+  experimental_setup: '#f59e0b',
+  results: '#ef4444',
+  discussion: '#ec4899',
+  conclusion: '#14b8a6',
+  future_work: '#a855f7',
+  acknowledgments: '#64748b',
+  references: '#78716c',
+  other: '#94a3b8',
+};
+
+export default function ReviewClassification({ projectIdProp = null, embedded = false, onSave = null }) {
+  const [searchParams] = useSearchParams();
+  const projectId = projectIdProp || searchParams.get('project');
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(true);
+  const [classified, setClassified] = useState(null);
+  const [images, setImages] = useState([]);
+  const [editingIdx, setEditingIdx] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [templateType, setTemplateType] = useState('ieee');
+  const [ollamaModels, setOllamaModels] = useState(null);
+  const [selectedModel, setSelectedModel] = useState('');
+  const [enhancingIdx, setEnhancingIdx] = useState(null);
+
+
+
+  const detectModels = async () => {
+    try {
+      const res = await latexAPI.detectModels();
+      setOllamaModels(res.data);
+      if (res.data.llm_models && res.data.llm_models.length > 0) {
+        setSelectedModel(res.data.llm_models[0].name);
+      }
+    } catch (err) {
+      console.error('Model detection failed:', err);
+    }
+  };
+
+  const runClassification = async () => {
+    setLoading(true);
+    try {
+      const res = await latexAPI.classify(projectId);
+      setClassified(res.data.classified);
+      setImages(res.data.images || []);
+    } catch (err) {
+      console.error('Classification failed:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!projectId) return;
+    runClassification();
+    detectModels();
+  }, [projectId]);
+
+  const handleSectionChange = (idx, field, value) => {
+    setClassified(prev => {
+      const updated = { ...prev };
+      updated.sections = [...updated.sections];
+      updated.sections[idx] = { ...updated.sections[idx], [field]: value };
+      return updated;
+    });
+  };
+
+  const handleTitleChange = (value) => {
+    setClassified(prev => ({ ...prev, title: value }));
+  };
+
+  const handleAuthorsChange = (value) => {
+    setClassified(prev => ({ ...prev, authors: value }));
+  };
+
+  const addSection = () => {
+    setClassified(prev => ({
+      ...prev,
+      sections: [...prev.sections, { type: 'other', heading: 'New Section', content: '' }]
+    }));
+    setEditingIdx(classified.sections.length);
+  };
+
+  const removeSection = (idx) => {
+    setClassified(prev => ({
+      ...prev,
+      sections: prev.sections.filter((_, i) => i !== idx)
+    }));
+    if (editingIdx === idx) setEditingIdx(null);
+  };
+
+  const handleAIEnhance = async (idx, enhanceType) => {
+    const sec = classified.sections[idx];
+    if (!sec.content) return;
+
+    setEnhancingIdx(idx);
+    try {
+      const res = await latexAPI.aiEnhance({
+        project_id: projectId,
+        section_type: sec.type,
+        content: sec.content,
+        enhance_type: enhanceType,
+        model_name: selectedModel || undefined,
+      });
+      if (res.data.enhanced_content) {
+        handleSectionChange(idx, 'content', res.data.enhanced_content);
+        setEditingIdx(idx); // Open editor to show result
+      }
+    } catch (err) {
+      console.error('AI enhance failed:', err);
+      alert('AI enhance failed: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setEnhancingIdx(null);
+    }
+  };
+
+  const handleSaveAndContinue = async () => {
+    setSaving(true);
+    try {
+      await latexAPI.updateClassification({ project_id: projectId, classified });
+      if (embedded && onSave) {
+        onSave();
+      } else if (!embedded) {
+        navigate(`/editor?project=${projectId}&template=${templateType}`);
+      }
+    } catch (err) {
+      console.error('Save failed:', err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="page-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>⚡</div>
+          <h2 style={{ marginBottom: '0.5rem' }}>Classifying Sections...</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Local regex detection — no AI, instant processing</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!classified) {
+    return (
+      <div className="page-container">
+        <h2>No classification data</h2>
+        <p style={{ color: 'var(--text-muted)' }}>Upload a document first, then come back here.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={embedded ? "" : "page-container"} style={{ 
+      maxWidth: embedded ? 'none' : 1000, 
+      margin: embedded ? '0' : '0 auto',
+      padding: embedded ? '0' : undefined,
+      height: embedded ? '100%' : undefined,
+      display: embedded ? 'flex' : undefined,
+      flexDirection: embedded ? 'column' : undefined,
+    }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem', padding: embedded ? '1rem' : undefined }}>
+        <div>
+          <h1 style={{ marginBottom: '0.25rem' }}>Review Classification</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+            {classified.sections.length} sections detected • Edit any section below before generating LaTeX
+          </p>
+        </div>
+        <select
+          value={templateType}
+          onChange={(e) => setTemplateType(e.target.value)}
+          style={{
+            padding: '0.5rem 1rem',
+            background: 'var(--surface-bg)',
+            border: '1px solid var(--surface-border)',
+            borderRadius: 'var(--radius-md)',
+            color: 'var(--text-primary)',
+            fontSize: '0.8rem',
+          }}
+        >
+          <option value="ieee">IEEE</option>
+          <option value="springer">Springer</option>
+          <option value="acm">ACM</option>
+          <option value="elsevier">Elsevier</option>
+          <option value="nature">Nature</option>
+        </select>
+      </div>
+
+      {/* Content Area (Scrollable if embedded) */}
+      <div style={{ 
+        flex: 1, 
+        overflowY: embedded ? 'auto' : 'visible',
+        padding: embedded ? '0 1rem 1rem 1rem' : undefined
+      }}>
+        {/* Ollama Model Detection Card */}
+        <div className="card" style={{
+          padding: '1rem', marginBottom: '1.5rem',
+          background: ollamaModels?.available 
+            ? 'rgba(16, 185, 129, 0.08)' 
+            : 'rgba(239, 68, 68, 0.08)',
+          border: `1px solid ${ollamaModels?.available ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+        }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <SmartToyIcon style={{ color: ollamaModels?.available ? 'var(--color-success)' : 'var(--color-error)' }} />
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.25rem' }}>
+              Local Ollama {ollamaModels?.available ? '● Connected' : '○ Not Running'}
+            </div>
+            {ollamaModels?.available ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.75rem', alignItems: 'center' }}>
+                {ollamaModels.llm_models?.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{ padding: '0.2rem 0.5rem', background: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: 'var(--radius-sm)', color: '#60a5fa' }}>
+                      LLM Models:
+                    </span>
+                    <select
+                      value={selectedModel}
+                      onChange={(e) => setSelectedModel(e.target.value)}
+                      style={{
+                        padding: '0.2rem 0.5rem',
+                        background: 'var(--surface-bg)',
+                        border: '1px solid var(--surface-border)',
+                        borderRadius: 'var(--radius-sm)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.75rem',
+                      }}
+                    >
+                      {ollamaModels.llm_models.map(m => (
+                        <option key={m.name} value={m.name}>{m.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {ollamaModels.vision_models?.length > 0 && (
+                  <span style={{ padding: '0.2rem 0.5rem', background: 'rgba(168, 85, 247, 0.15)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: 'var(--radius-sm)', color: '#c084fc' }}>
+                    OCR/Vision: {ollamaModels.vision_models.map(m => m.name).join(', ')}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                Run <code style={{ background: 'var(--surface-bg)', padding: '0.1rem 0.3rem', borderRadius: 3 }}>ollama serve</code> to enable AI-enhanced formatting (tables, lists, rewrites)
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Title & Authors */}
+      <div className="card" style={{ padding: '1.25rem', marginBottom: '1rem', borderLeft: '4px solid var(--color-primary-500)' }}>
+        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary-400)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: '0.5rem' }}>
+          Paper Title
+        </label>
+        <input
+          value={classified.title}
+          onChange={(e) => handleTitleChange(e.target.value)}
+          style={{
+            width: '100%',
+            padding: '0.625rem 0.75rem',
+            background: 'var(--surface-bg)',
+            border: '1px solid var(--surface-border)',
+            borderRadius: 'var(--radius-sm)',
+            color: 'var(--text-primary)',
+            fontSize: '1rem',
+            fontWeight: 600,
+          }}
+        />
+      </div>
+
+      <div className="card" style={{ padding: '1.25rem', marginBottom: '1.5rem', borderLeft: '4px solid var(--color-accent-500)' }}>
+        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-accent-400)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: '0.5rem' }}>
+          Authors
+        </label>
+        <textarea
+          value={classified.authors}
+          onChange={(e) => handleAuthorsChange(e.target.value)}
+          rows={3}
+          style={{
+            width: '100%',
+            padding: '0.625rem 0.75rem',
+            background: 'var(--surface-bg)',
+            border: '1px solid var(--surface-border)',
+            borderRadius: 'var(--radius-sm)',
+            color: 'var(--text-primary)',
+            fontSize: '0.875rem',
+            resize: 'vertical',
+            fontFamily: 'inherit',
+          }}
+        />
+      </div>
+
+      {/* Sections */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+        <h3 style={{ fontSize: '1rem' }}>
+          <TextFieldsIcon fontSize="small" style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
+          Detected Sections
+        </h3>
+        <button onClick={addSection} className="btn btn-secondary" style={{ fontSize: '0.8rem' }}>
+          <AddIcon fontSize="small" /> Add Section
+        </button>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
+        {classified.sections.map((sec, idx) => (
+          <div
+            key={idx}
+            className="card"
+            style={{
+              padding: '1rem',
+              borderLeft: `4px solid ${SECTION_COLORS[sec.type] || '#94a3b8'}`,
+              transition: 'all 0.2s',
+              opacity: enhancingIdx === idx ? 0.7 : 1,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: editingIdx === idx ? '0.75rem' : 0, flexWrap: 'wrap' }}>
+              {/* Section Type Selector */}
+              <select
+                value={sec.type}
+                onChange={(e) => handleSectionChange(idx, 'type', e.target.value)}
+                style={{
+                  padding: '0.3rem 0.4rem',
+                  background: `${SECTION_COLORS[sec.type] || '#94a3b8'}22`,
+                  border: `1px solid ${SECTION_COLORS[sec.type] || '#94a3b8'}55`,
+                  borderRadius: 'var(--radius-sm)',
+                  color: SECTION_COLORS[sec.type] || '#94a3b8',
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  minWidth: 120,
+                }}
+              >
+                {SECTION_TYPES.map(st => (
+                  <option key={st.value} value={st.value}>{st.label}</option>
+                ))}
+              </select>
+
+              {/* Heading */}
+              <span style={{ flex: 1, fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-primary)' }}>
+                {sec.heading}
+              </span>
+
+              {/* Content Length */}
+              <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                {sec.content?.length || 0} chars
+              </span>
+
+              {/* AI Enhance buttons (only if Ollama available) */}
+              {ollamaModels?.available && (
+                <>
+                  <button
+                    onClick={() => handleAIEnhance(idx, 'tabular')}
+                    disabled={enhancingIdx !== null}
+                    className="btn btn-icon btn-secondary"
+                    style={{ fontSize: '0.65rem', padding: '0.2rem 0.4rem' }}
+                    title="AI: Convert to Table"
+                  >
+                    <TableChartIcon style={{ fontSize: 16 }} />
+                  </button>
+                  <button
+                    onClick={() => handleAIEnhance(idx, 'itemize')}
+                    disabled={enhancingIdx !== null}
+                    className="btn btn-icon btn-secondary"
+                    style={{ fontSize: '0.65rem', padding: '0.2rem 0.4rem' }}
+                    title="AI: Convert to List"
+                  >
+                    <FormatListBulletedIcon style={{ fontSize: 16 }} />
+                  </button>
+                  <button
+                    onClick={() => handleAIEnhance(idx, 'format')}
+                    disabled={enhancingIdx !== null}
+                    className="btn btn-icon btn-secondary"
+                    style={{ fontSize: '0.65rem', padding: '0.2rem 0.4rem' }}
+                    title="AI: Format LaTeX"
+                  >
+                    <AutoFixHighIcon style={{ fontSize: 16 }} />
+                  </button>
+                </>
+              )}
+
+              {/* Edit Toggle */}
+              <button
+                onClick={() => setEditingIdx(editingIdx === idx ? null : idx)}
+                className="btn btn-icon btn-secondary"
+                style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem' }}
+                title="Edit content"
+              >
+                <EditIcon style={{ fontSize: 16 }} />
+              </button>
+
+              {/* Delete */}
+              <button
+                onClick={() => removeSection(idx)}
+                className="btn btn-icon btn-secondary"
+                style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem', color: 'var(--color-error)' }}
+                title="Remove section"
+              >
+                <DeleteIcon style={{ fontSize: 16 }} />
+              </button>
+            </div>
+
+            {/* Enhancing indicator */}
+            {enhancingIdx === idx && (
+              <div style={{ padding: '0.5rem', fontSize: '0.75rem', color: 'var(--color-primary-400)', fontWeight: 500 }}>
+                ⚡ AI enhancing via Ollama... (processing single section)
+              </div>
+            )}
+
+            {/* Expanded editor */}
+            {editingIdx === idx && (
+              <textarea
+                value={sec.content}
+                onChange={(e) => handleSectionChange(idx, 'content', e.target.value)}
+                rows={12}
+                style={{
+                  width: '100%',
+                  padding: '0.75rem',
+                  background: 'var(--surface-bg)',
+                  border: '1px solid var(--surface-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.8rem',
+                  fontFamily: "'JetBrains Mono', monospace",
+                  resize: 'vertical',
+                  lineHeight: 1.5,
+                }}
+              />
+            )}
+
+            {/* Collapsed preview */}
+            {editingIdx !== idx && enhancingIdx !== idx && sec.content && (
+              <div
+                style={{
+                  marginTop: '0.5rem',
+                  fontSize: '0.75rem',
+                  color: 'var(--text-muted)',
+                  maxHeight: 60,
+                  overflow: 'hidden',
+                  lineHeight: 1.4,
+                }}
+              >
+                {sec.content.substring(0, 200)}{sec.content.length > 200 ? '...' : ''}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Images */}
+      {images.length > 0 && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>
+            <ImageIcon fontSize="small" style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
+            Uploaded Images ({images.length})
+          </h3>
+          <div className="card" style={{ padding: '1rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+              {images.map((img, idx) => (
+                <div key={idx} style={{
+                  padding: '0.5rem 0.75rem',
+                  background: 'var(--surface-bg)',
+                  border: '1px solid var(--surface-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '0.8rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  color: 'var(--color-accent-400)',
+                }}>
+                  <ImageIcon fontSize="small" />
+                  {img}
+                </div>
+              ))}
+            </div>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.75rem' }}>
+              These images will be automatically included as \includegraphics in your LaTeX document.
+            </p>
+          </div>
+        </div>
+      )}
+
+      </div> {/* End Content Area */}
+
+      {/* Confirm Button */}
+      <div style={{ 
+        position: 'sticky', 
+        bottom: 0, 
+        padding: embedded ? '1rem' : '1rem 0', 
+        background: 'var(--page-bg)',
+        borderTop: '1px solid var(--surface-border)',
+        display: 'flex',
+        gap: '1rem',
+        justifyContent: 'flex-end',
+      }}>
+        <button
+          onClick={runClassification}
+          className="btn btn-secondary"
+          style={{ padding: '0.75rem 1.5rem' }}
+        >
+          Re-classify
+        </button>
+        <button
+          onClick={handleSaveAndContinue}
+          disabled={saving}
+          className="btn btn-primary"
+          style={{ padding: '0.75rem 2rem', fontSize: '0.9rem' }}
+        >
+          <CheckCircleIcon fontSize="small" style={{ marginRight: '0.5rem' }} />
+          {saving ? 'Saving...' : (embedded ? 'Save Classification' : 'Confirm & Continue to Editor')}
+          {!embedded && <ArrowForwardIcon fontSize="small" style={{ marginLeft: '0.5rem' }} />}
+        </button>
+      </div>
+    </div>
+  );
+}
