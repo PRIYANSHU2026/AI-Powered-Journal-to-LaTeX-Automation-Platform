@@ -9,9 +9,9 @@ export const JOURNAL_TEMPLATES = [
   },
   {
     id: 'springer',
-    name: 'Springer Journal',
-    publisher: 'Springer',
-    description: 'Springer journal article with single-column layout',
+    name: 'Springer Nature',
+    publisher: 'Springer Nature',
+    description: 'Springer Nature (sn-jnl) template for journals',
     icon: '📘',
     color: '#1565C0',
   },

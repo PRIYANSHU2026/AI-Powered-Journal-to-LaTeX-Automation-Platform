@@ -36,9 +36,13 @@ def _escape_latex(text: str) -> str:
         ch = text[i]
         if ch == '\\':
             # Check if this is already a LaTeX command
-            if i + 1 < len(text) and text[i+1].isalpha():
-                # Looks like a LaTeX command, preserve it
-                result.append(ch)
+            if i + 1 < len(text):
+                next_char = text[i+1]
+                if next_char.isalpha() or next_char in ['%', '&', '$', '#', '_', '{', '}']:
+                    # Looks like a LaTeX command, preserve it
+                    result.append(ch)
+                else:
+                    result.append(r'\textbackslash{}')
             else:
                 result.append(r'\textbackslash{}')
         elif ch == '&':
@@ -96,6 +100,10 @@ def _make_label(heading: str) -> str:
 def _parse_authors_for_ieee(raw_authors: str, sections: list = None) -> str:
     """Parse raw author text or structured author blocks into IEEE \\IEEEauthorblockN format."""
     
+    # If the user or AI provided raw LaTeX author block, use it directly
+    if "\\IEEEauthorblockN" in raw_authors:
+        return raw_authors
+        
     names = []
     affiliations = []
     emails = []
@@ -174,6 +182,43 @@ def _parse_authors_for_ieee(raw_authors: str, sections: list = None) -> str:
     return "\n\\and\n".join(author_blocks)
 
 
+def _parse_authors_generic(raw_authors: str, sections: list = None) -> str:
+    """Parse authors for generic templates like Springer sn-jnl."""
+    # If the user or AI provided raw LaTeX author block, use it directly
+    if "\\author" in raw_authors:
+        return raw_authors
+        
+    names = []
+    affiliations = []
+    emails = []
+    
+    if sections:
+        for sec in sections:
+            type_lower = sec.get("type", "").lower()
+            if type_lower == "author":
+                names.append(sec.get("content", "").strip())
+            elif type_lower == "affiliation":
+                affiliations.append(sec.get("content", "").strip())
+            elif type_lower == "email":
+                emails.append(sec.get("content", "").strip())
+                
+    if not names:
+        safe_authors = _escape_latex(raw_authors.split('\n')[0]) if raw_authors else "Author Name"
+        return f"\\author{{{safe_authors}}}"
+        
+    author_blocks = []
+    for i, name in enumerate(names):
+        safe_name = _escape_latex(name)
+        author_blocks.append(f"\\author*[{i+1}]{{\\fnm{{{safe_name}}}}}")
+        if i < len(emails):
+            author_blocks[-1] += f"\\email{{{_escape_latex(emails[i])}}}"
+            
+        affil = affiliations[i] if i < len(affiliations) else (affiliations[0] if affiliations else "Affiliation")
+        author_blocks.append(f"\\affil[{i+1}]{{{_escape_latex(affil)}}}")
+        
+    return "\n\n".join(author_blocks)
+
+
 def _format_keywords_elsevier(keywords_text: str) -> str:
     """Format keywords for Elsevier with \\sep."""
     parts = re.split(r"[,;]|\s*\\sep\s*", keywords_text)
@@ -237,10 +282,15 @@ def fill_template(
     sections_by_type["equations"] = classified.get("equations", [])
 
     # If custom template code is provided, use the placeholder substitution engine
-    if custom_template_code and "{{TITLE}}" in custom_template_code:
-        return _fill_with_placeholders(
-            custom_template_code, title, authors, sections, sections_by_type, image_filenames
-        )
+    if custom_template_code:
+        if "{{TITLE}}" in custom_template_code:
+            return _fill_with_placeholders(
+                custom_template_code, title, authors, sections, sections_by_type, image_filenames, template_type
+            )
+        else:
+            return _fill_custom_template_naive(
+                custom_template_code, title, authors, sections, sections_by_type, image_filenames
+            )
 
     # Otherwise check if the built-in template for this type has placeholders
     from app.journal_templates.ieee import IEEE_CONFIG
@@ -261,7 +311,7 @@ def fill_template(
 
     if template_code and "{{TITLE}}" in template_code:
         return _fill_with_placeholders(
-            template_code, title, authors, sections, sections_by_type, image_filenames
+            template_code, title, authors, sections, sections_by_type, image_filenames, template_type
         )
 
     # Fallback: legacy per-template Python filler functions
@@ -276,7 +326,7 @@ def fill_template(
     return filler(title, authors, sections, sections_by_type, image_filenames)
 
 
-def _fill_with_placeholders(
+def _fill_custom_template_naive(
     template_code: str,
     title: str,
     authors: str,
@@ -284,10 +334,104 @@ def _fill_with_placeholders(
     sections_by_type: dict,
     image_filenames: list[str] | None,
 ) -> str:
+    """Fallback naive substitution for custom templates lacking placeholders.
+    Finds the \\begin{document}...\\end{document} and replaces contents, and manually swaps out \\title and \\author if present.
+    """
+    import re
+    from app.agents.reference_agent import reference_agent
+    
+    safe_title = _escape_latex(title)
+    # Generic author block
+    author_block = _parse_authors_generic(authors, sections)
+
+    abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
+    abstract = _escape_latex(_strip_latex_wrappers(abstract_raw))
+
+    keywords_raw = sections_by_type.get("keywords", {}).get("content", "")
+    keywords = _escape_latex(_strip_latex_wrappers(keywords_raw))
+
+    tables = sections_by_type.get("tables", [])
+    figures = sections_by_type.get("figures", [])
+    equations = sections_by_type.get("equations", [])
+    algorithms = [s for s in sections if s["type"] in ["algorithm", "code block"]]
+
+    body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
+    
+    references_raw = sections_by_type.get("references", {}).get("content", "")
+    ref_items = reference_agent.process_references(references_raw) if references_raw else ""
+
+    # Try to smartly replace content while preserving the custom template's layout
+    doc_match = re.search(r'(.*?\\begin\{document\})(.*?)(\\end\{document\}.*)', template_code, re.DOTALL)
+    
+    if doc_match:
+        preamble = doc_match.group(1)
+        original_body = doc_match.group(2)
+        postamble = doc_match.group(3)
+        
+        # 1. Inject Title and Authors at the end of the preamble to safely override defaults
+        preamble += f"\n\\title{{{safe_title}}}\n{author_block}\n"
+        
+        # 2. Replace Abstract securely
+        if abstract:
+            abstract_pattern = r'\\begin\{abstract\}(.*?)\\end\{abstract\}'
+            if re.search(abstract_pattern, original_body, re.DOTALL):
+                original_body = re.sub(abstract_pattern, lambda _: f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}", original_body, flags=re.DOTALL)
+            else:
+                # If no abstract environment, try injecting after maketitle
+                original_body = re.sub(r'(\\maketitle)', lambda m: f"{m.group(1)}\n\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}\n", original_body)
+
+        # 3. Replace Keywords securely
+        if keywords:
+            kw_pattern = r'\\begin\{keywords\}(.*?)\\end\{keywords\}'
+            if re.search(kw_pattern, original_body, re.DOTALL):
+                original_body = re.sub(kw_pattern, lambda _: f"\\begin{{keywords}}\n{keywords}\n\\end{{keywords}}", original_body, flags=re.DOTALL)
+            elif re.search(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', original_body, re.DOTALL):
+                original_body = re.sub(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', lambda _: f"\\begin{{IEEEkeywords}}\n{keywords}\n\\end{{IEEEkeywords}}", original_body, flags=re.DOTALL)
+                
+        # 4. Replace Body text (from first section to bibliography)
+        section_match = re.search(r'\\section\*?\{', original_body)
+        bib_match = re.search(r'\\begin\{thebibliography\}|\\bibliographystyle\{|\\bibliography\{', original_body)
+        
+        start_idx = section_match.start() if section_match else -1
+        end_idx = bib_match.start() if bib_match else len(original_body)
+        
+        if start_idx != -1 and start_idx < end_idx:
+            # We found the dummy text bounds! Replace dummy body with our generated body
+            original_body = original_body[:start_idx] + "\n" + body + "\n" + original_body[end_idx:]
+        else:
+            # Fallback if no sections found, just append before end
+            original_body += "\n" + body + "\n"
+            
+        # 5. Replace Bibliography securely
+        if ref_items:
+            bib_pattern = r'\\begin\{thebibliography\}(?:\{.*?\})?(.*?)\\end\{thebibliography\}'
+            if re.search(bib_pattern, original_body, re.DOTALL):
+                original_body = re.sub(bib_pattern, lambda _: f"\\begin{{thebibliography}}{{10}}\n{ref_items}\n\\end{{thebibliography}}", original_body, flags=re.DOTALL)
+            else:
+                original_body += f"\n\\begin{{thebibliography}}{{10}}\n{ref_items}\n\\end{{thebibliography}}\n"
+                
+        return preamble + "\\begin{document}" + original_body + postamble
+        
+    return template_code
+
+
+def _fill_with_placeholders(
+    template_code: str,
+    title: str,
+    authors: str,
+    sections: list,
+    sections_by_type: dict,
+    image_filenames: list[str] | None,
+    template_type: str = "ieee",
+) -> str:
     """Fill a template that uses {{PLACEHOLDER}} syntax."""
 
     safe_title = _escape_latex(title)
-    author_block = _parse_authors_for_ieee(authors, sections)
+    
+    if template_type == "ieee":
+        author_block = _parse_authors_for_ieee(authors, sections)
+    else:
+        author_block = _parse_authors_generic(authors, sections)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
     abstract = _escape_latex(_strip_latex_wrappers(abstract_raw))
@@ -336,7 +480,12 @@ def _fill_with_placeholders(
 
 
 def _build_body_sections(sections: list, sections_by_type: dict, image_filenames: list[str] | None, tables: list = None, figures: list = None, equations: list = None, algorithms: list = None, starred: bool = False) -> str:
-    """Build the body sections (everything except abstract, keywords, references), interweaving media."""
+    """Build the body sections (everything except abstract, keywords, references), interweaving media.
+    
+    Uses SPATIAL placement: media elements are placed at the end of the section
+    whose page_range contains them, NOT based on text references.
+    """
+    import re
     skip_types = {"abstract", "keywords", "references", "acknowledgments", "author", "affiliation", "email", "orcid"}
     body_parts = []
     
@@ -346,21 +495,26 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
     algorithms = algorithms or []
     
     star = "*" if starred else ""
-
-    # Estimate roughly where elements go by evenly distributing them across sections
-    # In a real pipeline, we'd use 'block_id' or 'page' mappings
-    num_sections = max(1, len([s for s in sections if s["type"] not in skip_types]))
     
-    # Simple distribution queues
-    t_queue = list(tables)
-    f_queue = list(figures)
-    e_queue = list(equations)
-    a_queue = list(algorithms)
+    placed_media = set()  # Track placed items to prevent duplicates
 
+    def _get_actual_image_name(f_item):
+        if image_filenames:
+            for name in image_filenames:
+                if name.startswith(f_item["id"]):
+                    f_item["id"] = name.rsplit('.', 1)[0]
+                    return f_item
+        return f_item
+
+    # Build a list of body sections with their page ranges
+    body_sections = []
     for sec in sections:
         if sec["type"] in skip_types:
             continue
-            
+        page_range = sec.get("page_range", [])
+        body_sections.append((sec, set(page_range) if page_range else set()))
+
+    for sec_idx, (sec, pages) in enumerate(body_sections):
         heading = SECTION_HEADING_MAP.get(sec["type"].lower(), sec.get("heading", "Section"))
         label = _make_label(heading)
         content_raw = sec.get("content", "")
@@ -369,35 +523,65 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
         
         body_parts.append(f"\\section{star}{{{heading}}}")
         body_parts.append(f"\\label{{sec:{label}}}")
-        body_parts.append(content)
         
-        # Inject an item from each queue if available
-        if t_queue:
-            t = t_queue.pop(0)
-            body_parts.append("\n" + table_agent.process_all([t]) + "\n")
-        if f_queue:
-            f = f_queue.pop(0)
-            # Find the actual filename if we have image_filenames
-            if image_filenames:
-                for name in image_filenames:
-                    if name.startswith(f["id"]):
-                        f["id"] = name.rsplit('.', 1)[0]
-            body_parts.append("\n" + figure_agent.process_all([f]) + "\n")
-        if e_queue:
-            e = e_queue.pop(0)
-            body_parts.append("\n" + equation_agent.process_all([e]) + "\n")
-        if a_queue:
-            a = a_queue.pop(0)
-            body_parts.append("\n" + algorithm_agent.process_all([a]) + "\n")
-            
+        # Output paragraphs
+        paragraphs = re.split(r'\n{2,}', content)
+        for para in paragraphs:
+            para = para.strip()
+            if not para:
+                continue
+            body_parts.append(para)
+        
+        # Spatial media placement: place media whose page falls within this section's page range
+        # If no page_range info, fall back to sequential placement for the last section
+        is_last_body = (sec_idx == len(body_sections) - 1)
+        
+        # Place tables that belong to this section's pages
+        for tbl in tables:
+            tbl_id = tbl.get("id", id(tbl))
+            if tbl_id in placed_media:
+                continue
+            tbl_page = tbl.get("page", 0)
+            if (pages and tbl_page in pages) or (not pages and is_last_body):
+                body_parts.append("\n" + table_agent.process_all([tbl]) + "\n")
+                placed_media.add(tbl_id)
+        
+        # Place figures that belong to this section's pages
+        for fig in figures:
+            fig_id = fig.get("id")
+            if fig_id in placed_media:
+                continue
+            fig_page = fig.get("page", 0)
+            if (pages and fig_page in pages) or (not pages and is_last_body):
+                fig = _get_actual_image_name(fig)
+                body_parts.append("\n" + figure_agent.process_all([fig]) + "\n")
+                placed_media.add(fig_id)
+        
+        # Place equations that belong to this section's pages
+        for eq in equations:
+            eq_id = eq.get("id", id(eq))
+            if eq_id in placed_media:
+                continue
+            eq_page = eq.get("page", 0)
+            if (pages and eq_page in pages) or (not pages and is_last_body):
+                body_parts.append("\n" + equation_agent.process_all([eq]) + "\n")
+                placed_media.add(eq_id)
+        
         body_parts.append("")
 
-    # If any leftovers remain, append them to the final section
-    if t_queue or f_queue or e_queue or a_queue:
-        if t_queue: body_parts.append("\n" + table_agent.process_all(t_queue))
-        if f_queue: body_parts.append("\n" + figure_agent.process_all(f_queue))
-        if e_queue: body_parts.append("\n" + equation_agent.process_all(e_queue))
-        if a_queue: body_parts.append("\n" + algorithm_agent.process_all(a_queue))
+    # Dump any remaining unplaced media at the end of body (before References)
+    remaining_tables = [t for t in tables if t.get("id", id(t)) not in placed_media]
+    remaining_figures = [f for f in figures if f.get("id") not in placed_media]
+    remaining_equations = [e for e in equations if e.get("id", id(e)) not in placed_media]
+    
+    if remaining_tables:
+        body_parts.append("\n" + table_agent.process_all(remaining_tables))
+    if remaining_figures:
+        for i, f in enumerate(remaining_figures):
+            remaining_figures[i] = _get_actual_image_name(f)
+        body_parts.append("\n" + figure_agent.process_all(remaining_figures))
+    if remaining_equations:
+        body_parts.append("\n" + equation_agent.process_all(remaining_equations))
 
     return "\n".join(body_parts)
 

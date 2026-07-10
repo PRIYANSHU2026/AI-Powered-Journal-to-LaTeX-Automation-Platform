@@ -29,6 +29,15 @@ class Template(Base, TimestampMixin):
     is_builtin: Mapped[bool] = mapped_column(default=True)
     template_code: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    # --- New fields for Template Knowledge Engine ---
+    knowledge_graph: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    file_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    original_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    publisher: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    subject_area: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    owner_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
     # Relationships
     projects = relationship("Project", back_populates="template")
     saved_templates = relationship("SavedTemplate", back_populates="template", cascade="all, delete-orphan")

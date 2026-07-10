@@ -6,47 +6,47 @@
 
 /* CSS Custom Properties */
 :root {
-  /* Primary Palette — Deep Indigo to Violet */
-  --color-primary-50: #eef2ff;
-  --color-primary-100: #e0e7ff;
-  --color-primary-200: #c7d2fe;
-  --color-primary-300: #a5b4fc;
-  --color-primary-400: #818cf8;
-  --color-primary-500: #6366f1;
-  --color-primary-600: #4f46e5;
-  --color-primary-700: #4338ca;
-  --color-primary-800: #3730a3;
-  --color-primary-900: #312e81;
+  /* Primary Palette — JNCASR Blue Theme */
+  --color-primary-50: #EAF4FB;
+  --color-primary-100: #d0e7f7;
+  --color-primary-200: #a7d0f0;
+  --color-primary-300: #74b3e6;
+  --color-primary-400: #2F80C3; /* Secondary Blue */
+  --color-primary-500: #0D5EA8; /* Deep Royal Blue */
+  --color-primary-600: #0a4c8a;
+  --color-primary-700: #083c6d;
+  --color-primary-800: #062f55;
+  --color-primary-900: #04203a;
 
-  /* Accent — Academic Teal */
-  --color-accent-400: #2dd4bf;
-  --color-accent-500: #14b8a6;
-  --color-accent-600: #0d9488;
+  /* Accent */
+  --color-accent-400: #5FA5DD;
+  --color-accent-500: #2F80C3; /* Secondary Blue */
+  --color-accent-600: #25659B;
 
   /* Surface Colors — Light Mode */
-  --surface-bg: #f8fafc;
-  --surface-card: #ffffff;
-  --surface-elevated: #ffffff;
-  --surface-border: #e2e8f0;
+  --surface-bg: #EAF4FB; /* Light Blue Background */
+  --surface-card: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --surface-border: #E5E7EB; /* Light Gray */
 
   /* Text Colors */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
-  --text-inverse: #f8fafc;
+  --text-primary: #222222; /* Charcoal */
+  --text-secondary: #5F6368; /* Slate Gray */
+  --text-muted: #9CA3AF;
+  --text-inverse: #FFFFFF;
 
   /* Semantic */
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-error: #ef4444;
-  --color-info: #3b82f6;
+  --color-info: #2F80C3;
 
   /* Shadows */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-  --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(13, 94, 168, 0.05), 0 4px 6px -4px rgba(13, 94, 168, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(13, 94, 168, 0.05), 0 8px 10px -6px rgba(13, 94, 168, 0.05);
+  --shadow-glow: 0 0 20px rgba(13, 94, 168, 0.2);
 
   /* Radii — Utilitarian/Academic */
   --radius-sm: 2px;
@@ -79,7 +79,7 @@
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
-  --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.4);
+  --shadow-glow: 0 0 30px rgba(47, 128, 195, 0.3);
 }
 
 /* ============== Base Reset ============== */
@@ -135,7 +135,7 @@ h4 { font-size: 1.25rem; }
 
 [data-theme="dark"] .glass {
   background: rgba(15, 23, 42, 0.6);
-  border-color: rgba(99, 102, 241, 0.15);
+  border-color: rgba(47, 128, 195, 0.15);
 }
 
 /* ============== Cards ============== */
@@ -181,12 +181,12 @@ h4 { font-size: 1.25rem; }
 .btn-primary {
   background: linear-gradient(135deg, var(--color-primary-500), var(--color-primary-700));
   color: white;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 2px 8px rgba(13, 94, 168, 0.25);
 }
 
 .btn-primary:hover {
   background: linear-gradient(135deg, var(--color-primary-400), var(--color-primary-600));
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 4px 16px rgba(13, 94, 168, 0.35);
   transform: translateY(-1px);
 }
 
@@ -218,10 +218,10 @@ h4 { font-size: 1.25rem; }
 
 /* ============== Gradient Backgrounds ============== */
 .gradient-hero {
-  background-color: #0c1827; /* Deep Oxford blue */
+  background-color: var(--surface-bg); /* Soft Sky Blue or White */
   background-image: 
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(13, 94, 168, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 94, 168, 0.05) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -247,8 +247,8 @@ h4 { font-size: 1.25rem; }
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.2); }
-  50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.4); }
+  0%, 100% { box-shadow: 0 0 20px rgba(13, 94, 168, 0.15); }
+  50% { box-shadow: 0 0 40px rgba(13, 94, 168, 0.3); }
 }
 
 @keyframes float {
@@ -320,7 +320,7 @@ h4 { font-size: 1.25rem; }
 
 [data-theme="dark"] .dropzone:hover,
 [data-theme="dark"] .dropzone-active {
-  background: rgba(99, 102, 241, 0.05);
+  background: rgba(47, 128, 195, 0.05);
 }
 
 /* ============== Progress Bar ============== */
@@ -422,4 +422,43 @@ h4 { font-size: 1.25rem; }
     flex-direction: column;
     height: auto;
   }
+}
+
+/* ============== Logo Carousel ============== */
+@keyframes scrollX {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.carousel-container {
+  overflow: hidden;
+  white-space: nowrap;
+  width: 100%;
+  position: relative;
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+}
+
+.carousel-track {
+  display: inline-flex;
+  gap: 4rem;
+  align-items: center;
+  animation: scrollX 30s linear infinite;
+  width: max-content;
+}
+
+.carousel-track:hover {
+  animation-play-state: paused;
+}
+
+.carousel-track img {
+  height: 48px;
+  max-width: 200px;
+  object-fit: contain;
+  filter: grayscale(100%) opacity(60%);
+  transition: all var(--transition-normal);
+}
+
+.carousel-track img:hover {
+  filter: grayscale(0%) opacity(100%);
 }

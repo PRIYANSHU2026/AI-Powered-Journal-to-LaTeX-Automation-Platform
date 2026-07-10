@@ -11,6 +11,7 @@ class DocumentResponse(BaseModel):
     project_id: str
     filename: str
     original_filename: str
+    file_path: str
     file_type: str
     file_size: int
     is_scanned: bool | None

@@ -1,6 +1,6 @@
 """Template repository for template management."""
 
-from sqlalchemy import select, desc
+from sqlalchemy import select, desc, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.template import Template
@@ -26,6 +26,33 @@ class TemplateRepository(BaseRepository[Template]):
         """Get all built-in templates."""
         result = await db.execute(
             select(Template).where(Template.is_builtin == True)
+        )
+        return list(result.scalars().all())
+
+    async def get_all_for_user(
+        self, db: AsyncSession, user_id: str
+    ) -> list[Template]:
+        """Get all templates visible to a user (built-in + user-owned)."""
+        result = await db.execute(
+            select(Template)
+            .where(
+                or_(
+                    Template.is_builtin == True,
+                    Template.owner_id == user_id,
+                )
+            )
+            .order_by(desc(Template.created_at))
+        )
+        return list(result.scalars().all())
+
+    async def get_user_templates(
+        self, db: AsyncSession, user_id: str
+    ) -> list[Template]:
+        """Get only user-uploaded templates."""
+        result = await db.execute(
+            select(Template)
+            .where(Template.owner_id == user_id)
+            .order_by(desc(Template.created_at))
         )
         return list(result.scalars().all())
 

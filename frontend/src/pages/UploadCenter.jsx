@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
-import { uploadAPI, projectsAPI, latexAPI } from '../api/client';
+import { uploadAPI, projectsAPI } from '../api/client';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import ImageIcon from '@mui/icons-material/Image';
@@ -10,6 +10,9 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import FolderIcon from '@mui/icons-material/Folder';
 import CloseIcon from '@mui/icons-material/Close';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import ReviewClassification from './ReviewClassification';
 
 const ACCEPTED_FILES = {
   'application/pdf': ['.pdf'],
@@ -25,15 +28,24 @@ export default function UploadCenter() {
   const [searchParams] = useSearchParams();
   const projectId = searchParams.get('project');
   const [activeProjectId, setActiveProjectId] = useState(projectId);
+  const [selectedProjectData, setSelectedProjectData] = useState(null);
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploaded, setUploaded] = useState(false);
-  const [extractedContent, setExtractedContent] = useState([]);
   const [templateType, setTemplateType] = useState('ieee');
   const [recentProjects, setRecentProjects] = useState([]);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (activeProjectId) {
+      projectsAPI.get(activeProjectId)
+        .then((res) => setSelectedProjectData(res.data))
+        .catch(err => console.error("Failed to fetch project data", err));
+    } else {
+      setSelectedProjectData(null);
+    }
+  }, [activeProjectId]);
 
   const loadRecentProjects = async () => {
     try {
@@ -65,7 +77,6 @@ export default function UploadCenter() {
   const onDrop = useCallback((acceptedFiles) => {
     setFiles((prev) => [...prev, ...acceptedFiles]);
     setUploaded(false);
-    setExtractedContent([]);
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -107,9 +118,7 @@ export default function UploadCenter() {
 
       try {
         const projectRes = await projectsAPI.get(currentProjectId);
-        if (projectRes.data.documents) {
-           setExtractedContent(projectRes.data.documents);
-        }
+        setSelectedProjectData(projectRes.data);
       } catch (err) {
          console.error('Failed to fetch project data for preview', err);
       }
@@ -128,9 +137,7 @@ export default function UploadCenter() {
     return <InsertDriveFileIcon style={{ color: 'var(--color-primary-500)' }} />;
   };
 
-  const handleProceedToLatex = () => {
-    navigate(`/editor?project=${activeProjectId}&template=${templateType}`);
-  };
+  // removed handleProceedToLatex since ReviewClassification handles it
 
   return (
     <div className="page-container animate-fadeIn">
@@ -144,7 +151,63 @@ export default function UploadCenter() {
             </p>
           </div>
 
-          {!uploaded ? (
+          {activeProjectId && selectedProjectData && !uploading && !uploaded && files.length === 0 ? (
+            <div className="animate-fadeIn" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 180px)', background: 'var(--surface-bg)', borderRadius: 'var(--radius-xl)', overflow: 'hidden', border: '1px solid var(--border-color)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
+              {/* Header Bar */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', background: 'var(--surface-card)', borderBottom: '1px solid var(--border-color)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                  <button 
+                    onClick={() => setActiveProjectId(null)}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.875rem' }}
+                  >
+                    <ArrowBackIcon fontSize="small" /> Back to Uploads
+                  </button>
+                  <h3 style={{ margin: 0, fontWeight: 600 }}>{selectedProjectData.title || 'Untitled Project'}</h3>
+                </div>
+              </div>
+
+              {/* Side-by-Side Content */}
+              <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+                {/* Left: Review Classification */}
+                <div style={{ flex: 1, borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                  <div style={{ padding: '0.75rem 1rem', background: 'var(--surface-card)', borderBottom: '1px solid var(--border-color)', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Review Classification
+                  </div>
+                  <div style={{ flex: 1, overflow: 'hidden' }}>
+                    <ReviewClassification projectIdProp={activeProjectId} embedded={true} mode="upload" initialTemplate={templateType} />
+                  </div>
+                </div>
+
+                {/* Right: PDF Preview */}
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#323639' }}>
+                  <div style={{ padding: '0.75rem 1rem', background: 'var(--surface-card)', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <PictureAsPdfIcon style={{ color: 'var(--color-primary-500)', fontSize: '1.25rem' }} />
+                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Document Preview</span>
+                  </div>
+                  <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                    {selectedProjectData.documents?.find(d => d.file_type === 'pdf') ? (
+                      <iframe 
+                        src={`/api/v1/latex/pdf?path=${encodeURIComponent(selectedProjectData.documents.find(d => d.file_type === 'pdf').file_path)}`} 
+                        style={{ width: '100%', height: '100%', border: 'none' }} 
+                        title="Document Preview" 
+                      />
+                    ) : selectedProjectData.documents?.length > 0 ? (
+                      <div style={{ padding: '2rem', textAlign: 'center', color: '#fff' }}>
+                        <InsertDriveFileIcon style={{ fontSize: 64, color: 'rgba(255,255,255,0.5)', marginBottom: '1rem' }} />
+                        <h3 style={{ marginBottom: '0.5rem' }}>{selectedProjectData.documents[0].original_filename}</h3>
+                        <p style={{ opacity: 0.7 }}>Visual preview is only available for PDF files.</p>
+                      </div>
+                    ) : (
+                      <div style={{ padding: '2rem', textAlign: 'center', color: '#fff' }}>
+                        <FolderIcon style={{ fontSize: 64, color: 'rgba(255,255,255,0.2)', marginBottom: '1rem' }} />
+                        <p style={{ opacity: 0.7 }}>No documents uploaded yet.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : !uploaded ? (
             <>
               <div
                 {...getRootProps()}
@@ -253,29 +316,45 @@ export default function UploadCenter() {
                         alignItems: 'center',
                         gap: '0.5rem',
                         background: templateType === type ? 'rgba(99, 102, 241, 0.05)' : 'transparent',
-                        textTransform: 'uppercase',
-                        fontSize: '0.875rem',
-                        fontWeight: 600,
                         transition: 'all 0.2s',
                       }}
                     >
                       <input
                         type="radio"
-                        name="template"
+                        name="templateType"
                         value={type}
                         checked={templateType === type}
                         onChange={(e) => setTemplateType(e.target.value)}
-                        style={{ display: 'none' }}
+                        style={{ margin: 0 }}
                       />
-                      {type}
+                      <span style={{ textTransform: 'uppercase', fontWeight: 500, fontSize: '0.9rem' }}>{type}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
-              <button onClick={handleProceedToLatex} className="btn btn-primary" style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
-                Continue to LaTeX Editor <PlayArrowIcon style={{ marginLeft: '0.5rem' }} />
-              </button>
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setUploaded(false);
+                    setFiles([]);
+                    setActiveProjectId(null);
+                  }}
+                  style={{ background: 'var(--surface-bg)', border: '1px solid var(--border-color)' }}
+                >
+                  Upload More Files
+                </button>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setUploaded(false);
+                    setFiles([]);
+                  }}
+                >
+                  Review Classification & PDF
+                </button>
+              </div>
             </div>
           )}
         </div>

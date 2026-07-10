@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { latexAPI, projectsAPI } from '../api/client';
+import { latexAPI, projectsAPI, templatesAPI } from '../api/client';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
@@ -45,7 +45,7 @@ const SECTION_COLORS = {
   other: '#94a3b8',
 };
 
-export default function ReviewClassification({ projectIdProp = null, embedded = false, onSave = null }) {
+export default function ReviewClassification({ projectIdProp = null, embedded = false, onSave = null, initialTemplate = 'ieee', mode = 'page' }) {
   const [searchParams] = useSearchParams();
   const projectId = projectIdProp || searchParams.get('project');
   const navigate = useNavigate();
@@ -55,10 +55,11 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
   const [images, setImages] = useState([]);
   const [editingIdx, setEditingIdx] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [templateType, setTemplateType] = useState('ieee');
+  const [templateType, setTemplateType] = useState(initialTemplate);
   const [ollamaModels, setOllamaModels] = useState(null);
   const [selectedModel, setSelectedModel] = useState('');
   const [enhancingIdx, setEnhancingIdx] = useState(null);
+  const [templatesList, setTemplatesList] = useState([]);
 
 
 
@@ -91,7 +92,20 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
     if (!projectId) return;
     runClassification();
     detectModels();
+    
+    // Fetch templates for the dropdown
+    templatesAPI.list()
+      .then(res => {
+        setTemplatesList(res.data);
+      })
+      .catch(err => console.error('Failed to load templates:', err));
   }, [projectId]);
+
+  useEffect(() => {
+    if (initialTemplate) {
+      setTemplateType(initialTemplate);
+    }
+  }, [initialTemplate]);
 
   const handleSectionChange = (idx, field, value) => {
     setClassified(prev => {
@@ -155,9 +169,10 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
     setSaving(true);
     try {
       await latexAPI.updateClassification({ project_id: projectId, classified });
-      if (embedded && onSave) {
-        onSave();
-      } else if (!embedded) {
+      if (onSave) {
+        onSave(classified, templateType);
+      }
+      if (!embedded || mode === 'upload') {
         navigate(`/editor?project=${projectId}&template=${templateType}`);
       }
     } catch (err) {
@@ -207,7 +222,12 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
         </div>
         <select
           value={templateType}
-          onChange={(e) => setTemplateType(e.target.value)}
+          onChange={(e) => {
+            setTemplateType(e.target.value);
+            if (mode === 'editor' && onSave) {
+              onSave(classified, e.target.value); // Trigger template change in editor
+            }
+          }}
           style={{
             padding: '0.5rem 1rem',
             background: 'var(--surface-bg)',
@@ -217,11 +237,30 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
             fontSize: '0.8rem',
           }}
         >
-          <option value="ieee">IEEE</option>
-          <option value="springer">Springer</option>
-          <option value="acm">ACM</option>
-          <option value="elsevier">Elsevier</option>
-          <option value="nature">Nature</option>
+          {templatesList.length > 0 ? (
+            <>
+              <optgroup label="Built-in Templates">
+                {templatesList.filter(t => t.is_builtin).map(t => (
+                  <option key={t.id || t.name} value={t.journal_type || t.id}>{t.name}</option>
+                ))}
+              </optgroup>
+              {templatesList.filter(t => !t.is_builtin).length > 0 && (
+                <optgroup label="Custom Templates">
+                  {templatesList.filter(t => !t.is_builtin).map(t => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </optgroup>
+              )}
+            </>
+          ) : (
+            <>
+              <option value="ieee">IEEE</option>
+              <option value="springer">Springer</option>
+              <option value="acm">ACM</option>
+              <option value="elsevier">Elsevier</option>
+              <option value="nature">Nature</option>
+            </>
+          )}
         </select>
       </div>
 
@@ -543,8 +582,8 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
           style={{ padding: '0.75rem 2rem', fontSize: '0.9rem' }}
         >
           <CheckCircleIcon fontSize="small" style={{ marginRight: '0.5rem' }} />
-          {saving ? 'Saving...' : (embedded ? 'Save Classification' : 'Confirm & Continue to Editor')}
-          {!embedded && <ArrowForwardIcon fontSize="small" style={{ marginLeft: '0.5rem' }} />}
+          {saving ? 'Saving...' : (mode === 'editor' ? 'Save Classification' : 'Save & Continue to Editor')}
+          {mode !== 'editor' && <ArrowForwardIcon fontSize="small" style={{ marginLeft: '0.5rem' }} />}
         </button>
       </div>
     </div>

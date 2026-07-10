@@ -72,6 +72,51 @@ Format:
             
         return "\n\\and\n".join(blocks)
         
+    def format_springer(self, authors: list[dict]) -> str:
+        """Format structured authors into Springer sn-jnl LaTeX block."""
+        if not authors:
+            return "\\author{Unknown Author}"
+            
+        unique_affils = []
+        author_blocks = []
+        affil_blocks = []
+        
+        for a in authors:
+            affil = a.get("affiliation", "")
+            if affil and affil not in unique_affils:
+                unique_affils.append(affil)
+                
+        for i, a in enumerate(authors):
+            name = self._escape(a.get("name", "Unknown Author"))
+            affil = a.get("affiliation", "")
+            email = self._escape(a.get("email", ""))
+            is_corr = a.get("is_corresponding", False)
+            
+            # Use * for first author if no explicit corresponding author is found
+            if i == 0 and not any(x.get("is_corresponding") for x in authors):
+                is_corr = True
+                
+            cmd = "\\author*" if is_corr else "\\author"
+            
+            if affil:
+                idx = unique_affils.index(affil) + 1
+                author_str = f"{cmd}[{idx}]{{{name}}}"
+            else:
+                author_str = f"{cmd}{{{name}}}"
+                
+            if email:
+                author_str += f"\\email{{{email}}}"
+                
+            author_blocks.append(author_str)
+            
+        for i, affil in enumerate(unique_affils):
+            idx = i + 1
+            cmd = "\\affil*" if idx == 1 else "\\affil"
+            safe_affil = self._escape(affil)
+            affil_blocks.append(f"{cmd}[{idx}]{{{safe_affil}}}")
+            
+        return "\n".join(author_blocks) + "\n\n" + "\n".join(affil_blocks)
+        
     def _escape(self, text: str) -> str:
         if not text:
             return ""

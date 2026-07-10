@@ -13,10 +13,10 @@ class ReferenceAgent:
             return ""
 
         # Pre-process: sometimes OCR squashes everything into one line.
-        # We look for markers like [1], 1., or 1) and insert newlines before them.
-        # This handles cases like "... 2)T. LIU ET AL." where there's no space.
+        # To avoid splitting on DOIs (10.1109) or decimals (1.5), we require a space.
+        # We only match [1] or 1. (followed by space).
         text = re.sub(
-            r'(?<!^)(?<!\n)\s*(\[\d{1,3}\]|\b\d{1,3}\.\s?|(?<!\()\b\d{1,3}\)\s?)', 
+            r'(?<!^)(?<!\n)\s*(\[\d{1,3}\]|\b\d{1,3}\.\s+(?=[A-Z]))', 
             r'\n\1', 
             references_text.strip()
         )
@@ -38,8 +38,8 @@ class ReferenceAgent:
                 continue
 
             # Check if this line starts a new reference entry
-            # Matches: "[1]", "1. ", "1)"
-            if re.match(r"^\[\d{1,3}\]|^\d{1,3}\.\s|^\d{1,3}\)", stripped):
+            # Matches: "[1]", "[1] ", "1. " (must have space to avoid DOI false positives)
+            if re.match(r"^\[\d{1,3}\]\s*|^\d{1,3}\.\s+", stripped):
                 # Save the previous reference if we have one
                 if current_ref:
                     ref_count += 1
@@ -47,7 +47,7 @@ class ReferenceAgent:
                     items.append(f"\\bibitem{{ref{ref_count}}} {ref_text}")
                 
                 # Strip the numbering marker from the beginning
-                cleaned = re.sub(r"^\[\d{1,3}\]\s*|^\d{1,3}\.\s*|^\d{1,3}\)\s*", "", stripped)
+                cleaned = re.sub(r"^\[\d{1,3}\]\s*|^\d{1,3}\.\s+", "", stripped)
                 current_ref = [cleaned]
             else:
                 # Continuation of the current reference

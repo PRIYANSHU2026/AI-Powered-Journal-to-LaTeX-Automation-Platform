@@ -12,22 +12,40 @@ class FigureAgent:
         Args:
             figure: dict with 'id', 'page', and optionally 'caption', 'image_path'.
         """
-        # We don't have the actual image extracted as a file via PyMuPDF yet,
-        # but we can format the block for it.
         latex_lines = []
-        latex_lines.append("\\begin{figure}[htbp]")
+        
+        # Determine if it should be wide based on bounding box
+        # Standard two-column page width is ~600, single column is ~250
+        # If width > 300, it's likely a wide figure spanning both columns
+        is_wide = False
+        bbox = figure.get("bbox")
+        if bbox and len(bbox) == 4:
+            width = bbox[2] - bbox[0]
+            if width > 300:
+                is_wide = True
+                
+        env_name = "figure*" if is_wide else "figure"
+        
+        latex_lines.append(f"\\begin{{{env_name}}}[htbp]")
         latex_lines.append("\\centering")
         
         image_name = figure.get("id", "image")
         latex_lines.append(f"\\includegraphics[width=\\linewidth]{{{image_name}.png}}")
         
-        caption = figure.get("caption", f"Extracted figure from page {figure.get('page', '?')}.")
-        # Escape underscores to prevent 'Missing $ inserted' math mode errors
-        caption = caption.replace('\\_', '_').replace('_', '\\_')
-        latex_lines.append(f"\\caption{{{caption}}}")
+        raw_caption = figure.get("caption", f"Extracted figure from page {figure.get('page', '?')}.")
+        # Strip hallucinated prefixes to prevent double-numbering (e.g. "Fig. 1. Fig. 1.")
+        import re
+        clean_caption = re.sub(r'^(?:(?i)fig(?:ure)?\.?\s*\d+[\.\:]?\s*)+', '', raw_caption).strip()
+        if not clean_caption:
+            clean_caption = "Extracted figure."
+            
+        # Escape underscores
+        clean_caption = clean_caption.replace('\\_', '_').replace('_', '\\_')
+        
+        latex_lines.append(f"\\caption{{{clean_caption}}}")
         latex_lines.append(f"\\label{{fig:{image_name}}}")
         
-        latex_lines.append("\\end{figure}")
+        latex_lines.append(f"\\end{{{env_name}}}")
         
         return "\n".join(latex_lines)
 

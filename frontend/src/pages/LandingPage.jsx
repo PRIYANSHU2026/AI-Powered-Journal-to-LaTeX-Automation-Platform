@@ -62,13 +62,13 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="gradient-hero" style={{ display: 'flex', minHeight: '100vh', width: '100vw', overflow: 'hidden', position: 'relative', alignItems: 'center' }}>
+    <div className="gradient-hero" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100vw', overflow: 'hidden', position: 'relative' }}>
       
       {/* Interactive AI Floating Elements */}
-      <div className="animate-float" style={{ position: 'absolute', top: '5%', left: '10%', width: '40vw', height: '40vw', background: 'radial-gradient(circle, rgba(20,184,166,0.08) 0%, transparent 60%)', borderRadius: '50%', zIndex: 0 }} />
-      <div className="animate-float" style={{ position: 'absolute', bottom: '-10%', right: '5%', width: '35vw', height: '35vw', background: 'radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 60%)', borderRadius: '50%', zIndex: 0, animationDelay: '2s' }} />
+      <div className="animate-float" style={{ position: 'absolute', top: '5%', left: '10%', width: '40vw', height: '40vw', background: 'radial-gradient(circle, rgba(13,94,168,0.05) 0%, transparent 60%)', borderRadius: '50%', zIndex: 0 }} />
+      <div className="animate-float" style={{ position: 'absolute', bottom: '-10%', right: '5%', width: '35vw', height: '35vw', background: 'radial-gradient(circle, rgba(47,128,195,0.06) 0%, transparent 60%)', borderRadius: '50%', zIndex: 0, animationDelay: '2s' }} />
 
-      <div style={{ display: 'flex', width: '100%', maxWidth: '1400px', margin: '0 auto', zIndex: 1, position: 'relative', alignItems: 'center', justifyContent: 'space-between', padding: '2rem 4rem' }}>
+      <div style={{ display: 'flex', flex: 1, width: '100%', maxWidth: '1400px', margin: '0 auto', zIndex: 1, position: 'relative', alignItems: 'center', justifyContent: 'space-between', padding: '2rem 4rem' }}>
         
         {/* Left Area: Hero & Features */}
         <div style={{ flex: '1.2', display: 'flex', flexDirection: 'column', paddingRight: '4rem' }}>
@@ -88,15 +88,15 @@ export default function LandingPage() {
             <AutoFixHighIcon style={{ color: 'white', fontSize: 28 }} />
           </div>
           <div>
-            <span style={{ fontWeight: 900, fontSize: '1.5rem', color: 'white' }}>AutoLaTeX</span>
-            <span style={{ fontSize: '0.85rem', color: 'var(--color-primary-300)', display: 'block', marginTop: -4 }}>Research Assistant</span>
+            <span style={{ fontWeight: 900, fontSize: '1.5rem', color: 'var(--text-primary)' }}>AutoLaTeX</span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--color-primary-500)', display: 'block', marginTop: -4 }}>Research Assistant</span>
           </div>
         </header>
 
         <div className="animate-fadeIn" style={{ marginTop: '4rem', marginBottom: 'auto', maxWidth: 700 }}>
           <div
             className="badge badge-info"
-            style={{ marginBottom: '1.5rem', background: 'rgba(99, 102, 241, 0.2)', color: 'var(--color-primary-200)', fontSize: '0.9rem', padding: '0.5rem 1rem' }}
+            style={{ marginBottom: '1.5rem', background: 'rgba(13, 94, 168, 0.1)', color: 'var(--color-primary-600)', fontSize: '0.9rem', padding: '0.5rem 1rem' }}
           >
             ✨ The Future of Academic Publishing
           </div>
@@ -105,7 +105,7 @@ export default function LandingPage() {
               fontSize: '4.5rem',
               fontWeight: 900,
               lineHeight: 1.05,
-              color: 'white',
+              color: 'var(--text-primary)',
               marginBottom: '1.5rem',
               letterSpacing: '-0.04em',
             }}
@@ -113,7 +113,7 @@ export default function LandingPage() {
             Draft to{' '}
             <span
               style={{
-                color: 'var(--color-accent-500)',
+                color: 'var(--color-primary-500)',
               }}
             >
               Publication
@@ -123,7 +123,7 @@ export default function LandingPage() {
           <p
             style={{
               fontSize: '1.25rem',
-              color: 'var(--color-primary-100)',
+              color: 'var(--text-secondary)',
               lineHeight: 1.6,
               marginBottom: '3rem',
             }}
@@ -135,16 +135,18 @@ export default function LandingPage() {
             {features.map((f, i) => (
               <div key={i} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
                 <div style={{ 
-                  background: 'rgba(255,255,255,0.1)', 
+                  background: 'var(--surface-card)', 
                   padding: '0.75rem', 
                   borderRadius: '1rem',
-                  color: 'var(--color-primary-300)'
+                  color: 'var(--color-primary-500)',
+                  border: '1px solid var(--surface-border)',
+                  boxShadow: 'var(--shadow-sm)'
                 }}>
                   {f.icon}
                 </div>
                 <div>
-                  <h4 style={{ color: 'white', fontSize: '1.1rem', marginBottom: '0.25rem' }}>{f.title}</h4>
-                  <p style={{ color: 'var(--color-primary-200)', fontSize: '0.85rem', lineHeight: 1.5 }}>
+                  <h4 style={{ color: 'var(--text-primary)', fontSize: '1.1rem', marginBottom: '0.25rem' }}>{f.title}</h4>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.5 }}>
                     {f.description}
                   </p>
                 </div>
@@ -160,21 +162,19 @@ export default function LandingPage() {
             style={{ 
               width: '100%', 
               maxWidth: 440, 
-              background: 'rgba(15, 23, 42, 0.4)', // dark slate glass
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255,255,255,0.1)',
+              background: 'var(--surface-card)', // white card
+              border: '1px solid var(--surface-border)',
               borderRadius: 'var(--radius-lg)',
               padding: '2.5rem',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)',
-              color: 'white'
+              boxShadow: 'var(--shadow-xl)',
+              color: 'var(--text-primary)'
             }}
           >
             <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-              <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: 'white' }}>
+              <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
                 {isLogin ? 'Welcome Back' : 'Create Account'}
               </h2>
-              <p style={{ color: 'rgba(255,255,255,0.7)' }}>
+              <p style={{ color: 'var(--text-secondary)' }}>
                 {isLogin ? 'Sign in to access your projects' : 'Start converting your papers today'}
               </p>
           </div>
@@ -192,7 +192,7 @@ export default function LandingPage() {
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {!isLogin && (
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'rgba(255,255,255,0.8)', marginBottom: '0.5rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
                   Full Name
                 </label>
                 <input
@@ -201,13 +201,13 @@ export default function LandingPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="John Doe"
                   className="input-field"
-                  style={{ width: '100%', padding: '0.875rem 1rem', background: 'rgba(255,255,255,0.05)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 'var(--radius-md)' }}
+                  style={{ width: '100%', padding: '0.875rem 1rem', background: 'var(--surface-bg)', color: 'var(--text-primary)', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-md)' }}
                 />
               </div>
             )}
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'rgba(255,255,255,0.8)', marginBottom: '0.5rem' }}>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
                 Email Address
               </label>
               <input
@@ -217,13 +217,13 @@ export default function LandingPage() {
                 placeholder="you@university.edu"
                 required
                 className="input-field"
-                style={{ width: '100%', padding: '0.875rem 1rem', background: 'rgba(255,255,255,0.05)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 'var(--radius-md)' }}
+                style={{ width: '100%', padding: '0.875rem 1rem', background: 'var(--surface-bg)', color: 'var(--text-primary)', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-md)' }}
               />
             </div>
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                   Password
                 </label>
                 {isLogin && (
@@ -239,7 +239,7 @@ export default function LandingPage() {
                 placeholder="••••••••"
                 required
                 className="input-field"
-                style={{ width: '100%', padding: '0.875rem 1rem', background: 'rgba(255,255,255,0.05)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 'var(--radius-md)' }}
+                style={{ width: '100%', padding: '0.875rem 1rem', background: 'var(--surface-bg)', color: 'var(--text-primary)', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-md)' }}
               />
             </div>
 
@@ -260,7 +260,7 @@ export default function LandingPage() {
           </form>
 
           <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
-            <span style={{ color: 'rgba(255,255,255,0.6)' }}>
+            <span style={{ color: 'var(--text-secondary)' }}>
               {isLogin ? "Don't have an account? " : 'Already have an account? '}
             </span>
             <button
@@ -284,6 +284,28 @@ export default function LandingPage() {
           </div>
         </div>
       </div>
+      </div>
+
+      {/* Logo Carousel Strip at Bottom */}
+      <div style={{ width: '100%', padding: '2rem 0 3rem 0', zIndex: 1, position: 'relative', background: 'linear-gradient(to bottom, transparent, rgba(13,94,168,0.03))' }}>
+        <div style={{ textAlign: 'center', marginBottom: '2rem', color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          Supported for All LaTeX Template Journals
+        </div>
+        <div className="carousel-container">
+          <div className="carousel-track">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num, i) => {
+              const ext = (num === 6 || num === 8) ? 'jpeg' : (num === 7) ? 'webp' : 'png';
+              return (
+                <img 
+                  key={i} 
+                  src={`/journal logo/${num}.${ext}`} 
+                  alt={`Journal ${num}`} 
+                  title="Supported Journal"
+                />
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

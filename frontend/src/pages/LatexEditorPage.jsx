@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import Editor, { DiffEditor } from '@monaco-editor/react';
 import { latexAPI, projectsAPI } from '../api/client';
@@ -17,7 +18,7 @@ import ReviewClassification from './ReviewClassification';
 import AIChatPanel from '../components/AIChatPanel';
 
 export default function LatexEditorPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const projectId = searchParams.get('project');
   const [latexContent, setLatexContent] = useState('% Welcome to AutoLaTeX Editor\n% Start typing or generate LaTeX from your uploaded documents\n\n\\documentclass[conference]{IEEEtran}\n\\usepackage{graphicx}\n\\usepackage{amsmath}\n\\usepackage{booktabs}\n\\usepackage{hyperref}\n\n\\title{Your Research Paper Title}\n\\author{Author Name}\n\n\\begin{document}\n\\maketitle\n\n\\begin{abstract}\nYour abstract goes here.\n\\end{abstract}\n\n\\section{Introduction}\nStart writing your introduction...\n\n\\end{document}');
   const [compiling, setCompiling] = useState(false);
@@ -41,42 +42,19 @@ export default function LatexEditorPage() {
   const [diffMode, setDiffMode] = useState(false);
   const [proposedContent, setProposedContent] = useState('');
   const editorRef = useRef(null);
-  const [templateCode, setTemplateCode] = useState(`\\documentclass[conference]{IEEEtran}
-\\IEEEoverridecommandlockouts
-\\usepackage{cite}
-\\usepackage{amsmath,amssymb,amsfonts}
-\\usepackage{algorithmic}
-\\usepackage{graphicx}
-\\usepackage{textcomp}
-\\usepackage{xcolor}
-\\usepackage{hyperref}
-\\usepackage{booktabs}
-\\def\\BibTeX{{\\rm B\\kern-.05em{\\sc i\\kern-.025em b}\\kern-.08em
-    T\\kern-.1667em\\lower.7ex\\hbox{E}\\kern-.125emX}}
-\\begin{document}
+  const [templateCode, setTemplateCode] = useState('');
 
-\\title{{{TITLE}}}
-
-\\author{{{AUTHORS}}}
-
-\\maketitle
-
-\\begin{abstract}
-{{ABSTRACT}}
-\\end{abstract}
-
-\\begin{IEEEkeywords}
-{{KEYWORDS}}
-\\end{IEEEkeywords}
-
-{{BODY}}
-
-\\begin{thebibliography}{99}
-{{REFERENCES}}
-\\end{thebibliography}
-
-\\end{document}
-`);
+  // Fetch initial template code from backend based on URL parameter
+  useEffect(() => {
+    const urlTemplate = searchParams.get('template') || 'ieee';
+    latexAPI.generateTemplate({ journal_type: urlTemplate })
+      .then(res => {
+        if (res.data && res.data.template_code) {
+          setTemplateCode(res.data.template_code);
+        }
+      })
+      .catch(err => console.error('Failed to load template code:', err));
+  }, [searchParams]);
 
   // Auto-save with debounce
   useEffect(() => {
@@ -450,7 +428,25 @@ export default function LatexEditorPage() {
                 <ReviewClassification 
                   embedded={true} 
                   projectIdProp={projectId} 
-                  onSave={() => console.log('Classification saved')} 
+                  mode="editor"
+                  initialTemplate={searchParams.get('template') || 'ieee'}
+                  onSave={(classified, newTemplate) => {
+                    toast.success('Classification saved');
+                    if (newTemplate && newTemplate !== (searchParams.get('template') || 'ieee')) {
+                      // Update URL param so editor knows about template change
+                      const newParams = new URLSearchParams(searchParams);
+                      newParams.set('template', newTemplate);
+                      setSearchParams(newParams);
+                      // We also might need to re-fetch the template code
+                      latexAPI.generateTemplate({ journal_type: newTemplate })
+                        .then(res => {
+                          if (res.data && res.data.template_code) {
+                            setTemplateCode(res.data.template_code);
+                          }
+                        })
+                        .catch(err => console.error('Failed to load template code:', err));
+                    }
+                  }} 
                 />
               </div>
             ) : sidebarTab === 'template' ? (

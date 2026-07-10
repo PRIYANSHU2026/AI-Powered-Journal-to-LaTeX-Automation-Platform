@@ -156,10 +156,10 @@ class UploadService:
                 current_metadata["equations"] = current_metadata.get("equations", []) + structured_data["equations"]
                 project.metadata_json = current_metadata
                 
-                # Immediately classify sections based on the raw text and update sections_json
-                classified_sections = classify_sections(content_text)
+                # Classify sections using the new spatial element list (or raw text fallback)
+                classified_sections = classify_sections(structured_data)
                 
-                # Also embed tables/figures into the section classifier output to make them accessible
+                # Also embed tables/figures/equations into the classified output
                 classified_sections["tables"] = current_metadata["tables"]
                 classified_sections["figures"] = current_metadata["figures"]
                 classified_sections["equations"] = current_metadata["equations"]

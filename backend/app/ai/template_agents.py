@@ -1,0 +1,133 @@
+"""Intelligent agents for verifying and formatting specific LaTeX components based on a Template Knowledge Graph."""
+
+import logging
+from app.ai.ollama_provider import OllamaProvider
+
+logger = logging.getLogger(__name__)
+
+
+def _get_rules(kg: dict) -> dict:
+    """Extract LLM rules or return empty dict."""
+    return kg.get("llm_extracted_rules", {})
+
+
+async def verify_title_format(title: str, kg: dict, model_name: str | None = None) -> str:
+    rules = _get_rules(kg).get("heading_styles", "Use standard \\title{}")
+    system = f"""You are a LaTeX Title Formatting Agent.
+Your job is to format the provided paper title according to these specific template rules: {rules}
+Return ONLY the exact LaTeX code for the title (e.g. \\title{{My Title}}). Do not include any explanations or markdown blocks."""
+    
+    provider = OllamaProvider()
+    if not await provider.is_available():
+        return f"\\title{{{title}}}"
+        
+    try:
+        response = await provider.generate(prompt=title, system_prompt=system, temperature=0.1, max_tokens=200, model_name=model_name)
+        return _clean_latex(response)
+    except Exception as e:
+        logger.warning(f"Title agent failed: {e}")
+        return f"\\title{{{title}}}"
+
+
+async def verify_author_format(authors: str, kg: dict, model_name: str | None = None) -> str:
+    rules = _get_rules(kg).get("author_block_structure", "Use standard \\author{}")
+    affil_rules = _get_rules(kg).get("affiliation_formatting", "")
+    system = f"""You are a LaTeX Author Formatting Agent.
+Your job is to format the provided author list into valid LaTeX according to these template rules:
+Author Rules: {rules}
+Affiliation Rules: {affil_rules}
+Return ONLY the exact LaTeX code (e.g. \\author{{...}} or \\IEEEauthorblockN{{...}}). Do not include explanations."""
+    
+    provider = OllamaProvider()
+    if not await provider.is_available():
+        return f"\\author{{{authors}}}"
+        
+    try:
+        response = await provider.generate(prompt=authors, system_prompt=system, temperature=0.1, max_tokens=500, model_name=model_name)
+        return _clean_latex(response)
+    except Exception as e:
+        logger.warning(f"Author agent failed: {e}")
+        return f"\\author{{{authors}}}"
+
+
+async def verify_abstract_format(abstract: str, kg: dict, model_name: str | None = None) -> str:
+    rules = _get_rules(kg).get("abstract_rules", "Use standard \\begin{abstract}...\\end{abstract}")
+    system = f"""You are a LaTeX Abstract Formatting Agent.
+Format the provided abstract text according to these template rules: {rules}
+Return ONLY the exact LaTeX code including the abstract environment. Do not include explanations."""
+    
+    provider = OllamaProvider()
+    if not await provider.is_available():
+        return f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}"
+        
+    try:
+        response = await provider.generate(prompt=abstract, system_prompt=system, temperature=0.1, max_tokens=1000, model_name=model_name)
+        return _clean_latex(response)
+    except Exception as e:
+        logger.warning(f"Abstract agent failed: {e}")
+        return f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}"
+
+
+async def format_section(section_title: str, section_content: str, kg: dict, model_name: str | None = None) -> str:
+    rules = _get_rules(kg).get("heading_styles", "Use \\section{} and \\subsection{}")
+    font_rules = _get_rules(kg).get("font_specifications", "")
+    system = f"""You are a LaTeX Section Formatting Agent.
+Format the provided section content according to these template rules:
+Heading Rules: {rules}
+Font Rules: {font_rules}
+Return ONLY the formatted LaTeX text. Do not include \\begin{{document}} or explanations."""
+    
+    provider = OllamaProvider()
+    if not await provider.is_available():
+        return f"\\section{{{section_title}}}\n{section_content}"
+        
+    prompt = f"Section Title: {section_title}\n\nContent:\n{section_content}"
+    try:
+        response = await provider.generate(prompt=prompt, system_prompt=system, temperature=0.1, max_tokens=3000, model_name=model_name)
+        return _clean_latex(response)
+    except Exception as e:
+        logger.warning(f"Section agent failed: {e}")
+        return f"\\section{{{section_title}}}\n{section_content}"
+
+
+async def format_references(references: str, kg: dict, model_name: str | None = None) -> str:
+    rules = _get_rules(kg).get("reference_formatting", "Use standard \\begin{thebibliography}{10}")
+    system = f"""You are a LaTeX Reference Formatting Agent.
+Format the provided list of references into a LaTeX bibliography according to these rules: {rules}
+Return ONLY the exact LaTeX code (usually \\begin{{thebibliography}}...\\end{{thebibliography}}). Do not include explanations."""
+    
+    provider = OllamaProvider()
+    if not await provider.is_available():
+        from app.agents.reference_agent import reference_agent
+        return f"\\begin{{thebibliography}}{{10}}\n{reference_agent.process_references(references)}\n\\end{{thebibliography}}"
+        
+    try:
+        response = await provider.generate(prompt=references, system_prompt=system, temperature=0.1, max_tokens=2000, model_name=model_name)
+        return _clean_latex(response)
+    except Exception as e:
+        logger.warning(f"Reference agent failed: {e}")
+        from app.agents.reference_agent import reference_agent
+        return f"\\begin{{thebibliography}}{{10}}\n{reference_agent.process_references(references)}\n\\end{{thebibliography}}"
+
+
+def _clean_latex(text: str) -> str:
+    """Remove markdown formatting from LLM response."""
+    text = text.strip()
+    if text.startswith("```latex"):
+        text = text[8:]
+    elif text.startswith("```tex"):
+        text = text[6:]
+    elif text.startswith("```"):
+        text = text[3:]
+    
+    if text.endswith("```"):
+        text = text[:-3]
+        
+    text = text.strip()
+    
+    # Strip \begin{document} and \end{document} as they should never be generated by section agents
+    import re
+    text = re.sub(r'\\begin\{document\}', '', text)
+    text = re.sub(r'\\end\{document\}', '', text)
+        
+    return text.strip()

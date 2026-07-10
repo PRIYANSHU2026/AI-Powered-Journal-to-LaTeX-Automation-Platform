@@ -27,6 +27,7 @@ class LatexCompiler:
         bibtex_content: str | None = None,
         output_dir: str | None = None,
         image_files: list | None = None,
+        template_dir: str | None = None,
     ) -> dict:
         """
         Compile LaTeX source to PDF.
@@ -35,8 +36,8 @@ class LatexCompiler:
         """
         import re
         
-        # Extract the latex code if it's wrapped in a markdown block
-        latex_match = re.search(r"```(?:latex|tex)?\s*(.*?)\s*```", latex_content, flags=re.DOTALL | re.IGNORECASE)
+        # Extract the latex code if it's wrapped in a markdown block at the very beginning
+        latex_match = re.search(r"^\s*```(?:latex|tex)\s*(.*?)\s*```", latex_content, flags=re.DOTALL | re.IGNORECASE)
         if latex_match:
             latex_content = latex_match.group(1)
         else:
@@ -49,7 +50,7 @@ class LatexCompiler:
             # Check for tectonic
             tectonic_cmd = self._find_command("tectonic")
             if tectonic_cmd:
-                return self._compile_with_tectonic(tectonic_cmd, latex_content, bibtex_content, output_dir, image_files)
+                return self._compile_with_tectonic(tectonic_cmd, latex_content, bibtex_content, output_dir, image_files, template_dir)
             
             return {
                 "success": False,
@@ -73,6 +74,25 @@ class LatexCompiler:
                 bib_path = os.path.join(work_dir, "references.bib")
                 with open(bib_path, "w") as f:
                     f.write(bibtex_content)
+
+            # Copy template files (e.g. .cls, .sty, .bst) if custom template is used
+            if template_dir and os.path.exists(template_dir):
+                for item in os.listdir(template_dir):
+                    item_path = os.path.join(template_dir, item)
+                    if os.path.isfile(item_path):
+                        # Don't overwrite main.tex if it exists in the template
+                        if item.lower() != "main.tex":
+                            shutil.copy2(item_path, os.path.join(work_dir, item))
+
+            # Robust fallback for Springer sn-jnl class if it wasn't provided in the template_dir
+            if "sn-jnl" in latex_content and not os.path.exists(os.path.join(work_dir, "sn-jnl.cls")):
+                import os
+                springer_assets = os.path.abspath(os.path.join(os.path.dirname(__file__), "../journal_templates/assets/springer"))
+                if os.path.exists(springer_assets):
+                    for item in os.listdir(springer_assets):
+                        item_path = os.path.join(springer_assets, item)
+                        if os.path.isfile(item_path):
+                            shutil.copy2(item_path, os.path.join(work_dir, item))
 
             # Copy image files to root working directory
             if image_files:
@@ -166,7 +186,7 @@ class LatexCompiler:
                 "errors": [str(e)],
             }
 
-    def _compile_with_tectonic(self, tectonic_cmd: str, latex_content: str, bibtex_content: str | None, output_dir: str | None, image_files: list[str] | None) -> dict:
+    def _compile_with_tectonic(self, tectonic_cmd: str, latex_content: str, bibtex_content: str | None, output_dir: str | None, image_files: list[str] | None, template_dir: str | None = None) -> dict:
         """Compile using tectonic (single pass, handles bibtex automatically)."""
         work_dir = output_dir or tempfile.mkdtemp(prefix="autolatex_")
         os.makedirs(work_dir, exist_ok=True)
@@ -180,6 +200,15 @@ class LatexCompiler:
                 bib_path = os.path.join(work_dir, "references.bib")
                 with open(bib_path, "w") as f:
                     f.write(bibtex_content)
+
+            # Copy template files (e.g. .cls, .sty, .bst) if custom template is used
+            if template_dir and os.path.exists(template_dir):
+                for item in os.listdir(template_dir):
+                    item_path = os.path.join(template_dir, item)
+                    if os.path.isfile(item_path):
+                        # Don't overwrite main.tex if it exists in the template
+                        if item.lower() != "main.tex":
+                            shutil.copy2(item_path, os.path.join(work_dir, item))
 
             if image_files:
                 for img_data in image_files:

@@ -1,81 +1,117 @@
 """Springer journal template configuration."""
 
 SPRINGER_CONFIG = {
-    "name": "Springer Journal",
+    "name": "Springer Nature",
     "journal_type": "springer",
-    "publisher": "Springer",
-    "documentclass": r"\documentclass{svjour3}",
+    "publisher": "Springer Nature",
+    "documentclass": r"\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}",
     "packages": [
         "graphicx",
+        "multirow",
         "amsmath",
         "amssymb",
+        "amsfonts",
+        "amsthm",
+        "mathrsfs",
+        "xcolor",
+        "textcomp",
+        "manyfoot",
         "booktabs",
-        "hyperref",
-        "url",
-        "natbib",
+        "algorithm",
+        "algorithmicx",
+        "algpseudocode",
+        "listings"
     ],
-    "bibliography_style": "spbasic",
-    "citation_style": "author_year",
-    "description": "Springer journal article template",
-    "page_layout": {"columns": 1, "font_size": "12pt", "paper_size": "a4paper"},
-    "template_code": r"""\documentclass{svjour3}
-\usepackage{graphicx}
-\usepackage{amsmath,amssymb}
-\usepackage{booktabs}
-\usepackage{hyperref}
-\usepackage{natbib}
+    "bibliography_style": "sn-mathphys-num",
+    "citation_style": "numbered",
+    "description": "Springer Nature (sn-jnl) template for journals",
+    "page_layout": {"columns": 1, "font_size": "10pt", "paper_size": "a4paper"},
+    "knowledge_graph": {
+        "document_class": r"\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}",
+        "publisher": "Springer Nature",
+        "packages": [
+            "graphicx", "multirow", "amsmath", "amssymb", "amsfonts",
+            "amsthm", "mathrsfs", "xcolor", "textcomp", "manyfoot",
+            "booktabs", "algorithm", "algorithmicx", "algpseudocode", "listings"
+        ],
+        "bibliography_style": "sn-mathphys-num",
+        "citation_style": "numbered",
+        "sections": [],
+        "required_sections": ["Abstract", "Introduction", "Conclusion", "References"],
+        "environments": ["figure", "table", "equation", "itemize", "enumerate"],
+        "custom_commands": [],
+        "input_dependencies": [],
+        "file_listing": [],
+        "features": {
+            "has_abstract": True,
+            "has_keywords": True,
+            "has_appendix": True,
+            "has_acknowledgements": True
+        },
+        "llm_extracted_rules": {
+            "author_block_structure": "Use \\author*[1,2]{Name} for corresponding authors, \\author[1]{Name} for others. Use \\affil[1]{...} for affiliations. Do not use \\IEEEauthorblockN.",
+            "affiliation_formatting": "Use \\affil[num]{orgdiv={Dept}, orgname={Univ}, city={City}, country={Country}}.",
+            "abstract_rules": "Abstract must be a single paragraph using \\abstract{...}. No bullets, figures, or equations.",
+            "keyword_formatting": "Comma-separated list inside \\keywords{...}. No numbering.",
+            "heading_styles": "Standard \\section, \\subsection. Do not change capitalization.",
+            "font_specifications": "Defaults to template. No manual font commands.",
+            "column_layout": "Single column layout enforced by sn-jnl.",
+            "margin_specifications": "Predefined by sn-jnl. Do not alter.",
+            "figure_placement_rules": "Use \\begin{figure} without [htbp] placement specifiers. Captions above or below as per template.",
+            "table_placement_rules": "Use \\begin{table} without [htbp]. Do not generate tabular content directly in text.",
+            "caption_formatting": "Use \\caption{...}. No manual bolding of labels.",
+            "equation_formatting": "Use \\begin{equation}...\\end{equation} for display math.",
+            "reference_formatting": "Use standard \\bibitem or BibTeX with sn-mathphys-num."
+        },
+        "analyzed_at": "inbuilt"
+    },
+    "template_code": r"""\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
 
-\journalname{Journal Name}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{mathrsfs}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{manyfoot}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{listings}
+
+\theoremstyle{thmstyleone}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{thmstyletwo}
+\newtheorem{example}{Example}
+\newtheorem{remark}{Remark}
+
+\theoremstyle{thmstylethree}
+\newtheorem{definition}{Definition}
+
+\raggedbottom
 
 \begin{document}
 
-\title{Paper Title}
+\title[{{TITLE}}]{{{TITLE}}}
 
-\author{First Author \and Second Author}
+{{AUTHORS}}
 
-\institute{
-F. Author \at Department, University, City, Country \\
-\email{first@example.com}
-\and
-S. Author \at Department, University, City, Country \\
-\email{second@example.com}
-}
+\abstract{{{ABSTRACT}}}
 
-\date{Received: date / Accepted: date}
+\keywords{{{KEYWORDS}}}
 
 \maketitle
 
-\begin{abstract}
-Your abstract text goes here.
-\keywords{keyword1 \and keyword2 \and keyword3}
-\end{abstract}
+{{BODY}}
 
-\section{Introduction}
-\label{sec:introduction}
-Your introduction text goes here.
-
-\section{Related Work}
-\label{sec:related}
-Related work discussion goes here.
-
-\section{Methodology}
-\label{sec:methodology}
-Methodology description goes here.
-
-\section{Results}
-\label{sec:results}
-Results presentation goes here.
-
-\section{Conclusion}
-\label{sec:conclusion}
-Conclusion text goes here.
-
-\begin{acknowledgements}
-Acknowledgements text goes here.
-\end{acknowledgements}
-
-\bibliographystyle{spbasic}
-\bibliography{references}
+\begin{thebibliography}{99}
+{{REFERENCES}}
+\end{thebibliography}
 
 \end{document}
 """,

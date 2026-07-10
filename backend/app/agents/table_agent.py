@@ -22,10 +22,32 @@ class TableAgent:
         num_cols = len(headers) if headers else len(rows[0])
         col_format = "l" * num_cols
         
+        # Determine if it should be wide based on bounding box
+        is_wide = False
+        bbox = table.get("bbox")
+        if bbox and len(bbox) == 4:
+            width = bbox[2] - bbox[0]
+            if width > 300:
+                is_wide = True
+                
+        env_name = "table*" if is_wide else "table"
+        
         latex_lines = []
-        latex_lines.append("\\begin{table}[htbp]")
+        latex_lines.append(f"\\begin{{{env_name}}}[htbp]")
         latex_lines.append("\\centering")
-        latex_lines.append(f"\\caption{{Table from page {table.get('page', '?')}}}")
+        
+        raw_caption = table.get('caption', f"Table from page {table.get('page', '?')}")
+        # Strip hallucinated prefixes to prevent double-numbering (e.g. "Table I. Table I.")
+        import re
+        clean_caption = re.sub(r'^(?:(?i)table\s+[IVX\d]+[\.\:]?\s*)+', '', raw_caption).strip()
+        if not clean_caption:
+            clean_caption = "Extracted table."
+            
+        # Escape underscores in caption
+        clean_caption = clean_caption.replace('\\_', '_').replace('_', '\\_')
+        
+        latex_lines.append(f"\\caption{{{clean_caption}}}")
+        latex_lines.append("\\resizebox{\\columnwidth}{!}{%")
         latex_lines.append(f"\\begin{{tabular}}{{{col_format}}}")
         latex_lines.append("\\toprule")
         
@@ -33,6 +55,8 @@ class TableAgent:
             header_row_parts = []
             for h in headers:
                 text = str(h).strip()
+                # Replace newlines with spaces to prevent par mode breaks
+                text = text.replace("\n", " ").replace("\r", " ")
                 text = text.replace("\\", "\\textbackslash{}")
                 text = text.replace("&", "\\&").replace("%", "\\%").replace("$", "\\$").replace("#", "\\#").replace("_", "\\_")
                 header_row_parts.append(text)
@@ -47,15 +71,25 @@ class TableAgent:
                     clean_row.append("")
                 else:
                     text = str(cell).strip()
+                    # Replace newlines with spaces to prevent par mode breaks
+                    text = text.replace("\n", " ").replace("\r", " ")
                     # Escape special LaTeX characters
                     text = text.replace("\\", "\\textbackslash{}")
                     text = text.replace("&", "\\&").replace("%", "\\%").replace("$", "\\$").replace("#", "\\#").replace("_", "\\_")
                     clean_row.append(text)
+            
+            # Validate column count consistency
+            if len(clean_row) > num_cols:
+                clean_row = clean_row[:num_cols]
+            elif len(clean_row) < num_cols:
+                clean_row.extend([""] * (num_cols - len(clean_row)))
+                
             latex_lines.append(f"{{}} {' & '.join(clean_row)} \\\\")
             
         latex_lines.append("\\bottomrule")
-        latex_lines.append("\\end{tabular}")
-        latex_lines.append("\\end{table}")
+        latex_lines.append("\\end{tabular}%")
+        latex_lines.append("}")
+        latex_lines.append(f"\\end{{{env_name}}}")
         
         return "\n".join(latex_lines)
 

@@ -66,7 +66,7 @@ async def _seed_templates():
             result = await db.execute(
                 select(Template).where(Template.journal_type == config["journal_type"])
             )
-            existing = result.scalar_one_or_none()
+            existing = result.scalars().first()
             if not existing:
                 template = Template(
                     name=config["name"],

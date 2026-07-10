@@ -51,7 +51,11 @@ IEEE_CONFIG = {
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
-\title{{{TITLE}}}
+\title{{{TITLE}}*\\
+{\footnotesize \textsuperscript{*}Note: Sub-titles are not captured in Xplore and
+should not be used}
+\thanks{Identify applicable funding agency here. If none, delete this.}
+}
 
 \author{{{AUTHORS}}}
 
@@ -67,9 +71,12 @@ IEEE_CONFIG = {
 
 {{BODY}}
 
-\begin{thebibliography}{99}
+\begin{thebibliography}{00}
 {{REFERENCES}}
 \end{thebibliography}
+\vspace{12pt}
+\color{red}
+IEEE conference templates contain guidance text for composing and formatting conference papers. Please ensure that all template text is removed from your conference paper prior to submission to the conference. Failure to remove the template text from your paper may result in your paper not being published.
 
 \end{document}
 """,

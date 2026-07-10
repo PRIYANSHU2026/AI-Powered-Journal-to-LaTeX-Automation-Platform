@@ -9,6 +9,8 @@ from app.db import get_db
 from app.api.deps import get_current_user
 from app.models.user import User
 from app.models.generated_latex import GeneratedLatex
+from app.models.template import Template
+from sqlalchemy.future import select
 from app.schemas.latex import (
     GenerateLatexRequest,
     GenerateTemplateRequest,
@@ -39,6 +41,152 @@ TEMPLATE_CONFIGS = {
     "elsevier": ELSEVIER_CONFIG,
     "nature": NATURE_CONFIG,
 }
+
+import re as _re
+
+def _sanitize_ai_output(text: str) -> str:
+    """Sanitize AI-generated section content to prevent compilation crashes.
+    
+    Strips hallucinated document wrappers, environments, and markdown artifacts
+    that small LLMs (like llama3.2:1b) frequently produce despite instructions.
+    """
+    if not text:
+        return ""
+    
+    # Strip document wrappers
+    text = _re.sub(r'\\documentclass(\[[^\]]*\])?\{[^}]*\}', '', text)
+    text = _re.sub(r'\\usepackage(\[[^\]]*\])?\{[^}]*\}', '', text)
+    text = _re.sub(r'\\begin\{document\}', '', text)
+    text = _re.sub(r'\\end\{document\}', '', text)
+    
+    # Strip optional parameters from lists (e.g. \begin{enumerate}[left])
+    text = _re.sub(r'\\begin\{(itemize|enumerate)\}\[.*?\]', r'\\begin{\1}', text)
+    
+    # Strip dangerous LaTeX primitives and hallucinated python commands
+    text = _re.sub(r'\\(if|else|fi|load|print|new)\b', r'\1', text)
+    
+    # Strip conversational filler
+    text = _re.sub(r"^(?:Here is|I'll reconstruct|Please note|Please let me know|Sure).*?\n", "", text, flags=_re.MULTILINE | _re.IGNORECASE)
+    
+    # Strip section/subsection headers (system adds these)
+    text = _re.sub(r'\\section\*?\{[^}]*\}', '', text)
+    text = _re.sub(r'\\subsection\*?\{[^}]*\}', '', text)
+    
+    # Strip markdown code fences
+    text = _re.sub(r'```(?:latex|tex)?\s*', '', text)
+    text = _re.sub(r'```\s*$', '', text, flags=_re.MULTILINE)
+    
+    # Strip hallucinated table/figure/equation environments AND THEIR CONTENTS
+    text = _re.sub(r'\\begin\{table\*?\}.*?\\end\{table\*?\}', '', text, flags=_re.DOTALL)
+    text = _re.sub(r'\\begin\{tabular\*?\}(\{[^}]*\})?.*?\\end\{tabular\*?\}', '', text, flags=_re.DOTALL)
+    text = _re.sub(r'\\begin\{figure\*?\}.*?\\end\{figure\*?\}', '', text, flags=_re.DOTALL)
+    text = _re.sub(r'\\begin\{equation\*?\}.*?\\end\{equation\*?\}', '', text, flags=_re.DOTALL)
+    
+    # Strip fallback table artifacts if the regex above missed them due to missing \end tags
+    text = _re.sub(r'\\begin\{table\*?\}(\[.*?\])?', '', text)
+    text = _re.sub(r'\\end\{table\*?\}', '', text)
+    text = _re.sub(r'\\begin\{tabular\*?\}(\{[^}]*\})?', '', text)
+    text = _re.sub(r'\\end\{tabular\*?\}', '', text)
+    text = _re.sub(r'\\caption\{[^}]*\}', '', text)
+    text = _re.sub(r'\\includegraphics(\[[^\]]*\])?\{[^}]*\}', '', text)
+    text = _re.sub(r'\\centering', '', text)
+    text = _re.sub(r'\\resizebox\{[^}]*\}\{[^}]*\}\{%?', '', text)
+    text = _re.sub(r'\\toprule|\\midrule|\\bottomrule|\\hline|\\top\b', '', text)
+    text = _re.sub(r'\\multicolumn\{[^}]*\}\{[^}]*\}\{[^}]*\}', '', text)
+    
+    # Escape unescaped % signs to prevent LaTeX from commenting out code and missing braces
+    # Negative lookbehind to ensure we don't double-escape \% or \\%
+    text = _re.sub(r'(?<!\\)%', r'\\%', text)
+    
+    # Convert display math to inline (prevents "Not in outer par mode" inside tables)
+    text = text.replace('\\[', '$')
+    text = text.replace('\\]', '$')
+    
+    return text.strip()
+
+
+def _sanitize_final_latex(content: str) -> str:
+    """Last-resort sanitization on the complete LaTeX document before compilation.
+    
+    Fixes environment mismatches, removes tabular inside author blocks,
+    and converts Unicode math symbols to LaTeX equivalents.
+    """
+    if not content:
+        return content
+    
+    # 1. Remove \begin{tabular} inside \author{} blocks
+    #    The IEEE template wraps authors in \author{...} which uses @IEEEauthorhalign internally.
+    #    Any tabular inside this breaks the compilation.
+    author_match = _re.search(r'\\author\{', content)
+    if author_match:
+        # Find the matching closing brace for \author{
+        start = author_match.end()
+        depth = 1
+        pos = start
+        while pos < len(content) and depth > 0:
+            if content[pos] == '{':
+                depth += 1
+            elif content[pos] == '}':
+                depth -= 1
+            pos += 1
+        if depth == 0:
+            author_block = content[start:pos-1]
+            # Strip any tabular environments inside the author block
+            clean_author = _re.sub(r'\\begin\{tabular\}\{[^}]*\}', '', author_block)
+            clean_author = clean_author.replace('\\end{tabular}', '')
+            clean_author = _re.sub(r'\\begin\{table\*?\}(\[.*?\])?', '', clean_author)
+            clean_author = _re.sub(r'\\end\{table\*?\}', '', clean_author)
+            content = content[:start] + clean_author + content[pos-1:]
+    
+    # 2. Replace common Unicode math symbols with LaTeX commands
+    unicode_map = {
+        '∈': '$\\in$', '∉': '$\\notin$',
+        '∑': '$\\sum$', '∏': '$\\prod$',
+        '∫': '$\\int$', '∞': '$\\infty$',
+        '×': '$\\times$', '÷': '$\\div$',
+        '≤': '$\\leq$', '≥': '$\\geq$',
+        '≠': '$\\neq$', '≈': '$\\approx$',
+        '±': '$\\pm$', '∓': '$\\mp$',
+        'α': '$\\alpha$', 'β': '$\\beta$', 'γ': '$\\gamma$',
+        'δ': '$\\delta$', 'ε': '$\\epsilon$', 'θ': '$\\theta$',
+        'λ': '$\\lambda$', 'μ': '$\\mu$', 'σ': '$\\sigma$',
+        'π': '$\\pi$', 'ω': '$\\omega$', 'φ': '$\\phi$',
+        '−': '-', '–': '--', '—': '---',
+        'ˆ': '\\^{}',
+        '←': '$\\leftarrow$', '→': '$\\rightarrow$',
+        '↑': '$\\uparrow$', '↓': '$\\downarrow$',
+    }
+    for char, replacement in unicode_map.items():
+        content = content.replace(char, replacement)
+        
+    # 2.5 Strip hallucinated python LaTeX commands that cause crash
+    content = _re.sub(r'\\(if|else|fi|load|print|new|predicted|fault)\b', r'\1', content)
+    
+    # 3. Fix mismatched environments: find unclosed \begin{X} without \end{X}
+    env_pattern = _re.compile(r'\\begin\{(\w+\*?)\}')
+    end_pattern_template = r'\\end\{%s\}'
+    
+    envs_found = env_pattern.findall(content)
+    for env_name in set(envs_found):
+        begin_count = len(_re.findall(_re.escape(f'\\begin{{{env_name}}}'), content))
+        end_count = len(_re.findall(_re.escape(f'\\end{{{env_name}}}'), content))
+        
+        if begin_count > end_count:
+            # More begins than ends — add missing ends before \end{document}
+            missing = begin_count - end_count
+            end_doc_pos = content.rfind('\\end{document}')
+            if end_doc_pos != -1:
+                insertion = f'\n\\end{{{env_name}}}\n' * missing
+                content = content[:end_doc_pos] + insertion + content[end_doc_pos:]
+        elif end_count > begin_count:
+            # More ends than begins — remove excess ends (from the end)
+            excess = end_count - begin_count
+            for _ in range(excess):
+                last_end = content.rfind(f'\\end{{{env_name}}}')
+                if last_end != -1:
+                    content = content[:last_end] + content[last_end + len(f'\\end{{{env_name}}}'):]
+    
+    return content
 
 
 @router.post("/analyze")
@@ -342,6 +490,8 @@ async def generate_latex_stream(
     """
     from app.ai.ollama_provider import OllamaProvider
     from app.services.template_filler import fill_template
+    from app.models.template import Template
+    from sqlalchemy.future import select
 
     project = await project_service.get_project(db, data.project_id, current_user.id)
 
@@ -369,79 +519,122 @@ async def generate_latex_stream(
 
         formatted_sections_json = dict(sections_json)
         formatted_sections = [dict(s) for s in sections]
+        
+        # Load Knowledge Graph if it's a custom template
+        kg = {}
+        is_custom = template_type not in ["ieee", "springer", "acm", "elsevier", "nature"]
+        if is_custom:
+            stmt = select(Template).where(Template.id == template_type)
+            result = await db.execute(stmt)
+            template_obj = result.scalars().first()
+            if template_obj and template_obj.knowledge_graph:
+                kg = template_obj.knowledge_graph
+                yield f"% Loaded Template Knowledge Engine rules...\n"
 
-        # Step 2: For each body section, use Ollama to format content ONLY
-        for i, sec in enumerate(formatted_sections):
-            sec_type = sec.get("type", "other")
-            content = sec.get("content", "").strip()
-
-            if not content or sec_type not in SECTIONS_TO_AI_FORMAT:
-                continue
-
-            yield f"% Formatting section {i+1}/{len(formatted_sections)}: {sec_type}...\n"
-
-            if ollama_available and content:
-                # Targeted prompt: academic writing improvement ONLY — no LaTeX generation
-                truncated_content = content[:4000]  # Safe limit for small models
-
-                SECTION_LABEL = {
-                    "introduction": "Introduction",
-                    "literature_review": "Literature Review / Related Work",
-                    "methodology": "Methodology",
-                    "experimental_setup": "Experimental Setup",
-                    "results": "Results",
-                    "discussion": "Discussion",
-                    "conclusion": "Conclusion",
-                    "future_work": "Future Work",
-                }.get(sec_type, sec_type.replace("_", " ").title())
-
-                system_prompt = (
-                    "You are a professional IEEE academic writing assistant. "
-                    "Your ONLY task is to improve the clarity, grammar, and scientific tone of research paper sections. "
-                    "You NEVER generate LaTeX code. You NEVER invent information. "
-                    "You ONLY return improved plain text."
+        if is_custom and ollama_available and kg:
+            yield f"% Using Intelligent Template Agent Pipeline...\n"
+            from app.ai.template_agents import (
+                verify_title_format, verify_author_format, verify_abstract_format, format_section
+            )
+            
+            # Title
+            if "title" in formatted_sections_json:
+                yield "% Verifying Title format...\n"
+                formatted_sections_json["title"] = await verify_title_format(
+                    formatted_sections_json["title"], kg, data.model_name
                 )
-
-                prompt = f"""Your task is ONLY to improve the content of a single research paper section.
-
-STRICT RULES:
-Return ONLY the section content.
-DO NOT generate LaTeX commands.
-DO NOT generate \\documentclass, \\begin{{document}}, \\section, or any wrapper.
-DO NOT create references or citations unless already provided.
-Preserve all technical information.
-Use formal IEEE academic writing style.
-Improve grammar, clarity, and scientific tone.
-Do not add unsupported claims.
-Do not invent results, tables, figures, equations, or references.
-Output plain text only.
-
-Section content to improve:
-{truncated_content}"""
-
-                try:
-                    formatted_content = await provider.generate(
-                        prompt=prompt,
-                        system_prompt=system_prompt,
-                        temperature=0.15,
-                        max_tokens=6000,
-                        model_name=data.model_name,
+                
+            # Authors
+            raw_authors = str(formatted_sections_json.get("authors", "")).strip()
+            if raw_authors:
+                yield "% Verifying Author block layout...\n"
+                formatted_sections_json["authors"] = await verify_author_format(
+                    raw_authors, kg, data.model_name
+                )
+                
+            # Abstract
+            abstract_sec = next((s for s in formatted_sections if s["type"] == "abstract"), None)
+            if abstract_sec:
+                yield "% Verifying Abstract formatting...\n"
+                abstract_sec["content"] = await verify_abstract_format(
+                    abstract_sec.get("content", ""), kg, data.model_name
+                )
+                
+            # Body sections
+            for i, sec in enumerate(formatted_sections):
+                sec_type = sec.get("type", "other")
+                if sec_type in SECTIONS_TO_AI_FORMAT:
+                    yield f"% Verifying {sec_type} formatting ({i+1}/{len(formatted_sections)})...\n"
+                    sec["content"] = await format_section(
+                        sec.get("title", sec_type), sec.get("content", ""), kg, data.model_name
                     )
-                    # Safety net: strip any LaTeX that slipped through
-                    import re
-                    formatted_content = re.sub(r'\\documentclass(\[[^\]]*\])?\{[^}]*\}', '', formatted_content)
-                    formatted_content = re.sub(r'\\usepackage(\[[^\]]*\])?\{[^}]*\}', '', formatted_content)
-                    formatted_content = re.sub(r'\\begin\{document\}', '', formatted_content)
-                    formatted_content = re.sub(r'\\end\{document\}', '', formatted_content)
-                    formatted_content = re.sub(r'\\section\*?\{[^}]*\}', '', formatted_content)
-                    formatted_content = re.sub(r'```(?:latex|tex)?\s*', '', formatted_content)
-                    formatted_content = re.sub(r'```\s*$', '', formatted_content)
-                    result = formatted_content.strip()
-                    # Only use AI result if it's substantial (not empty, not truncated badly)
-                    formatted_sections[i]["content"] = result if len(result) > 50 else content
+
+        else:
+            # ORIGINAL PATH FOR BUILT-IN TEMPLATES OR NO OLLAMA
+            raw_authors = str(formatted_sections_json.get("authors", "")).strip()
+            
+            if raw_authors and "\\IEEEauthorblockN" not in raw_authors and "\\author" not in raw_authors:
+                yield f"% Formatting Author block...\n"
+                from app.agents.author_agent import author_agent
+                try:
+                    extracted_authors = await author_agent.extract_authors(raw_authors) if ollama_available else []
+                    if extracted_authors and template_type == "springer":
+                        formatted_sections_json["authors"] = author_agent.format_springer(extracted_authors)
+                    elif extracted_authors and template_type == "ieee":
+                        formatted_sections_json["authors"] = author_agent.format_ieee(extracted_authors)
+                    elif extracted_authors:
+                        formatted_sections_json["authors"] = author_agent.format_ieee(extracted_authors)
                 except Exception as e:
-                    logger.warning(f"AI format failed for section {sec_type}: {e}, using plain text")
-                    formatted_sections[i]["content"] = content
+                    logger.warning(f"AuthorAgent failed: {e}")
+
+            for i, sec in enumerate(formatted_sections):
+                sec_type = sec.get("type", "other")
+                content = sec.get("content", "").strip()
+
+                if not content or sec_type not in SECTIONS_TO_AI_FORMAT:
+                    continue
+
+                yield f"% Formatting section {i+1}/{len(formatted_sections)}: {sec_type}...\n"
+                if ollama_available and content:
+                    if template_type == "springer":
+                        system_prompt = """You are an expert LaTeX formatter specialized in Springer templates (Version 3.1). Your responsibility is NOT to rewrite the research paper. Your only responsibility is to accurately transform extracted research content into a valid Springer manuscript while preserving every piece of information from the original draft.
+
+The uploaded Springer template is the only source of formatting truth. Never invent formatting. Never create your own document structure. Never replace publisher commands. Never modify the document class, packages, or template macros.
+
+PRIMARY OBJECTIVE
+Preserve 100% of the research content while producing a Springer-compliant LaTeX document that compiles successfully without layout corruption.
+
+SECTION RULES
+Never create new sections. Never rename section titles. Never merge sections. Never split sections. Keep every paragraph inside its original section.
+
+FIGURE RULES
+Images are never inline text. Images are never paragraphs. Each detected image must become \\begin{figure} ... \\end{figure}. Never output image filenames inside paragraphs. Never place figures inside sentences.
+
+TABLE RULES
+Every detected table must become a real LaTeX table. Never OCR tables into plain text. Never print [htbp] inside the document. That is a float parameter, not document content.
+
+EQUATION RULES
+Every detected equation must become editable LaTeX math using the template's equation environment.
+
+LIST RULES
+Use standard \\begin{itemize} or \\begin{enumerate}. NEVER use optional parameters like [left]. EVERY item MUST begin with \\item.
+
+CONTENT PRESERVATION & OUTPUT FORMAT
+The uploaded draft is the source of truth. Never rewrite, summarize, expand, compress, or hallucinate.
+CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is...'). NO markdown blocks (do not wrap in ```latex). Use only \\textbf and \\textit."""
+                    else:
+                        system_prompt = "You are an Academic LaTeX Reconstruction Engine.\nFormat raw text into formal LaTeX body text. NO preamble, NO documentclass. Use \\textbf and \\textit. No Markdown blocks."
+                    prompt = f"Reconstruct:\n{content[:4000]}"
+                    try:
+                        formatted_content = await provider.generate(
+                            prompt=prompt, system_prompt=system_prompt, temperature=0.15, max_tokens=6000, model_name=data.model_name,
+                        )
+                        formatted_content = _sanitize_ai_output(formatted_content)
+                        result = formatted_content.strip()
+                        formatted_sections[i]["content"] = result if len(result) > 50 else content
+                    except Exception as e:
+                        logger.warning(f"AI format failed for {sec_type}: {e}")
+                        formatted_sections[i]["content"] = content
 
         yield f"% Assembling document into template...\n"
 
@@ -459,6 +652,19 @@ Section content to improve:
             logger.error(f"Template fill error: {e}")
             yield f"\n% ERROR during template fill: {e}\n"
             return
+            
+        if is_custom and ollama_available and kg:
+            yield f"% Validating generated LaTeX against Template Knowledge Engine...\n"
+            from app.ai.validation_agent import validate_final_document
+            is_valid, report = await validate_final_document(latex_code, kg, data.model_name)
+            
+            if not is_valid:
+                # Format the error report as LaTeX comments
+                report_comments = "\n".join(f"% {line}" for line in report.split("\n"))
+                yield f"\n% ❌ VALIDATION FAILED\n{report_comments}\n"
+                return
+            else:
+                yield f"% ✅ Validation passed.\n"
 
         yield f"% DONE — streaming LaTeX code below:\n\n"
 
@@ -474,21 +680,37 @@ Section content to improve:
 async def generate_template(
     data: GenerateTemplateRequest,
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """Generate a journal-specific template."""
     config = TEMPLATE_CONFIGS.get(data.journal_type)
-    if not config:
-        return MessageResponse(
-            message=f"Unknown journal type: {data.journal_type}. Supported: {list(TEMPLATE_CONFIGS.keys())}",
-            success=False,
-        )
+    if config:
+        template_code = config.get("template_code", "")
+        return {
+            "journal_type": data.journal_type,
+            "template_code": template_code,
+            "config": {k: v for k, v in config.items() if k != "template_code"},
+        }
 
-    template_code = config.get("template_code", "")
-    return {
-        "journal_type": data.journal_type,
-        "template_code": template_code,
-        "config": {k: v for k, v in config.items() if k != "template_code"},
-    }
+    # Try fetching as a custom template
+    stmt = select(Template).where(Template.id == data.journal_type)
+    result = await db.execute(stmt)
+    template_obj = result.scalar_one_or_none()
+    
+    if template_obj:
+        return {
+            "journal_type": template_obj.id,
+            "template_code": template_obj.template_code or "",
+            "config": {
+                "documentclass": template_obj.documentclass,
+                "packages": template_obj.packages,
+            }
+        }
+
+    return MessageResponse(
+        message=f"Unknown template type: {data.journal_type}. Supported: {list(TEMPLATE_CONFIGS.keys())} or custom template ID.",
+        success=False,
+    )
 
 
 @router.post("/compile", response_model=CompileResponse)
@@ -510,23 +732,66 @@ async def compile_latex(
         return CompileResponse(success=False, errors=["No LaTeX content provided"])
 
     # --- Pre-flight Validation Gate (Phase 5) ---
-    # Retrieve project to access extracted metadata
-    project = await project_service.get_project(db, data.project_id, current_user.id)
-    if project and project.sections_json:
-        metadata = project.sections_json
+    try:
+        # Retrieve project to access extracted metadata
+        project = await project_service.get_project(db, data.project_id, current_user.id)
+        if project and project.sections_json:
+            metadata = project.sections_json
         
         # Extracted Counts
-        ext_sections = len([s for s in metadata.get("sections", []) if s.get("type") not in ["abstract", "keywords", "references", "acknowledgments", "author", "affiliation", "email", "orcid"]])
-        ext_figures = len(metadata.get("figures", []))
-        ext_tables = len(metadata.get("tables", []))
-        ext_equations = len(metadata.get("equations", []))
+        sections = metadata.get("sections") or []
+        ext_sections = len([s for s in sections if s.get("type") not in ["abstract", "keywords", "references", "acknowledgments", "author", "affiliation", "email", "orcid"]])
+        ext_figures = len(metadata.get("figures") or [])
+        ext_tables = len(metadata.get("tables") or [])
+        ext_equations = len(metadata.get("equations") or [])
         
+        # Count extracted authors
+        ext_authors = len([s for s in sections if (s.get("type") or "").lower() == "author"])
+        # If no explicit author section, count lines in raw 'authors' string fallback if available
+        if ext_authors == 0 and metadata.get("authors"):
+            import re
+            raw_authors = str(metadata.get("authors", ""))
+            names = []
+            for line in raw_authors.split('\n'):
+                if '@' in line and len(line) < 60:
+                    continue
+                if re.search(r'department|university|institute|college|school of', line, re.IGNORECASE):
+                    continue
+                cleaned = re.sub(r'[¹²³⁴⁵⁶⁷⁸⁹⁰\d,\s]+$', '', line).strip()
+                cleaned = re.sub(r'^[\d¹²³⁴⁵⁶⁷⁸⁹⁰\s]+', '', cleaned).strip()
+                if cleaned and len(cleaned) < 50 and not re.search(r'department|email|university', cleaned, re.IGNORECASE):
+                    names.append(cleaned)
+            ext_authors = len(names) if names else 1
+            
+        # Count extracted references accurately using ReferenceAgent
+        ext_refs = 0
+        ref_section = next((s for s in sections if (s.get("type") or "").lower() == "references"), None)
+        if ref_section and ref_section.get("content"):
+            from app.agents.reference_agent import reference_agent
+            import re
+            parsed_refs = reference_agent.process_references(str(ref_section.get("content", "")))
+            ext_refs = len(re.findall(r'\\bibitem', parsed_refs))
+
         # Generated Counts
         import re
         gen_sections = len(re.findall(r'\\section\*?\{', latex_content))
-        gen_figures = len(re.findall(r'\\begin\{figure\}', latex_content))
-        gen_tables = len(re.findall(r'\\begin\{table\}', latex_content))
-        gen_equations = len(re.findall(r'\\begin\{equation\}', latex_content))
+        gen_figures = len(re.findall(r'\\begin\{figure\*?\}', latex_content))
+        gen_tables = len(re.findall(r'\\begin\{table\*?\}', latex_content))
+        gen_equations = len(re.findall(r'\\begin\{equation\*?\}', latex_content))
+        
+        # Smart Author Counting to prevent double-counting template wrappers
+        ieee_authors = len(re.findall(r'\\IEEEauthorblockN\{', latex_content))
+        springer_authors_multi = len(re.findall(r'\\author\*?\[', latex_content))
+        basic_authors = len(re.findall(r'\\author\{', latex_content))
+        
+        if ieee_authors > 0:
+            gen_authors = ieee_authors
+        elif springer_authors_multi > 0:
+            gen_authors = springer_authors_multi
+        else:
+            gen_authors = basic_authors
+            
+        gen_refs = len(re.findall(r'\\bibitem', latex_content))
         
         errors = []
         if gen_sections < ext_sections:
@@ -537,20 +802,92 @@ async def compile_latex(
             errors.append(f"Missing tables: Extracted {ext_tables}, but generated only {gen_tables}.")
         if gen_equations < ext_equations:
             errors.append(f"Missing equations: Extracted {ext_equations}, but generated only {gen_equations}.")
+        
+        # Author and Reference checks (Strict according to user rules)
+        if ext_authors > 0 and gen_authors == 0:
+             errors.append(f"Missing authors: Extracted {ext_authors}, but generated 0.")
+             
+        if ext_refs > 0 and gen_refs < ext_refs:
+             errors.append(f"Missing references: Extracted {ext_refs}, but generated only {gen_refs}.")
             
         if errors:
-            logger.warning(f"Validation Gate Failed (Soft Warning): {errors}")
-            # return CompileResponse(
-            #     success=False,
-            #     errors=["Validation Gate Failed: The AI missed some content during generation.", *errors]
-            # )
+            logger.warning(f"Validation Gate Failed: {errors}")
+            return CompileResponse(
+                success=False,
+                errors=["Validation Gate Failed: The AI missed some content during generation.", *errors]
+            )
+    except Exception as e:
+        import traceback
+        error_trace = traceback.format_exc()
+        logger.error(f"Validation Gate crashed: {error_trace}")
+        return CompileResponse(
+            success=False,
+            errors=[f"Backend Crash during Validation: {str(e)}", error_trace]
+        )
     # --- End Validation Gate ---
 
-    # Retrieve image files from the project and map to original filenames
-    image_files = [{"path": img.file_path, "name": img.original_filename} for img in project.images] if project and project.images else []
-
-    # Compile
-    result = latex_compiler.compile(latex_content, image_files=image_files)
+    try:
+        # Retrieve image files from the project and map to original filenames
+        # We need to get project again if it wasn't fetched or was out of scope
+        project = await project_service.get_project(db, data.project_id, current_user.id)
+        image_files = [{"path": img.file_path, "name": img.original_filename} for img in project.images] if project and project.images else []
+        
+        # Get template dir to copy .cls/.sty files
+        template_dir = None
+        
+        # Check if project.template_id is a valid UUID (custom template)
+        is_custom_template = False
+        if project and project.template_id:
+            import uuid
+            try:
+                uuid.UUID(str(project.template_id))
+                is_custom_template = True
+            except ValueError:
+                pass
+                
+        if is_custom_template:
+            from app.models.template import Template
+            from sqlalchemy.future import select
+            stmt = select(Template).where(Template.id == project.template_id)
+            res = await db.execute(stmt)
+            tmpl = res.scalar_one_or_none()
+            if tmpl and tmpl.file_path:
+                template_dir = tmpl.file_path
+        else:
+            # Check for built-in template assets based on document class
+            template_type = "ieee"
+            if "sn-jnl" in latex_content:
+                template_type = "springer"
+            elif "acmart" in latex_content:
+                template_type = "acm"
+            elif "elsarticle" in latex_content:
+                template_type = "elsevier"
+                
+            if template_type == "springer":
+                import os
+                springer_assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../journal_templates/assets/springer")
+                if os.path.exists(springer_assets):
+                    template_dir = springer_assets
+    
+        # Last-resort sanitization: fix environment mismatches, strip tabular from authors, Unicode conversion
+        latex_content = _sanitize_final_latex(latex_content)
+        
+        # DEBUG: Dump the latex content to a file for inspection
+        import os
+        os.makedirs("scratch", exist_ok=True)
+        with open("scratch/failed.tex", "w") as f:
+            f.write(latex_content)
+            
+        # Compile
+        result = latex_compiler.compile(latex_content, image_files=image_files, template_dir=template_dir)
+    except Exception as e:
+        import traceback
+        error_trace = traceback.format_exc()
+        logger.error(f"Compiler crashed: {error_trace}")
+        return CompileResponse(
+            success=False,
+            errors=[f"Backend Crash during Compiler: {str(e)}", error_trace]
+        )
 
     final_pdf_path = result.get("pdf_path")
     if result["success"] and final_pdf_path:
@@ -598,11 +935,24 @@ async def compile_latex(
 async def get_pdf(path: str):
     """Serve the compiled PDF file."""
     import os
+    import sys
     from fastapi.responses import FileResponse
     from fastapi import HTTPException
     
+    print(f"DEBUG get_pdf called with path: {repr(path)}", file=sys.stderr)
+    print(f"DEBUG current working dir: {os.getcwd()}", file=sys.stderr)
+    
+    # Resolve path relative to backend root if it starts with ./
+    # This prevents 404s if the backend is started from the wrong directory
+    if path.startswith("./"):
+        backend_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+        resolved_path = os.path.join(backend_root, path[2:])
+        if os.path.exists(resolved_path):
+            path = resolved_path
+            
     if not path or not os.path.exists(path):
-        raise HTTPException(status_code=404, detail="PDF file not found")
+        import traceback
+        raise HTTPException(status_code=404, detail=f"PDF file not found. Queried path: {path}, CWD: {os.getcwd()}")
     if not path.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Requested file is not a PDF")
         

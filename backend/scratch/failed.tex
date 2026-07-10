@@ -1,0 +1,431 @@
+% ✅ Validation passed.
+% DONE --- streaming LaTeX code below:
+
+% interacttfqsample.tex
+% v1.05 - August 2017
+
+\documentclass[]{interact}
+
+\usepackage{epstopdf}% To incorporate .eps illustrations using PDFLaTeX, etc.
+\usepackage[caption=false]{subfig}% Support for small, `sub' figures and tables
+%\usepackage[nolists,tablesfirst]{endfloat}% To `separate' figures and tables from text if required
+
+%\usepackage[doublespacing]{setspace}% To produce a `double spaced' document if required
+%\setlength\parindent{24pt}% To increase paragraph indentation when line spacing is doubled
+%\setlength\bibindent{2em}% To increase hanging indent in bibliography when line spacing is doubled
+
+\usepackage[numbers,sort&compress]{natbib}% Citation support using natbib.sty
+\bibpunct[, ]{[}{]}{,}{n}{,}{,}% Citation support using natbib.sty
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}% Bibliography support using natbib.sty
+
+\theoremstyle{plain}% Theorem-like structures provided by amsthm.sty
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newtheorem{notation}{Notation}
+
+\begin{document}
+\title{\title{Predicting Enzyme Property Alterations: A Machine Learning}}
+\author{Priyanshu Tiwari \and S. Ambareesh}
+\affiliation{1}{Sir M. Visvesvaraya Institute of Technology, Bengaluru, India}
+\affiliation{2}{Technology, Bengaluru, India}
+
+\author{Rishabh Raj \and Ashwini M. Gorte}
+\begin{document}
+
+\articletype{ARTICLE TEMPLATE}% Specify the article type or omit as appropriate
+
+\title{Taylor \& Francis \LaTeX\ template for authors (\textsf{Interact} layout + reference style~Q)}
+
+\author{
+\name{A.~N. Author\textsuperscript{a}\thanks{CONTACT A.~N. Author. Email: latex.helpdesk@tandf.co.uk} and John Smith\textsuperscript{b}}
+\affil{\textsuperscript{a}Taylor \& Francis, 4 Park Square, Milton Park, Abingdon, UK; \textsuperscript{b}Institut f\"{u}r Informatik, Albert-Ludwigs-Universit\"{a}t, Freiburg, Germany}
+}
+
+\maketitle
+
+\begin{abstract}
+\begin{abstract} 
+properties remains a significant challenge in biochemistry with profound implications for drug development, industrial biotechnology, and protein engineering. This study presents a machine learning framework that analyzes mutation-induced changes in enzyme physical properties by integrating engineered datasets of enzyme variants with comprehensive structural and biochemical descriptors.
+\end{abstract}
+\end{abstract}
+
+\begin{keywords}
+Biochemistry, Sequence Analysis, Levenshtein Distance, Feature
+Engineering in Biochemistry, Blosum Scoring Matrix.
+\end{keywords}
+
+
+
+\section{Introduction}
+\label{sec:introduction}
+\section*{Introduction}
+Recent advancements in artificial intelligence have significantly influenced the domain of biosystems data analysis concerned with prediction and transformative diagnostics. Enzyme mutation prediction necessitates broad knowledge of the complex relationships between enzyme amino acid changes and their effects on various physical properties in biotechnology and protein engineering.
+This work builds upon established theories based on literature relevance and integrates advanced computation algorithms designed to improve the accuracy and efficacy of predicting enzyme mutation effects. Previous research has highlighted the potential of such methods in resolving various complex biological phenomena. This technique uses advanced hybrid-feature neural architectures for future glucose measurements in blood, utilizing infrared pulsed sensing (IPS) to get photoplethysmography (PPG) signals.
+\section*{Approach to Analyzing Single Mutations}
+Himanshu Tiwari and Soumya Patil have developed a novel approach to analyzing single mutations. Their method integrates feature extraction techniques, dimensionality reduction, and predictive modeling of single enzyme mutation effects. The aim of this study is to develop a robust computational framework to predict enzyme mutation impact.
+Using these high-octane libraries for sequence analysis, feature extraction, and visualization, we attempt to capture the intricate correlation between mutation features and enzyme properties. Through dimensional reduction coupled with machine learning models, a predictive pipeline is proposed with high accuracy and interpretable insights into the biochemical dynamics of enzyme mutations.
+This work lays the groundwork for linking computational approaches in enzyme engineering and protein function prediction, benefiting from advances in congenial areas.
+
+\section{Methodology}
+\label{sec:methodology}
+\section{methodology}
+\subsection{Data Collection}
+Collect data from protein sequences melting temperatures (Tm), pH, and other relevant properties.
+ 
+\subsection{Data Preprocessing}
+Clean the data by filtering it based on match conditions: matching data sources, consistent pH range (6 to 8), and valid protein sequence positions.
+\subsection{Feature Engineering}
+Calculate Levenshtein distance between protein sequences to obtain mutations (insertions, deletions, replacements).
+ 
+\subsection{Feature Aggregation}
+Agglomerate extracted features into a global dataset containing: Sequence changes-Amino acid properties-Blosum score.
+\subsection{Model Development}
+Train models using the aggregated features: Mutations + Structure.
+\subsection{Model Evaluation}
+Use cross-validation with evaluation metrics such as mean squared errors (MSEs) and R² statistic to assess the performance of different predictors in the model.
+\subsection{Visualization}
+Visualize results using heatmaps, scatter plots, and histograms to show relationships between protein mutations and stability.
+
+\section{Conclusion}
+\label{sec:conclusion}
+\section{Conclusion}
+In this study, we developed a model to predict the impact of protein mutations on their thermal stability (Tm) using a combination of sequence analysis, feature engineering, and machine-learning techniques. After data preprocessing step and extraction of relevant features-levenshtein distance, amino acid properties, and Blosum scores-we trained an artificial neural network model, which predicts difference in Tm of mutated protein sequences. The ANN power model was established to have very strong performance and, hence, an accuracy of 89.23%. Therefore, directs us to understanding the complex relationships captured by the model with respect to proteins, proteins that mutations can affect thermal stability and the intrinsic properties of the proteins. The model's success could be applied to protein engineering, drug design, and biotechnology, where the effects of mutations on protein function are of critical importance. Last but not the least, the approach integrates the might of machine learning with biochemical insights to give a pretty solid approach towards predicting protein stability, making it an important tool for researchers in this particular field.
+
+\begin{table}[htbp]
+\centering
+\caption{Table from page 5}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+2) Levenshtein Edit Distance: By calculating the edit &  &  \\
+\midrule
+{}  & distance between protein sequences, the model identifies &  \\
+{}  & the specific mutations that occur between sequence pairs, &  \\
+{}  & which could potentially affect protein stability & . \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p4_1.png}
+\caption{Flow chart}
+\label{fig:fig_p4_1}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p4_2.png}
+\caption{Flow chart}
+\label{fig:fig_p4_2}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_1.png}
+\caption{change in protein, same pH and pH not too far of 7}
+\label{fig:fig_p5_1}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_2.png}
+\caption{Group by of 'WT','MUT'}
+\label{fig:fig_p5_2}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_3.png}
+\caption{protein changes, independently of emplacement}
+\label{fig:fig_p5_3}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_4.png}
+\caption{Group by of 'WT','MUT'}
+\label{fig:fig_p5_4}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_5.png}
+\caption{3D Visualization amino-acids C, H, M are not used as}
+\label{fig:fig_p5_5}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_6.png}
+\caption{Feature Extraction}
+\label{fig:fig_p5_6}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p6_1.png}
+\caption{Validation Graph}
+\label{fig:fig_p6_1}
+\end{figure}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p6_2.png}
+\caption{Validation Graph}
+\label{fig:fig_p6_2}
+\end{figure}
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+These recent years have witnessed significant advancement of
+machine learning methods in biological data analysis. Based in
+blood glucose detection, IPS combined with deep hybrid fea-
+ture neural networks was used to capture PPG signals. This
+medical technology achieved astounding classification accura-
+cy of 92%. It represents an improvement over a set of previous-
+ly developed shallow machine-learning models by capturing
+complex temporal and spatial dynamics in the PPG signals,
+thereby providing a non-invasive solution for real-time blood
+glucose monitoring.
+$}
+\tag{1}
+\label{eq:eq_1}
+\end{equation}
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+It is known in the electronic noses (e-noses) that odor detection
+is often based on hand-crafted transient-state features. However,
+the noise influence generated from numerical differentiation
+has brought instability to these features. A novel algorithm us-
+ing kernel-based regularizations has been proposed to over-
+come this problem, leading to improvements in accuracy, with
+classification performance increasing from 71.90% to 86.36%
+in the identification process of odors, all the while accommo-
+dating for sensor drift and nontarget odors.
+$}
+\tag{2}
+\label{eq:eq_2}
+\end{equation}
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+In neuroimaging, the deficiencies seen with single-modality da-
+ta have been approached by multimodal data fusion. A model
+that integrates structural MRI (sMRI) and positron emission
+tomography (PET) data using graph neural networks (GNNs)
+attained classification accuracy of 98.17% for brain disorder
+diagnosis. This method improves on the previous models by al-
+lowing the fusion of features from multiple sources of data
+while overcoming technical problems arising from such rea-
+sons as signal-to-noise ratio and resolution limitations.
+$}
+\tag{3}
+\label{eq:eq_3}
+\end{equation}
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+The COVID-19 pandemic undoubtedly pointed to the urgent
+need to understand not only the mechanism of viral transmis-
+sion but also the impact of variations on pathogenicity. A no-
+table change occurs in spike protein mutations of the 2019-
+nCoV virus, influencing its binding to the human ACE2 recep-
+tor, ultimately modulating the virus's ability to infect human
+cells. These mutations may promote alterations in the binding
+affinities between the spike protein and ACE2 receptor, being
+identified through a range of techniques that have included, to
+date, the use of the SIFT server and bubble identification
+mechanism. These involved optimizing 171 mutant systems
+and evaluating 14 mutations that could promote binding aug-
+mentation of the S and ACE2 proteins through molecular dy-
+namics simulations. Simulations indicated that G446R, Y449R,
+F486Y, and S494R mutations could increase binding affinity
+as much as 38.98%. These results are needed in design inter-
+ventions for treatment, specifically vaccines and antiviral
+drugs, to target possible mutations that can increase the capaci-
+ty of the virus to infect human cells.
+$}
+\tag{4}
+\label{eq:eq_4}
+\end{equation}
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+Recently, growing use in prediction of drug bioactivity has
+seen the introduction of several data modalities to predict bio-
+activity accurately. The traditional approaches, applied on a
+single data source, do serve to restrict the overall effectiveness
+of bioactivity predictions. To address this, a novel method was
+introduced which combined chemical fingerprint models with
+cell morphology data using deep neural networks. Quite re-
+cently, several approaches were devised that combine multiple
+data types in multimodal methods to increase the efficiency of
+drug discovery via a more holistic analysis. The methodology
+provides various perspectives from data gathering to pro-
+cessing, to model development and assessment, all falling on
+the line of deep learning practice. The combined method
+shows notable advantages in predicting bioactivity, pointing
+towards a possible avenue for less investment of money, time,
+and resources in drug discovery. The research opens avenues
+of further multimodal explorations in pharmaceutical modeling
+that can eventually allow for rigor in predictive models and
+broaden their applicability in drug discovery efforts.
+$}
+\tag{5}
+\label{eq:eq_5}
+\end{equation}
+
+
+\begin{thebibliography}{10}
+\bibitem{ref1} 1)   Y.   Y ANG  ET AL .,   " N ONINVASIVE  B LOOD  G LUCOSE  D ETECTION  S YSTEM  W ITH  I NFRARED P ULSE  S ENSOR AND  H YBRID  F EATURE  N EURAL  N ETWORK ,"  IN  IEEE   S ENSORS  J OURNAL ,  VOL .   24, NO .   8,  PP .   13385-13394,   15   A PRIL 15,   2024,  DOI :   10.1109/JSEN.2024.3373048.
+\bibitem{ref2} 2)T.   L IU ET AL .,   "N UMERICAL  D IFFERENTIATION  F ROM  N OISY  S IGNALS :   A   K ERNEL
+\bibitem{ref3} R EGULARIZATION  M ETHOD TO  I MPROVE  T RANSIENT -S TATE  F EATURES FOR THE  E LECTRONIC N OSE ,"  IN  IEEE   T RANSACTIONS ON  S YSTEMS ,   M AN ,  AND  C YBERNETICS :   S YSTEMS ,  VOL .   54,  NO .   6,  PP . 3497-3511,   J UNE  2024,  DOI :   10.1109/TSMC.2024.3362067.
+\bibitem{ref4} 3)X.   W ANG ,   X.   Y ANG ,   X.   Z HANG AND  Y.   C HEN ,   "ROI-B ASED  M ULTIMODAL  N EUROIMAGING F EATURE  F USION  M ETHOD AND  I TS  G RAPH  N EURAL  N ETWORK  D IAGNOSTIC  M ODEL ,"  IN  IEEE A CCESS ,  DOI :   10.1109/ACCESS.2024.3435433.
+\bibitem{ref5} 4)S.   F ANG ,   R.   Z HENG ,   C.   L EI ,   J.   W ANG ,   R.   Z HOU AND  M.   L I ,   "I N  S ILICO  P REDICTION OF  N EW M UTATIONS  T HAT  C AN  I MPROVE THE  B INDING  A BILITIES  B ETWEEN  2019- N C O V   C ORONAVIRUS AND  H UMAN  ACE2,"  IN  IEEE/ACM   T RANSACTIONS ON  C OMPUTATIONAL  B IOLOGY AND
+\bibitem{ref6} B IOINFORMATICS , VOL . 19, NO . 3, PP . 1694-1702, 1 M AY -J UNE 2022, DOI :
+\bibitem{ref7} 10.1109/TCBB.2021.3058265.
+\bibitem{ref8} 5)J.   J OSEPH ,   S.   M.   C RASTA ,   S.   E.   D SOUZA ,   E.   L OBO ,   S.   H.   S  AND  S.   R EGO ,   "P REDICTING B IOACTIVITY  U SING  C HEMICAL  F INGERPRINT  M ODELS  &   C ELL  M ORPHOLOGY WITH  D EEP  N EURAL N ETWORKS ,"   2024   IEEE   I NTERNATIONAL  C ONFERENCE ON  D ISTRIBUTED  C OMPUTING ,   VLSI, E LECTRICAL  C IRCUITS AND  R OBOTICS  (DISCOVER) ,   M ANGALORE ,   I NDIA ,   2024,  PP .   309-315,  DOI : 10.1109/DISCOVER62353.2024.10750662
+\bibitem{ref9} 6)J.   D.   E LLIS ,   R.   I QBAL AND  K.   Y OSHIMATSU ,   "D EEP  Q-L EARNING -B ASED  M OLECULAR  G RAPH G ENERATION FOR  C HEMICAL  S TRUCTURE  P REDICTION  F ROM  I NFRARED  S PECTRA ,"  IN  IEEE T RANSACTIONS ON  A RTIFICIAL  I NTELLIGENCE ,  VOL .   5,  NO .   2,  PP .   634-646,   F EB .   2024,  DOI : 10.1109/TAI.2023.3287947.
+\bibitem{ref10} 7)T.   P ADMAVATHY ,   M.   T HENMOZHI AND  T.   M ADHAVAN ,   "A N  E FFICIENT  D ILATED  DTCN  WITH R ESIDUAL  LSTM- BASED  A LLERGENICITY  P REDICTION FOR  C HEMICAL  C OMPOUNDS USING O PTIMAL  W EIGHTED  F EATURE  S ELECTION AND  I MPROVED  O PTIMIZATION  M ECHANISM ,"   2024   2 ND I NTERNATIONAL  C ONFERENCE ON  N ETWORKING AND  C OMMUNICATIONS  (ICNWC) ,   C HENNAI ,   I NDIA , 2024,  PP .   1-17,  DOI :   10.1109/ICNWC60771.2024.10537543.
+\bibitem{ref11} 8)H.   J IANG ,   W.   Y ANG ,   Z.   S UN ,   S.   Z HANG AND  J.   L IU ,   "R EINFORCEMENT  A IDED  L ATENT  T EMPORAL F EATURE  T RANSFER  L EARNING :   T IME  S ERIES  P REDICTION  W ITH  I NSUFFICIENT  L ABELED  D ATA FOR I NDUSTRIAL  C HEMICAL  P ROCESS ,"  IN  IEEE   A CCESS ,  VOL .   12,  PP .   165094-165104,   2024,  DOI : 10.1109/ACCESS.2024.3492707.
+\bibitem{ref12} 9)N.   W ANG  ET AL .,   "D YNAMIC  P ERSONALIZED  G RAPH  N EURAL  O RDINARY  D IFFERENTIAL E QUATION  N ETWORK FOR  M ULTIVARIATE  T IME  S ERIES  P REDICTION OF  C HEMICAL  P ROCESSES ," 2024   IEEE   13 TH  D ATA  D RIVEN  C ONTROL AND  L EARNING  S YSTEMS  C ONFERENCE  (DDCLS) ,   K AIFENG , C HINA ,   2024,  PP .   2044-2049,  DOI :   10.1109/DDCLS61622.2024.10606557.
+\bibitem{ref13} 10)A.   K.   M ISHRA AND  O.   P.   P ATRI ,   "A  STRUCTURE - MOTIVATED HYBRID MACHINE FOR PREDICTION OF BIOLOGICAL ACTIVITY OF CHEMICAL COMPOUNDS ,"   2010   A NNUAL  IEEE   I NDIA  C ONFERENCE (INDICON) ,   K OLKATA ,   I NDIA ,   2010,  PP .   1-4,  DOI :   10.1109/INDCON.2010.5712599.
+\bibitem{ref14} 11)E.   M ERZLIKINA ,   P.   L OZBICHEVA AND  A.   S YDYKOV ,   "I MPROVEMENT OF  C ORRECTIVE  A GENTS D ISPENSING  C ONTROL  S YSTEMS FOR  T HERMAL  P OWER  P LANTS ,"   2024   I NTERNATIONAL  U RAL C ONFERENCE ON  E LECTRICAL  P OWER  E NGINEERING  (U RAL C ON ) ,   M AGNITOGORSK ,   R USSIAN F EDERATION ,   2024,  PP .   515-519,  DOI :   10.1109/U RAL C ON 62137.2024.10718898.
+\bibitem{ref15} 12)M.   Z HANG ,   "R ESEARCH ON  M OLECULAR  P ROPERTY  P REDICTION  M ODEL  B ASE ON  R ANDOM F OREST AND  LSTM   N ETWORK ,"   2024   IEEE   2 ND  I NTERNATIONAL  C ONFERENCE ON  S ENSORS , E LECTRONICS AND  C OMPUTER  E NGINEERING  (ICSECE) ,   J INZHOU ,   C HINA ,   2024,  PP .   291-294,  DOI : 10.1109/ICSECE61636.2024.10729454.
+\bibitem{ref16} 13)Z.   Z HAO ,   M.   L I AND  J.   D ENG ,   "C OMPOSITIONAL  S TUDY OF  A NCIENT  G LASSWARE  B ASED ON  K- M EAN  C LUSTER  A NALYSIS AND  L OGISTIC  R EGRESSION  A LGORITHM ,"   2024   IEEE   2 ND I NTERNATIONAL  C ONFERENCE ON  I MAGE  P ROCESSING AND  C OMPUTER  A PPLICATIONS  (ICIPCA) , S HENYANG ,   C HINA ,   2024,  PP .   1504-1509,  DOI :   10.1109/ICIPCA61593.2024.10709137.
+\bibitem{ref17} 14)R.   Y.   S ADOVNIKOV ,   T.   A.   B ARBASOVA AND  D.   A.   S HNAIDER ,   "P REDICTION OF THE  D EGREE OF M ETALLIZATION OF  H OT  B RIQUETTED  I RON ,"   2024   I NTERNATIONAL  R USSIAN  S MART  I NDUSTRY C ONFERENCE  (S MART I NDUSTRY C ON ) ,   S OCHI ,   R USSIAN  F EDERATION ,   2024,  PP .   311-315,  DOI : 10.1109/S MART I NDUSTRY C ON 61328.2024.10516033.
+\bibitem{ref18} 15)J.   K.   N ØLAND AND  S.   T HORVALDSEN ,   "T HE  E XACT  S TOCHASTIC  P ROCESS OF THE  H APLOID M ULTI -A LLELIC  W RIGHT -F ISHER  M UTATION  M ODEL ," IN  IEEE/ACM   T RANSACTIONS ON
+\bibitem{ref19} C OMPUTATIONAL  B IOLOGY AND  B IOINFORMATICS ,  VOL .   21,  NO .   1,  PP .   69-83,   J AN .-F EB .   2024,  DOI : 10.1109/TCBB.2023.3336850.
+\bibitem{ref20} 16)W.   Z HAO ,   M.   Y ANG AND  J.   M AO ,   "R ESEARCH ON  C OMPOSITE  M ATERIAL  S TRENGTH P REDICTION BASED ON  D EEP  L EARNING ,"   2024   5 TH  I NTERNATIONAL  C ONFERENCE ON  C OMPUTER V ISION ,   I MAGE AND  D EEP  L EARNING  (CVIDL) ,   Z HUHAI ,   C HINA ,   2024,  PP .   1307-1310,  DOI : 10.1109/CVIDL62147.2024.10603646.
+\bibitem{ref21} 17)G.   L I ,   M.   S HI ,   T.   H AO ,   P.   W ANG ,   Y.   M A AND  Y.   H AN ,   "A   H YBRID  F RAMEWORK FOR  A NCIENT G LASS  C LASSIFICATION AND  R ECOGNITION :   C OMBINING  B INARY  N UTCRACKER  O PTIMIZATION A LGORITHM WITH  KNN   M ETHOD ,"   2024   9 TH  I NTERNATIONAL  C ONFERENCE ON  C ONTROL AND R OBOTICS E NGINEERING (ICCRE) , O SAKA , J APAN , 2024, PP . 345-351, DOI :
+\bibitem{ref22} 10.1109/ICCRE61448.2024.10589876.
+\bibitem{ref23} 18)M.   V IMALADEVI ,   T.   R,   D.   K,   K.   G  AND  A.   S,   "F ERTI F ORECAST :   I DENTIFICATION OF  F ERTILIZER B ASED ON  NPK   L EVELS USING  M ACHINE  L EARNING  A LGORITHMS ,"   2024   I NTERNATIONAL C ONFERENCE ON  C OMPUTING AND  D ATA  S CIENCE  (ICCDS) ,   C HENNAI ,   I NDIA ,   2024,  PP .   1-6,  DOI : 10.1109/ICCDS60734.2024.10560386.
+\end{thebibliography}
+\bigskip
+\noindent This was produced by typing:
+\medskip
+\begin{verbatim}
+\begin{thebibliography}{10}
+\bibitem{ref1} 1)   Y.   Y ANG  ET AL .,   " N ONINVASIVE  B LOOD  G LUCOSE  D ETECTION  S YSTEM  W ITH  I NFRARED P ULSE  S ENSOR AND  H YBRID  F EATURE  N EURAL  N ETWORK ,"  IN  IEEE   S ENSORS  J OURNAL ,  VOL .   24, NO .   8,  PP .   13385-13394,   15   A PRIL 15,   2024,  DOI :   10.1109/JSEN.2024.3373048.
+\bibitem{ref2} 2)T.   L IU ET AL .,   "N UMERICAL  D IFFERENTIATION  F ROM  N OISY  S IGNALS :   A   K ERNEL
+\bibitem{ref3} R EGULARIZATION  M ETHOD TO  I MPROVE  T RANSIENT -S TATE  F EATURES FOR THE  E LECTRONIC N OSE ,"  IN  IEEE   T RANSACTIONS ON  S YSTEMS ,   M AN ,  AND  C YBERNETICS :   S YSTEMS ,  VOL .   54,  NO .   6,  PP . 3497-3511,   J UNE  2024,  DOI :   10.1109/TSMC.2024.3362067.
+\bibitem{ref4} 3)X.   W ANG ,   X.   Y ANG ,   X.   Z HANG AND  Y.   C HEN ,   "ROI-B ASED  M ULTIMODAL  N EUROIMAGING F EATURE  F USION  M ETHOD AND  I TS  G RAPH  N EURAL  N ETWORK  D IAGNOSTIC  M ODEL ,"  IN  IEEE A CCESS ,  DOI :   10.1109/ACCESS.2024.3435433.
+\bibitem{ref5} 4)S.   F ANG ,   R.   Z HENG ,   C.   L EI ,   J.   W ANG ,   R.   Z HOU AND  M.   L I ,   "I N  S ILICO  P REDICTION OF  N EW M UTATIONS  T HAT  C AN  I MPROVE THE  B INDING  A BILITIES  B ETWEEN  2019- N C O V   C ORONAVIRUS AND  H UMAN  ACE2,"  IN  IEEE/ACM   T RANSACTIONS ON  C OMPUTATIONAL  B IOLOGY AND
+\bibitem{ref6} B IOINFORMATICS , VOL . 19, NO . 3, PP . 1694-1702, 1 M AY -J UNE 2022, DOI :
+\bibitem{ref7} 10.1109/TCBB.2021.3058265.
+\bibitem{ref8} 5)J.   J OSEPH ,   S.   M.   C RASTA ,   S.   E.   D SOUZA ,   E.   L OBO ,   S.   H.   S  AND  S.   R EGO ,   "P REDICTING B IOACTIVITY  U SING  C HEMICAL  F INGERPRINT  M ODELS  &   C ELL  M ORPHOLOGY WITH  D EEP  N EURAL N ETWORKS ,"   2024   IEEE   I NTERNATIONAL  C ONFERENCE ON  D ISTRIBUTED  C OMPUTING ,   VLSI, E LECTRICAL  C IRCUITS AND  R OBOTICS  (DISCOVER) ,   M ANGALORE ,   I NDIA ,   2024,  PP .   309-315,  DOI : 10.1109/DISCOVER62353.2024.10750662
+\bibitem{ref9} 6)J.   D.   E LLIS ,   R.   I QBAL AND  K.   Y OSHIMATSU ,   "D EEP  Q-L EARNING -B ASED  M OLECULAR  G RAPH G ENERATION FOR  C HEMICAL  S TRUCTURE  P REDICTION  F ROM  I NFRARED  S PECTRA ,"  IN  IEEE T RANSACTIONS ON  A RTIFICIAL  I NTELLIGENCE ,  VOL .   5,  NO .   2,  PP .   634-646,   F EB .   2024,  DOI : 10.1109/TAI.2023.3287947.
+\bibitem{ref10} 7)T.   P ADMAVATHY ,   M.   T HENMOZHI AND  T.   M ADHAVAN ,   "A N  E FFICIENT  D ILATED  DTCN  WITH R ESIDUAL  LSTM- BASED  A LLERGENICITY  P REDICTION FOR  C HEMICAL  C OMPOUNDS USING O PTIMAL  W EIGHTED  F EATURE  S ELECTION AND  I MPROVED  O PTIMIZATION  M ECHANISM ,"   2024   2 ND I NTERNATIONAL  C ONFERENCE ON  N ETWORKING AND  C OMMUNICATIONS  (ICNWC) ,   C HENNAI ,   I NDIA , 2024,  PP .   1-17,  DOI :   10.1109/ICNWC60771.2024.10537543.
+\bibitem{ref11} 8)H.   J IANG ,   W.   Y ANG ,   Z.   S UN ,   S.   Z HANG AND  J.   L IU ,   "R EINFORCEMENT  A IDED  L ATENT  T EMPORAL F EATURE  T RANSFER  L EARNING :   T IME  S ERIES  P REDICTION  W ITH  I NSUFFICIENT  L ABELED  D ATA FOR I NDUSTRIAL  C HEMICAL  P ROCESS ,"  IN  IEEE   A CCESS ,  VOL .   12,  PP .   165094-165104,   2024,  DOI : 10.1109/ACCESS.2024.3492707.
+\bibitem{ref12} 9)N.   W ANG  ET AL .,   "D YNAMIC  P ERSONALIZED  G RAPH  N EURAL  O RDINARY  D IFFERENTIAL E QUATION  N ETWORK FOR  M ULTIVARIATE  T IME  S ERIES  P REDICTION OF  C HEMICAL  P ROCESSES ," 2024   IEEE   13 TH  D ATA  D RIVEN  C ONTROL AND  L EARNING  S YSTEMS  C ONFERENCE  (DDCLS) ,   K AIFENG , C HINA ,   2024,  PP .   2044-2049,  DOI :   10.1109/DDCLS61622.2024.10606557.
+\bibitem{ref13} 10)A.   K.   M ISHRA AND  O.   P.   P ATRI ,   "A  STRUCTURE - MOTIVATED HYBRID MACHINE FOR PREDICTION OF BIOLOGICAL ACTIVITY OF CHEMICAL COMPOUNDS ,"   2010   A NNUAL  IEEE   I NDIA  C ONFERENCE (INDICON) ,   K OLKATA ,   I NDIA ,   2010,  PP .   1-4,  DOI :   10.1109/INDCON.2010.5712599.
+\bibitem{ref14} 11)E.   M ERZLIKINA ,   P.   L OZBICHEVA AND  A.   S YDYKOV ,   "I MPROVEMENT OF  C ORRECTIVE  A GENTS D ISPENSING  C ONTROL  S YSTEMS FOR  T HERMAL  P OWER  P LANTS ,"   2024   I NTERNATIONAL  U RAL C ONFERENCE ON  E LECTRICAL  P OWER  E NGINEERING  (U RAL C ON ) ,   M AGNITOGORSK ,   R USSIAN F EDERATION ,   2024,  PP .   515-519,  DOI :   10.1109/U RAL C ON 62137.2024.10718898.
+\bibitem{ref15} 12)M.   Z HANG ,   "R ESEARCH ON  M OLECULAR  P ROPERTY  P REDICTION  M ODEL  B ASE ON  R ANDOM F OREST AND  LSTM   N ETWORK ,"   2024   IEEE   2 ND  I NTERNATIONAL  C ONFERENCE ON  S ENSORS , E LECTRONICS AND  C OMPUTER  E NGINEERING  (ICSECE) ,   J INZHOU ,   C HINA ,   2024,  PP .   291-294,  DOI : 10.1109/ICSECE61636.2024.10729454.
+\bibitem{ref16} 13)Z.   Z HAO ,   M.   L I AND  J.   D ENG ,   "C OMPOSITIONAL  S TUDY OF  A NCIENT  G LASSWARE  B ASED ON  K- M EAN  C LUSTER  A NALYSIS AND  L OGISTIC  R EGRESSION  A LGORITHM ,"   2024   IEEE   2 ND I NTERNATIONAL  C ONFERENCE ON  I MAGE  P ROCESSING AND  C OMPUTER  A PPLICATIONS  (ICIPCA) , S HENYANG ,   C HINA ,   2024,  PP .   1504-1509,  DOI :   10.1109/ICIPCA61593.2024.10709137.
+\bibitem{ref17} 14)R.   Y.   S ADOVNIKOV ,   T.   A.   B ARBASOVA AND  D.   A.   S HNAIDER ,   "P REDICTION OF THE  D EGREE OF M ETALLIZATION OF  H OT  B RIQUETTED  I RON ,"   2024   I NTERNATIONAL  R USSIAN  S MART  I NDUSTRY C ONFERENCE  (S MART I NDUSTRY C ON ) ,   S OCHI ,   R USSIAN  F EDERATION ,   2024,  PP .   311-315,  DOI : 10.1109/S MART I NDUSTRY C ON 61328.2024.10516033.
+\bibitem{ref18} 15)J.   K.   N ØLAND AND  S.   T HORVALDSEN ,   "T HE  E XACT  S TOCHASTIC  P ROCESS OF THE  H APLOID M ULTI -A LLELIC  W RIGHT -F ISHER  M UTATION  M ODEL ," IN  IEEE/ACM   T RANSACTIONS ON
+\bibitem{ref19} C OMPUTATIONAL  B IOLOGY AND  B IOINFORMATICS ,  VOL .   21,  NO .   1,  PP .   69-83,   J AN .-F EB .   2024,  DOI : 10.1109/TCBB.2023.3336850.
+\bibitem{ref20} 16)W.   Z HAO ,   M.   Y ANG AND  J.   M AO ,   "R ESEARCH ON  C OMPOSITE  M ATERIAL  S TRENGTH P REDICTION BASED ON  D EEP  L EARNING ,"   2024   5 TH  I NTERNATIONAL  C ONFERENCE ON  C OMPUTER V ISION ,   I MAGE AND  D EEP  L EARNING  (CVIDL) ,   Z HUHAI ,   C HINA ,   2024,  PP .   1307-1310,  DOI : 10.1109/CVIDL62147.2024.10603646.
+\bibitem{ref21} 17)G.   L I ,   M.   S HI ,   T.   H AO ,   P.   W ANG ,   Y.   M A AND  Y.   H AN ,   "A   H YBRID  F RAMEWORK FOR  A NCIENT G LASS  C LASSIFICATION AND  R ECOGNITION :   C OMBINING  B INARY  N UTCRACKER  O PTIMIZATION A LGORITHM WITH  KNN   M ETHOD ,"   2024   9 TH  I NTERNATIONAL  C ONFERENCE ON  C ONTROL AND R OBOTICS E NGINEERING (ICCRE) , O SAKA , J APAN , 2024, PP . 345-351, DOI :
+\bibitem{ref22} 10.1109/ICCRE61448.2024.10589876.
+\bibitem{ref23} 18)M.   V IMALADEVI ,   T.   R,   D.   K,   K.   G  AND  A.   S,   "F ERTI F ORECAST :   I DENTIFICATION OF  F ERTILIZER B ASED ON  NPK   L EVELS USING  M ACHINE  L EARNING  A LGORITHMS ,"   2024   I NTERNATIONAL C ONFERENCE ON  C OMPUTING AND  D ATA  S CIENCE  (ICCDS) ,   C HENNAI ,   I NDIA ,   2024,  PP .   1-6,  DOI : 10.1109/ICCDS60734.2024.10560386.
+\end{thebibliography}
+\end{verbatim}
+\bigskip
+\noindent Each entry takes the form:
+\begin{verbatim}
+\bibitem{key}%n Bibliography entry
+\end{verbatim}
+where `\texttt{key}' is the tag that is to be used as an argument for the \verb"\cite{}" commands in the text of the article and `\texttt{Bibliography entry}' is the material that is to appear in the list of references, suitably formatted. The commands
+\begin{verbatim}
+\usepackage[numbers,sort&compress]{natbib}
+\bibpunct[, ]{[}{]}{,}{n}{,}{,}
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}
+\end{verbatim}
+need to be included in the preamble of your .tex file in order to generate the citations and bibliography as described above.
+
+Instead of typing the bibliography by hand, you may prefer to create the list of references using a \textsc{Bib}\TeX\ database. In order to do this, the \texttt{tfq.bst} file needs to be in your working folder or an appropriate directory, and the lines
+\begin{verbatim}
+\bibliographystyle{tfq}
+\bibliography{interacttfqsample}
+\end{verbatim}
+included where the list of references is to appear, where \texttt{tfq.bst} is the name of the \textsc{Bib}\TeX\ bibliography style file for Taylor \& Francis' Reference Style Q and \texttt{interacttfqsample.bib} is the bibliographic database included with the \textsf{Interact}-TFQ \LaTeX\ bundle (to be replaced with the name of your own .bib file). \LaTeX/\textsc{Bib}\TeX\ will extract from your .bib file only those references that are cited in your .tex file and list them in the References section.
+
+Please include a copy of your .bib file and/or the final generated .bbl file among your source files if your .tex file does not contain a reference list in a \texttt{thebibliography} environment.
+
+
+\section{Appendices}
+
+Any appendices should be placed after the list of references, beginning with the command \verb"\appendix" followed by the command \verb"\section" for each appendix title, e.g.
+\begin{verbatim}
+\appendix
+\section{This is the title of the first appendix}
+\section{This is the title of the second appendix}
+\end{verbatim}
+produces:\medskip
+
+\noindent\textbf{Appendix A. This is the title of the first appendix}\medskip
+
+\noindent\textbf{Appendix B. This is the title of the second appendix}\medskip
+
+\noindent Subsections, equations, figures, tables, etc.\ within appendices will then be automatically numbered as appropriate. Some theorem-like environments may need to have their counters reset manually (e.g.\ if they are not numbered within sections in the main text). You can achieve this by using \verb"\numberwithin{remark}{section}" (for example) just after the \verb"\appendix" command.
+
+Note that if the \verb"endfloat" package is used on a document containing any appendices, the \verb"\processdelayedfloats" command must be included immediately before the \verb"\appendix" command in order to ensure that the floats belonging to the main body of the text are numbered as such.
+
+%\processdelayedfloats %%% See above for an explanation of why this command might be needed here.
+
+\appendix
+
+\section{Troubleshooting}
+
+Authors may occasionally encounter problems with the preparation of a manuscript using \LaTeX. The appropriate action to take will depend on the nature of the problem:
+\begin{enumerate}
+\item[(i)] If the problem is with \LaTeX\ itself, rather than with the actual macros, please consult an appropriate \LaTeXe\ manual for initial advice. If the solution cannot be found, or if you suspect that the problem does lie with the macros, then please contact Taylor \& Francis for assistance (\texttt{latex.helpdesk@tandf.co.uk}), clearly stating the title of the journal to which you are submitting.
+\item[(ii)] Problems with page make-up (e.g.\ occasional overlong lines of text; figures or tables appearing out of order): please do not try to fix these using `hard' page make-up commands -- the typesetter will deal with such problems. (You may, if you wish, draw attention to particular problems when submitting the final version of your manuscript.)
+\item[(iii)] If a required font is not available on your system, allow \TeX\ to substitute the font and specify which font is required in a covering letter accompanying your files.
+\end{enumerate}
+
+
+\section{Obtaining the template and class file}
+
+\subsection{Via the Taylor \& Francis website}
+
+This article template and the \texttt{interact} class file may be obtained via the `Instructions for Authors' pages of selected Taylor \& Francis journals.
+
+Please note that the class file calls up the open-source \LaTeX\ packages booktabs.sty, epsfig.sty and rotating.sty, which will, for convenience, unpack with the downloaded template and class file. The template calls for natbib.sty and subfig.sty, which are also supplied for convenience.
+
+
+\subsection{Via e-mail}
+
+This article template, the \texttt{interact} class file and the associated open-source \LaTeX\ packages are also available via e-mail. Requests should be addressed to \texttt{latex.helpdesk@tandf.co.uk}, clearly stating for which journal you require the template and class file.
+
+
+\end{document}
+\end{document}

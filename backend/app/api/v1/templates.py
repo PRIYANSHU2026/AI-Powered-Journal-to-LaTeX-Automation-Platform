@@ -1,6 +1,6 @@
 """Template management endpoints."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, UploadFile, File, Form
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
@@ -8,9 +8,11 @@ from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.template import (
     TemplateResponse,
+    TemplateUploadResponse,
     JournalTemplateResponse,
     SaveTemplateRequest,
     SavedTemplateResponse,
+    TemplateRenameRequest,
 )
 from app.services.template_service import template_service
 
@@ -22,8 +24,8 @@ async def list_templates(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """List all available templates."""
-    templates = await template_service.get_all_templates(db)
+    """List all templates visible to the current user (built-in + user-owned)."""
+    templates = await template_service.get_all_for_user(db, current_user.id)
     return [TemplateResponse.model_validate(t) for t in templates]
 
 
@@ -69,3 +71,46 @@ async def save_template(
         db, current_user.id, data.template_id, data.name, data.custom_config
     )
     return SavedTemplateResponse.model_validate(saved)
+
+
+@router.post("/upload", response_model=TemplateUploadResponse)
+async def upload_template(
+    file: UploadFile = File(...),
+    name: str = Form(None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Upload a template package (.zip, .tex, .cls, .sty) for analysis.
+
+    The system will extract, parse, and build a Template Knowledge Graph.
+    """
+    file_bytes = await file.read()
+    template = await template_service.upload_template(
+        db, file_bytes, file.filename, current_user.id, name
+    )
+    return TemplateUploadResponse.model_validate(template)
+
+
+@router.put("/{template_id}/rename", response_model=TemplateResponse)
+async def rename_template(
+    template_id: str,
+    data: TemplateRenameRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Rename a user-owned template."""
+    template = await template_service.rename_template(
+        db, template_id, data.name, current_user.id
+    )
+    return TemplateResponse.model_validate(template)
+
+
+@router.delete("/{template_id}")
+async def delete_template(
+    template_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Delete a user-owned template."""
+    await template_service.delete_template(db, template_id, current_user.id)
+    return {"detail": "Template deleted"}

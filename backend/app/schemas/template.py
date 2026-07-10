@@ -16,6 +16,33 @@ class TemplateResponse(BaseModel):
     citation_style: str | None
     bibliography_style: str | None
     is_builtin: bool
+    knowledge_graph: dict | None = None
+    original_filename: str | None = None
+    publisher: str | None = None
+    subject_area: str | None = None
+    version: str | None = None
+    owner_id: str | None = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class TemplateUploadResponse(BaseModel):
+    """Response returned after uploading and analyzing a template."""
+    id: str
+    name: str
+    journal_type: str
+    documentclass: str
+    description: str | None
+    packages: list | None
+    citation_style: str | None
+    bibliography_style: str | None
+    publisher: str | None
+    subject_area: str | None
+    version: str | None
+    original_filename: str | None
+    knowledge_graph: dict | None
+    is_builtin: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -51,3 +78,8 @@ class SavedTemplateResponse(BaseModel):
     saved_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class TemplateRenameRequest(BaseModel):
+    """Rename a template."""
+    name: str

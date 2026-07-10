@@ -28,6 +28,9 @@ LATEX_GENERATION_PROMPT = """Generate complete LaTeX code for a research paper b
 Template: {template_type}
 Document class: {documentclass}
 
+Template Requirements & Rules:
+{template_rules}
+
 Structured content:
 {sections_json}
 

@@ -6,6 +6,9 @@ const client = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    'Pragma': 'no-cache',
+    'Expires': '0',
   },
 });
 
@@ -72,6 +75,17 @@ export const templatesAPI = {
   listJournal: () => client.get('/templates/journal'),
   listSaved: () => client.get('/templates/saved'),
   save: (data) => client.post('/templates/save', data),
+  upload: (file, name, onProgress) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (name) formData.append('name', name);
+    return client.post('/templates/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress,
+    });
+  },
+  rename: (id, name) => client.put(`/templates/${id}/rename`, { name }),
+  delete: (id) => client.delete(`/templates/${id}`),
 };
 
 // ============ LaTeX API ============
