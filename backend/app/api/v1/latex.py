@@ -583,7 +583,7 @@ async def generate_latex_stream(
                     elif extracted_authors and template_type == "ieee":
                         formatted_sections_json["authors"] = author_agent.format_ieee(extracted_authors)
                     elif extracted_authors:
-                        formatted_sections_json["authors"] = author_agent.format_ieee(extracted_authors)
+                        formatted_sections_json["authors"] = ", ".join(a.get("name", "") for a in extracted_authors)
                 except Exception as e:
                     logger.warning(f"AuthorAgent failed: {e}")
 

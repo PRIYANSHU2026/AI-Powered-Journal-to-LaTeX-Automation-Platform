@@ -26,12 +26,29 @@ def _escape_latex(text: str) -> str:
     if not text:
         return ""
     
-    # Don't escape if it already looks like LaTeX code (has structural commands)
-    if "\\begin{" in text or "\\section" in text or "\\documentclass" in text:
-        return text
+    # Convert markdown headers to bold text to avoid LaTeX # macro errors
+    text = re.sub(r'(?m)^#{1,6}\s+(.*?)$', r'\\textbf{\1}', text)
+
+    # Fix AI hallucinating mixed LaTeX/Markdown bold (e.g. \textbf{Text**)
+    text = re.sub(r'\\textbf\{([^}]*?)\*\*', r'\\textbf{\1}', text)
     
+    # Convert standard markdown bold to LaTeX
+    text = re.sub(r'\*\*(.*?)\*\*', r'\\textbf{\1}', text)
+        
+    math_blocks = []
+    
+    def math_repl(match):
+        math_blocks.append(match.group(0))
+        return f"MATHBLOCKID{len(math_blocks)-1}END"
+
+    # Match block math $$...$$
+    text = re.sub(r'\$\$.*?\$\$', math_repl, text, flags=re.DOTALL)
+    # Match inline math $...$ that doesn't cross paragraph boundaries
+    text = re.sub(r'\$[^$]*?\$', math_repl, text)
+
     result = []
     i = 0
+    stack_count = 0
     while i < len(text):
         ch = text[i]
         if ch == '\\':
@@ -41,10 +58,22 @@ def _escape_latex(text: str) -> str:
                 if next_char.isalpha() or next_char in ['%', '&', '$', '#', '_', '{', '}']:
                     # Looks like a LaTeX command, preserve it
                     result.append(ch)
+                    result.append(next_char)
+                    i += 2
+                    continue
                 else:
                     result.append(r'\textbackslash{}')
             else:
                 result.append(r'\textbackslash{}')
+        elif ch == '{':
+            stack_count += 1
+            result.append(ch)
+        elif ch == '}':
+            if stack_count > 0:
+                stack_count -= 1
+                result.append(ch)
+            else:
+                result.append(r'\}')
         elif ch == '&':
             result.append(r'\&')
         elif ch == '%':
@@ -63,11 +92,17 @@ def _escape_latex(text: str) -> str:
             result.append(ch)
         i += 1
     
+    if stack_count > 0:
+        result.append('}' * stack_count)
+        
     escaped = ''.join(result)
     
+    # Restore math blocks
+    for idx, block in enumerate(math_blocks):
+        escaped = escaped.replace(f"MATHBLOCKID{idx}END", block)
+        
     # Normalize paragraph breaks: double newlines → LaTeX paragraph break
-    # Single newlines inside paragraphs are kept as-is
-    escaped = re.sub(r'\n{3,}', '\n\n', escaped)  # Collapse multiple blank lines
+    escaped = re.sub(r'\n{3,}', '\n\n', escaped)
     
     return escaped
 
@@ -86,6 +121,19 @@ def _strip_latex_wrappers(text: str) -> str:
     # Remove \begin{document} and \end{document}
     text = re.sub(r'\\begin\{document\}', '', text)
     text = re.sub(r'\\end\{document\}', '', text)
+    
+    # Remove \begin{abstract} and \end{abstract} (prevent double wrapping)
+    text = re.sub(r'\\begin\{abstract\}', '', text)
+    text = re.sub(r'\\end\{abstract\}', '', text)
+    
+    # Remove keywords environments (prevent double wrapping)
+    text = re.sub(r'\\begin\{keywords\}', '', text)
+    text = re.sub(r'\\end\{keywords\}', '', text)
+    text = re.sub(r'\\begin\{IEEEkeywords\}', '', text)
+    text = re.sub(r'\\end\{IEEEkeywords\}', '', text)
+    
+    # Remove \section{...} tags that the AI hallucinates, as we inject our own
+    text = re.sub(r'\\section\{[^\}]*\}', '', text)
     
     # Strip any leading/trailing whitespace that might be left over
     return text.strip()
@@ -186,7 +234,10 @@ def _parse_authors_generic(raw_authors: str, sections: list = None) -> str:
     """Parse authors for generic templates like Springer sn-jnl."""
     # If the user or AI provided raw LaTeX author block, use it directly
     if "\\author" in raw_authors:
-        return raw_authors
+        # Strip garbage characters before \author (like ¹, ², etc.)
+        import re
+        sanitized = re.sub(r'^[^\\]*\\author', r'\\author', raw_authors, flags=re.MULTILINE)
+        return sanitized
         
     names = []
     affiliations = []
@@ -281,18 +332,6 @@ def fill_template(
     sections_by_type["figures"] = classified.get("figures", [])
     sections_by_type["equations"] = classified.get("equations", [])
 
-    # If custom template code is provided, use the placeholder substitution engine
-    if custom_template_code:
-        if "{{TITLE}}" in custom_template_code:
-            return _fill_with_placeholders(
-                custom_template_code, title, authors, sections, sections_by_type, image_filenames, template_type
-            )
-        else:
-            return _fill_custom_template_naive(
-                custom_template_code, title, authors, sections, sections_by_type, image_filenames
-            )
-
-    # Otherwise check if the built-in template for this type has placeholders
     from app.journal_templates.ieee import IEEE_CONFIG
     from app.journal_templates.acm import ACM_CONFIG
     from app.journal_templates.springer import SPRINGER_CONFIG
@@ -308,6 +347,21 @@ def fill_template(
     }
     tpl_config = TEMPLATE_MAP.get(template_type, IEEE_CONFIG)
     template_code = tpl_config.get("template_code", "")
+
+    # If the provided custom template code is exactly the same as the built-in dummy code,
+    # fallback to the highly robust python template generators instead of the naive string replacer.
+    if custom_template_code and custom_template_code.strip() == template_code.strip():
+        custom_template_code = None
+
+    if custom_template_code:
+        if "{{TITLE}}" in custom_template_code:
+            return _fill_with_placeholders(
+                custom_template_code, title, authors, sections, sections_by_type, image_filenames, template_type
+            )
+        else:
+            return _fill_custom_template_naive(
+                custom_template_code, title, authors, sections, sections_by_type, image_filenames
+            )
 
     if template_code and "{{TITLE}}" in template_code:
         return _fill_with_placeholders(
@@ -368,9 +422,56 @@ def _fill_custom_template_naive(
         original_body = doc_match.group(2)
         postamble = doc_match.group(3)
         
-        # 1. Inject Title and Authors at the end of the preamble to safely override defaults
-        preamble += f"\n\\title{{{safe_title}}}\n{author_block}\n"
+        # 1. Inject Title and Authors before \begin{document} to safely override defaults
+        if safe_title.strip().startswith("\\title{"):
+            title_injection = safe_title
+        else:
+            title_injection = f"\\title{{{safe_title}}}"
+            
+        natbib_fix = (
+            "\\makeatletter\n"
+            "\\@ifpackageloaded{natbib}{\\setcitestyle{numbers}}{}\n"
+            "\\makeatother\n"
+        )
+        preamble = preamble.replace("\\begin{document}", f"{natbib_fix}\n{title_injection}\n{author_block}\n\\begin{{document}}")
         
+        # Helper to completely remove a macro and its arguments (handling nested braces)
+        def _remove_macro(text: str, macro_name: str) -> str:
+            pattern = re.compile(r'\\' + macro_name + r'(?![a-zA-Z])')
+            result = []
+            i = 0
+            while i < len(text):
+                match = pattern.match(text, i)
+                if match:
+                    i = match.end()
+                    while i < len(text) and text[i] in ' \t\n\r': i += 1
+                    if i < len(text) and text[i] == '[':
+                        b_stack = 1
+                        i += 1
+                        while i < len(text) and b_stack > 0:
+                            if text[i] == '[': b_stack += 1
+                            elif text[i] == ']': b_stack -= 1
+                            elif text[i] == '\\' and i+1 < len(text): i += 1
+                            i += 1
+                    while i < len(text) and text[i] in ' \t\n\r': i += 1
+                    if i < len(text) and text[i] == '{':
+                        b_stack = 1
+                        i += 1
+                        while i < len(text) and b_stack > 0:
+                            if text[i] == '{': b_stack += 1
+                            elif text[i] == '}': b_stack -= 1
+                            elif text[i] == '\\' and i+1 < len(text): i += 1
+                            i += 1
+                    continue
+                result.append(text[i])
+                i += 1
+            return "".join(result)
+
+        # Strip dummy title/author from template body to prevent overriding our injected preamble ones
+        original_body = _remove_macro(original_body, 'title')
+        original_body = _remove_macro(original_body, 'author')
+        original_body = _remove_macro(original_body, 'date')
+
         # 2. Replace Abstract securely
         if abstract:
             abstract_pattern = r'\\begin\{abstract\}(.*?)\\end\{abstract\}'
@@ -404,13 +505,14 @@ def _fill_custom_template_naive(
             
         # 5. Replace Bibliography securely
         if ref_items:
+            bib_wrapper = f"\\begin{{thebibliography}}{{10}}\n{ref_items}\n\\end{{thebibliography}}"
             bib_pattern = r'\\begin\{thebibliography\}(?:\{.*?\})?(.*?)\\end\{thebibliography\}'
             if re.search(bib_pattern, original_body, re.DOTALL):
-                original_body = re.sub(bib_pattern, lambda _: f"\\begin{{thebibliography}}{{10}}\n{ref_items}\n\\end{{thebibliography}}", original_body, flags=re.DOTALL)
+                original_body = re.sub(bib_pattern, lambda _: bib_wrapper, original_body, flags=re.DOTALL)
             else:
-                original_body += f"\n\\begin{{thebibliography}}{{10}}\n{ref_items}\n\\end{{thebibliography}}\n"
+                original_body += f"\n{bib_wrapper}\n"
                 
-        return preamble + "\\begin{document}" + original_body + postamble
+        return preamble + "\n" + original_body + postamble
         
     return template_code
 
@@ -641,7 +743,7 @@ def _fill_ieee(title, authors, sections, sections_by_type, image_filenames):
 
 def _fill_springer(title, authors, sections, sections_by_type, image_filenames):
     abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))
+    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
@@ -739,7 +841,7 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames):
 
 def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames):
     abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))
+    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])

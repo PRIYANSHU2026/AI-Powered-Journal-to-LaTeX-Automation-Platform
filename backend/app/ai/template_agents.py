@@ -23,6 +23,9 @@ Return ONLY the exact LaTeX code for the title (e.g. \\title{{My Title}}). Do no
         
     try:
         response = await provider.generate(prompt=title, system_prompt=system, temperature=0.1, max_tokens=200, model_name=model_name)
+        if _is_hallucinated(response):
+            logger.warning("Title agent hallucinated. Falling back to raw text.")
+            return f"\\title{{{title}}}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Title agent failed: {e}")
@@ -44,6 +47,9 @@ Return ONLY the exact LaTeX code (e.g. \\author{{...}} or \\IEEEauthorblockN{{..
         
     try:
         response = await provider.generate(prompt=authors, system_prompt=system, temperature=0.1, max_tokens=500, model_name=model_name)
+        if _is_hallucinated(response):
+            logger.warning("Author agent hallucinated. Falling back to raw text.")
+            return f"\\author{{{authors}}}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Author agent failed: {e}")
@@ -62,6 +68,9 @@ Return ONLY the exact LaTeX code including the abstract environment. Do not incl
         
     try:
         response = await provider.generate(prompt=abstract, system_prompt=system, temperature=0.1, max_tokens=1000, model_name=model_name)
+        if _is_hallucinated(response):
+            logger.warning("Abstract agent hallucinated. Falling back to raw text.")
+            return f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Abstract agent failed: {e}")
@@ -84,6 +93,9 @@ Return ONLY the formatted LaTeX text. Do not include \\begin{{document}} or expl
     prompt = f"Section Title: {section_title}\n\nContent:\n{section_content}"
     try:
         response = await provider.generate(prompt=prompt, system_prompt=system, temperature=0.1, max_tokens=3000, model_name=model_name)
+        if _is_hallucinated(response):
+            logger.warning("Section agent hallucinated. Falling back to raw text.")
+            return f"\\section{{{section_title}}}\n{section_content}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Section agent failed: {e}")
@@ -103,12 +115,24 @@ Return ONLY the exact LaTeX code (usually \\begin{{thebibliography}}...\\end{{th
         
     try:
         response = await provider.generate(prompt=references, system_prompt=system, temperature=0.1, max_tokens=2000, model_name=model_name)
+        if _is_hallucinated(response):
+            logger.warning("Reference agent hallucinated. Falling back to raw text.")
+            from app.agents.reference_agent import reference_agent
+            return f"\\begin{{thebibliography}}{{10}}\n{reference_agent.process_references(references)}\n\\end{{thebibliography}}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Reference agent failed: {e}")
         from app.agents.reference_agent import reference_agent
         return f"\\begin{{thebibliography}}{{10}}\n{reference_agent.process_references(references)}\n\\end{{thebibliography}}"
 
+
+def _is_hallucinated(text: str) -> bool:
+    """Detect if the LLM output is a hallucination (prompt bleed or repetitive loop)."""
+    if "You are a LaTeX" in text or "Formatting Agent" in text:
+        return True
+    if text.count("\\begin{itemize}") > 5 or text.count("\\begin{enumerate}") > 5:
+        return True
+    return False
 
 def _clean_latex(text: str) -> str:
     """Remove markdown formatting from LLM response."""
