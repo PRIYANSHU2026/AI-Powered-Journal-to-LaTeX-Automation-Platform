@@ -1,23 +1,30 @@
 import asyncio
-from app.db import async_session_factory
-from sqlalchemy import select
-from app.models.user import User
-from app.api.v1.latex import compile_latex, CompileRequest
-from app.services.project_service import project_service
+import os
+import sys
 
-async def main():
-    async with async_session_factory() as db:
-        user = (await db.execute(select(User))).scalars().first()
-        req = CompileRequest(
-            project_id="59ea97d2-1bcb-4eab-81a6-0a99887c4c26",
-            latex_content="""\\documentclass{article}
-\\begin{document}
-Hello World!
-\\end{document}"""
-        )
-        res = await compile_latex(req, user, db)
-        print("Success:", res.success)
-        print("PDF Path:", res.pdf_path)
-        print("Errors:", res.errors)
+# Add backend to path
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
-asyncio.run(main())
+from app.latex.compiler import LatexCompiler
+
+async def run_test():
+    with open("scratch/failed.tex", "r") as f:
+        latex_content = f.read()
+
+    # Apply the same sanitization that /compile uses
+    from app.api.v1.latex import _sanitize_final_latex
+    sanitized = _sanitize_final_latex(latex_content)
+
+    compiler = LatexCompiler()
+    result = compiler.compile_with_validation(sanitized, image_files=[])
+    
+    print("Success:", result["success"])
+    if not result["success"]:
+        print("Errors:", result.get("errors"))
+        print("Log sample:")
+        print(result.get("log", "")[-1000:])
+    else:
+        print("PDF generated at:", result["pdf_path"])
+
+if __name__ == "__main__":
+    asyncio.run(run_test())

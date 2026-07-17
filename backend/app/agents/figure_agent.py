@@ -39,8 +39,9 @@ class FigureAgent:
         if not clean_caption:
             clean_caption = "Extracted figure."
             
-        # Escape underscores
+        # Escape special characters in caption
         clean_caption = clean_caption.replace('\\_', '_').replace('_', '\\_')
+        clean_caption = clean_caption.replace('%', '\\%').replace('$', '\\$').replace('#', '\\#').replace('&', '\\&')
         
         latex_lines.append(f"\\caption{{{clean_caption}}}")
         latex_lines.append(f"\\label{{fig:{image_name}}}")

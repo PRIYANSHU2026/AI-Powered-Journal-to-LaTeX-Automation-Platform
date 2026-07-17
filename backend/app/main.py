@@ -3,7 +3,7 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -105,6 +105,36 @@ app.add_middleware(
 )
 
 # Include API routes
+
+import json
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import Response
+from fastapi.responses import JSONResponse
+
+class LoggingMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        # Read body
+        body = b""
+        if request.method in ("POST", "PUT", "PATCH"):
+            body = await request.body()
+            
+            # Repopulate body for downstream
+            async def receive():
+                return {"type": "http.request", "body": body}
+            request._receive = receive
+
+        response = await call_next(request)
+        
+        if response.status_code == 422:
+            # We can't easily read response body here without consuming it,
+            # but we can log the request body!
+            with open("422_errors.log", "a") as f:
+                f.write(f"422 ERROR on {request.url.path}\n")
+                f.write(f"REQUEST BODY: {body.decode(errors='ignore')}\n\n")
+        return response
+
+app.add_middleware(LoggingMiddleware)
+
 app.include_router(api_router)
 
 

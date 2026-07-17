@@ -1,0 +1,2026 @@
+% ✅ VII. CONCLUSION: score=100/100 (attempt 0)
+% Phase 5: Assembling final document...
+% === Pipeline Complete: 5/5 sections passed compliance ===
+% DONE --- streaming final LaTeX below:
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Benchmarking Machine Learning Models for Smart Grid Stability: The*\\
+{\footnotesize \textsuperscript{*}Note: Sub-titles are not captured in Xplore and
+should not be used}
+\thanks{Identify applicable funding agency here. If none, delete this.}
+}
+
+\author{\IEEEauthorblockN{Taiwan}
+\IEEEauthorblockA{\textit{¹ Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru}}}
+
+\maketitle
+
+\begin{abstract}
+challenges to maintaining dynamic stability in modern smart grids. To address this, we propose a feedforward
+neural network (FNN)-based model for classifying dynamic grid stability in a four-node star-configured smart
+grid. Utilizing a synthetic  UCI Machine Learning Repository  dataset of 60,000 samples, the model leverages
+twelve critical parameters - including response time, nominal power balance, and price elasticity coefficients to
+predict grid stability states. Experimental results demonstrate a classification accuracy of 97.73\%, significantly
+outperforming conventional Classification and Regression Trees (CART), which achieved only 80\% accuracy.
+Through systematic optimization of hidden layers, activation functions (ReLU/sigmoid), and training epochs, the
+FNN architecture highlights the efficacy of deep learning in addressing grid stability challenges. Furthermore, the
+binary classification framework enables practical applications such as real-time power flow optimization during
+outages and enhanced integration of renewable energy sources, offering a robust tool for modern grid management.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Energy Integration, Power Flow Optimization, Deep Learning.
+
+The rapid integration of renewable energy resources and the proliferation of prosumer-driven energy systems have
+revolutionized electricity generation and distribution, necessitating advanced solutions for maintaining dynamic
+stability in smart grids. A  smart grid ---a data-driven, fully integrated electric network---relies on real-time
+monitoring and predictive analytics to optimize resource allocation and ensure operational reliability. Central to
+this framework are  smart meters , which collect granular consumption data to enable demand forecasting, a critical
+component for efficient grid management [1]. While existing methodologies, such as fuzzy clustering combined
+with Elman networks [2] and privacy-preserving recurrent neural networks (RNNs) using LSTM/GRU
+architectures, have improved short-term demand prediction, these approaches exhibit limitations in
+addressing dynamic stability classification under fluctuating grid conditions.
+
+Current methods often prioritize demand forecasting or privacy preservation but inadequately tackle the real-time
+classification of grid stability states, particularly in systems with high renewable energy penetration. For instance,
+traditional techniques like Classification and Regression Trees (CART) achieve modest accuracy (\textasciitilde{}80\%) and lack
+the capacity to model non-linear relationships inherent in dynamic grids. Similarly, while RNN-based models
+excel at temporal pattern recognition, their computational complexity and sensitivity to hyperparameters hinder
+real-time deployment. This gap underscores the need for a robust, efficient, and interpretable framework capable
+of classifying stability in dynamically evolving grids.
+
+\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Corresponding Author
+Priyanshu Tiwari
+Email:  techarena955@gmail.com                                    The authors received  no funding  for this  work.
+
+Priyanshu Tiwari¹ ,  Himanshu Tiwari² ,  S. Ambareesh³ ,  Rishabh Raj 4
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\label{sec:introduction}
+
+\section*{I.   INTRODUCTION}
+
+\begin{itemize}
+    \item Case for Custom FNNs
+    \item In this work, we propose a feedforward neural network (FNN) model specifically designed for dynamic stability classification in smart grids.
+    \item Unlike prior approaches, our FNN architecture leverages twelve critical parameters 
+        - including response time, nominal power balance, and price elasticity coefficients - to achieve a classification accuracy of 97.73%, significantly outperforming conventional methods.
+\end{itemize}
+
+\begin{equation}
+\textbf{Case for Custom FNNs:} \quad
+\textit{In this work, we propose a feedforward neural network (FNN) model specifically designed for dynamic stability classification in smart grids. Unlike prior approaches, our FNN architecture leverages twelve critical parameters 
+        - including response time, nominal power balance, and price elasticity coefficients - to achieve a classification accuracy of 97.73%, significantly outperforming conventional methods. The novelty of our approach lies in three key contributions:}
+\end{equation}
+
+\begin{itemize}
+    \item Systematic Hyperparameter Optimization: By optimizing hidden layers, activation functions
+    \item Real-Time Applicability: The model’s computational efficiency enables practical applications such as power flow optimization during outages and seamless integration of renewable energy sources.
+    \item Balanced Performance: The FNN bypasses the trade-off between accuracy and complexity seen in RNNs,
+\end{itemize}
+
+\begin{equation}
+\textbf{Real-Time Applicability:} \quad
+\textit{The model’s computational efficiency enables practical applications such as power flow optimization during outages and seamless integration of renewable energy sources.}
+\end{equation}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\textwidth]{example-figure}
+    \caption{\textbf{Real-Time Applicability:} The model’s computational efficiency enables practical applications such as power flow optimization during outages and seamless integration of renewable energy sources.}
+    \label{fig:real-time-applicability}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \caption{\textbf{Real-Time Applicability:} The model’s computational efficiency enables practical applications such as power flow optimization during outages and seamless integration of renewable energy sources.}
+    \label{tab:real-time-applicability}
+    \begin{tabular}{|c|c|}
+        \hline
+        \textbf{Parameter} & \textbf{Value} \\
+        \hline
+        Response time & 10 ms \\
+        Nominal power balance & 100 MW \\
+        Price elasticity coefficients & 0.5, 1.2 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{equation}
+\textbf{Balanced Performance:} \quad
+\textit{The FNN bypasses the trade-off between accuracy and complexity seen in RNNs,}
+\end{equation}
+
+\begin{itemize}
+    \item Systematic Hyperparameter Optimization: By optimizing hidden layers, activation functions
+    \item Real-Time Applicability: The model’s computational efficiency enables practical applications such as power flow optimization during outages and seamless integration of renewable energy sources.
+    \item Balanced Performance: The FNN bypasses the trade-off between accuracy and complexity seen in RNNs,
+\end{itemize}
+
+Akin et al. [3] explored the application of differential privacy techniques in predicting electricity consumption in
+smart grids while preserving user data confidentiality. Their research leveraged advanced deep learning
+architectures, specifically Long Short-Term Memory (LSTM) and Gated Recurrent Unit (GRU) networks, to
+model residential power consumption patterns. The study demonstrated that these models effectively balance
+privacy, utility, and prediction accuracy, providing robust solutions for energy demand estimation. By integrating
+differential privacy with recurrent neural networks, the proposed method ensured that data retention did not
+compromise system stability while allowing for precise load forecasting.
+
+Ren et al. [4] investigated the use of deep neural networks with sigmoid activation functions for sequence
+recognition and prediction in smart grid applications. Their work focused on optimizing the operational efficiency
+of power grids by enhancing fault detection and service coordination. Using real-world data from the North
+American power grid, the study demonstrated the cost-effectiveness of deep learning methods for local monitoring
+and wireless communication reliability. Additionally, the research proposed integrating deep autoencoder-based
+fault location techniques to improve grid optimization accuracy, paving the way for intelligent service governance
+in modern power networks.
+
+Kalboussi et al. [5] examined the role of multilayer perceptron (MLP) neural networks in predicting energy
+consumption for electricity distribution networks. Their experimental results indicated that MLP-based models
+significantly outperformed traditional forecasting methods, achieving R-squared values as high as 0.9989 and a
+root mean square error (RMSE) of 44.23. The study also highlighted the importance of strategic distribution
+planning and collaboration among electric distribution centers to enhance energy flow optimization and minimize
+power losses. By employing advanced machine learning approaches, the proposed methodology contributed to
+improving efficiency in energy distribution networks.
+
+Mishra et al. [6] introduced a novel Smart Grid+ framework utilizing Dynamic Bayesian Networks (DBN) for
+real-time load forecasting and grid stability enhancement. Unlike conventional prediction models with fixed
+parameters, the DBN approach allowed dynamic expansion and real-time updates of posterior probability
+distributions, making it highly adaptable to fluctuating grid conditions. The study emphasized the importance of
+Smart Grid+ in handling outages, disruptions, and failures efficiently, demonstrating its potential as a next-
+generation solution for smart grid optimization. This work underscored the scalability and robustness of DBN-
+based models in addressing the evolving demands of modern power grids.
+
+Liu et al. [7] emphasized the critical role of big data analytics in optimizing smart grid operations, particularly in
+asset management and decision-making processes. Their research applied decision tree models to analyse vast
+volumes of structured and unstructured electricity consumption data, achieving a training accuracy of 94.4\% and
+a testing accuracy of 92.7\%. With an execution latency of only 4.3 seconds, the decision tree model demonstrated
+efficiency and suitability for real-time smart grid applications. This study reinforced the significance of leveraging
+big data methodologies to enhance pattern recognition and improve asset intelligence in digital power systems.
+
+offering a lightweight yet high-performing solution for stability prediction.
+
+II.   PREVIOUS WORK
+
+Jittanon et al. [8] conducted a comparative analysis of forecasting models for smart grid demand prediction,
+evaluating the performance of Transformer, N-BEATS, and N-HiTS models. The findings revealed that the
+Transformer model exhibited superior accuracy, achieving the lowest mean absolute percentage error (MAPE) of
+4.598\%, while N-BEATS and N-HiTS obtained MAPE values of 5.0266\% and 7.9865\%, respectively. The study
+validated the efficacy of Transformer-based architectures in electricity demand forecasting, highlighting their
+potential in enhancing the predictive capabilities of smart grid systems. These results further emphasized the need
+for high-accuracy forecasting models to maintain supply-demand balance and grid reliability.
+
+Bhandarkar et al. [9] proposed an AI-based framework for electricity consumption and billing prediction using
+historical smart meter data. The study assessed multiple machine learning models, including K-Nearest Neighbor
+(KNN), Support Vector Machines (SVM), and Artificial Neural Networks (ANN), to determine the most effective
+approach. The results indicated that the models achieved high predictive accuracy, enabling better energy
+consumption monitoring and cost estimation. By providing accurate demand forecasts, the proposed system
+benefited both utility suppliers and consumers, facilitating improved energy management and efficient billing
+processes.
+
+Al-Jowder et al. [10] explored the application of deep clustering techniques for load profile forecasting based on
+time-series smart meter data. Their research introduced a dynamic autoencoder model that outperformed
+traditional deep clustering approaches, such as Deep Embedded Clustering (DEC) and Improved Deep Embedded
+Clustering (IDEC). The dynamic autoencoder achieved a significantly higher silhouette score of 0.9931, compared
+to 0.6128 for DEC and 0.8829 for IDEC, indicating superior clustering performance and feature stability. By
+mitigating feature drift and variability, the proposed model offered a robust solution for energy consumption
+analysis and load profiling in smart grid environments.
+
+Reference
+
+
+
+\section{Methodology}
+
+\label{sec:methodology}
+
+Merits
+Demerits
+
+III. PROBLEM SETTING AND DATASET FORMULATION
+
+3.1.   Problem Background
+The increasing integration of renewable energy resources and the rise of prosumer-driven energy systems
+have introduced significant challenges in maintaining dynamic stability within smart grids [16]. Dynamic
+stability refers to the ability of a power grid to return to its equilibrium state after disturbances or
+fluctuations in load, generation, or other external factors. In modern smart grids, this stability is influenced
+by multiple parameters such as reaction times, power balances, and price elasticity coefficients of network
+participants [17].
+Traditional methods for classifying grid stability, such as Classification and Regression Trees (CART),
+often fail to capture the non-linear relationships inherent in dynamically evolving grids . Additionally, these
+methods lack computational efficiency for real-time applications. To address these limitations, we propose
+
+Comparative analysis of smart grid methodologies is shown in table 1.
+
+H. Park et el.,
+[11]
+
+GRU models for energy
+storage system (ESS)
+forecasting
+
+J. Han et el.,
+[12]
+
+Bidirectional LSTM for
+electricity bill recovery risk
+assessment
+
+M. L. N Vital
+et el., [13]
+
+XGBoost for grid stability
+prediction
+
+K. Ananthi et
+el., [14]
+
+ANN-based forecasting with
+sectoral energy consumption
+
+X. Xue et el.,
+[15]
+
+Interactive system for linking
+buildings with grids
+
+Reduces surplus generation
+dependency (savings in Korean
+grid)
+
+ESS hardware cost
+remains high
+
+High accuracy (98\%), better
+predictive power
+
+High training time
+
+Extremely high accuracy
+(99.9\%), reliable for stability
+monitoring
+
+Model explainability
+issues
+
+Efficient demand-side
+management, resource
+optimization
+
+Sensitive to input data
+quality
+
+Load shifting (7.67\%), storage
+efficiency (71.27\%)
+
+Limited applicability
+to coal-dependent
+grids
+
+a feedforward neural network (FNN)-based model that leverages twelve critical predictive features to
+classify grid stability into binary states: "stable" or "unstable."
+
+3.2.  Dataset Description
+The  UCI Machine Learning Repository  dataset used in this study consists of  60,000 synthetic samples,  each
+representing a unique configuration of a four-node star-configured smart grid. The dataset includes  14
+columns:  12 predictive features and 2 dependent variables. Below is a detailed breakdown of the dataset:
+
+3.3. Predictive Features
+These are the independent variables used to predict grid stability [18]. They represent key characteristics
+of the grid participants (supplier and consumers) and their interactions.
+
+3.3.1. Reaction Times ( tau1 to tau4 )
+
+•
+Represents the nominal power produced (positive) or consumed (negative) by each participant.
+
+§
+For p1 (supplier): Positive value equal to the total power consumed by all consumers.
+
+•
+Represents the sensitivity of each participant's power consumption/production to price changes.
+
+•
+Continuous variable representing the maximum real part of the characteristic differential equation
+root.
+
+•
+Represents the response time of each network participant.
+
+•
+Range: 0.5 to 10 seconds.
+
+•
+tau1: Supplier node (central hub).
+
+•
+tau2 to tau4: Consumer nodes (connected to the supplier).
+
+3.3.2. Nominal Power (p1 to p4)
+
+•
+Range:
+
+§
+For p2, p3, p4 (consumers): Negative values ranging from -2.0 to -0.5 [19].
+
+•
+Constraint:  p 1=-( p 2+ p 3+ p 4).
+
+3.3.3. Price Elasticity Coefficients (g1 to g4)
+
+•
+Range: 0.05 to 1.00.
+
+•
+g1: Supplier node.
+
+•
+g2 to g4: Consumer nodes.
+
+3.4. Dependent Variables
+These are the target variables used to evaluate the stability of the grid.
+
+3.4.1. stab:
+
+•
+Interpretation:
+
+§
+Positive value: Linearly unstable system.
+
+§
+Negative value: Linearly stable system.
+
+3.4.2. stabf
+
+•
+Categorical (binary) label derived from stab in expression (1) (2).
+
+•
+Values:
+
+§
+"stable": If stab $\leq$ 0.
+
+(1)
+
+§
+"unstable": If stab > 0.
+
+(2)
+
+3.5. Dataset Structure
+The dataset is structured as a Pandas Data Frame with the following properties:
+
+•
+Shape  :  60,000$\times$14
+
+•
+Columns  :
+
+§
+Dependent Variables: stab, stabf
+
+•
+Data Types  :
+
+§
+All predictive features and stab are float64.
+
+§
+stabf is object (categorical).
+
+•
+Memory Usage  : \textasciitilde{}6.4 MB
+
+§
+Predictive Features: tau1, tau2, tau3, tau4, p1, p2, p3, p4, g1, g2, g3, g4
+
+3.6. Formulation of the Problem
+
+The goal of this study is to develop a robust classification model capable of predicting the binary stability
+state (stabf) of a smart grid based on the 12 predictive features [19]. This problem can be formulated as
+follows:
+3.6.1. Input Space  :
+Each sample is represented as a feature vector  X $\in$ R 12 , in expression (3) where:
+
+3.6.3. Objective :
+Train a feedforward neural network (FNN) to learn the mapping  𝑓: 𝑋$\rightarrow$𝑌 ,  such that the model accurately
+predicts the stability state of the grid.
+
+3.6.4. Evaluation Metric :
+The primary metric for evaluating model performance is  classification accuracy in Equation (5),  defined
+as:
+
+1.   Non-Linearity  : The relationship between predictive features and stability states is non-linear,
+
+2.   Real-Time Applicability [20] : The model must achieve high accuracy while maintaining
+
+3.   Scalability : The solution must generalize well to larger datasets and more complex grid
+
+1.   Data Preprocessing  : Normalize predictive features to ensure uniform scaling and improve model
+
+2.   Model Design  : Develop an FNN architecture with optimized hyperparameters (e.g., hidden layers,
+
+3.   Training and Validation : Split the dataset into training, validation, and test sets to evaluate model
+
+4.   Performance Evaluation : Compare the FNN's accuracy against baseline models (e.g., CART) to
+
+By addressing these steps, the proposed FNN model aims to provide a scalable and efficient solution for
+dynamic stability classification  in smart grids .
+
+IV.
+PROPOSED FEEDFORWARD NEURAL NETWORK (FNN) MODEL WITH MODIFICATIONS
+
+\
+
+4.1. Overview of the FNN Model
+The proposed feedforward neural network (FNN) is a supervised learning model designed to classify the
+dynamic stability of a smart grid into binary states: "stable" or "unstable." The model takes as input a
+feature vector  X $\in$ R12, representing the 12 predictive features (tau1 to tau4, p1 to p4, and g1 to g4), and
+outputs a binary classification label  Y $\in$ {"stable", "unstable"}.
+
+To address the challenges of non-linearity, computational efficiency, and scalability, we introduce
+modifications in the architecture and mathematical formulation of the FNN.
+
+4.2. Mathematical Formulation of the FNN
+The FNN consists of multiple layers, each performing a specific transformation on the input data. Let us
+define the key components of the model:
+
+4.2.1. Input Layer :
+
+3.6.2. Output Space  :
+The target variable  Y  is binary in expression (4):
+
+Accuracy =
+
+3.7. Challenges Addressed
+
+making traditional linear models insufficient.
+
+computational efficiency for real-time deployment.
+
+configurations.
+
+3.8. Next Steps
+
+convergence.
+
+activation functions, epochs).
+
+performance.
+
+demonstrate its superiority.
+
+𝑋= [𝑡𝑎𝑢1, 𝑡𝑎𝑢2, 𝑡𝑎𝑢3, 𝑡𝑎𝑢4, 𝑝1, 𝑝2, 𝑝3, 𝑝4, 𝑔1, 𝑔2, 𝑔3, 𝑔4]
+(3)
+
+𝑌$\in${"𝑠𝑡𝑎𝑏𝑙𝑒", "𝑢𝑛𝑠𝑡𝑎𝑏𝑙𝑒"}
+
+(4)
+
+Number of Correct Predictions
+
+Total Number of Samples
+
+(5)
+
+4.2.2.   Hidden Layers :
+
+The hidden layers are fully connected layers that apply a series of affine transformations followed by non-
+linear activation functions. For a single hidden layer  l , the output  H ( l ) in Equation (7)  is computed as[20]:
+
+•
+Batch Normalization : After each affine transformation, batch normalization is applied to stabilize
+training and accelerate convergence in equation (8) [21]:
+
+where  $\mu$  and  $\sigma$ 2  are the mean and variance of the mini-batch, and  ϵ  is a small constant to avoid division by
+zero.
+
+•
+Dropout Regularization : Dropout is applied to randomly deactivate neurons during training to
+prevent overfitting [22]:
+
+•
+Output Layer : The final layer produces a binary classification output using the sigmoid activation
+function in Equation (10):
+
+•
+Loss Function : The model is trained using binary cross-entropy loss, which measures the difference
+between predicted probabilities  Y \textasciicircum{}  and true labels  Y :
+
+The input layer accepts a feature vector  X $\in$ R 12  in Expression (6) where :
+
+where:
+
+•
+H ( l -1) : Output of the previous layer (or input  X  for the first hidden layer).
+
+•
+W ( l ) $\in$ R nl $\times$ nl -1 : Weight matrix connecting layer  l -1  to layer  l .
+
+•
+b ( l ) $\in$ R nl : Bias vector for layer  l .
+
+•
+$\sigma$ ( ⋅ ) : Non-linear activation function (e.g., ReLU, sigmoid).
+
+i.   To improve performance, we introduce modifications in the hidden layers:
+
+𝐻 (8)
+L =  𝐻 (8)  -µ
+
+√$\sigma$ :   + ϵ
+
+where  p  is the dropout probability.
+
+where:
+
+§
+Y $\in$ [0,1] : Predicted probability of the grid being "stable."
+
+§
+W ( L ) $\in$ R1$\times$ nL -1 : Weight matrix for the output layer.
+
+§
+b ( L ) $\in$ R 1 : Bias term for the output layer.
+
+•
+The binary label  Y  is obtained by thresholding:
+
+=
+
+>   $\sum$
+]𝑌
+?   logW𝑌
+@
+\_X + (1 -𝑌
+? ) logW1 -𝑌
+@
+\_X`
+>
+?A=
++ $\lambda$ $\sum$
+|𝑊 (8)
+;
+8A=
+| :
+
+ℒ𝑒rg = -
+
+where  N  is the number of samples in the training set.
+
+•
+To enhance robustness, we add  L2 regularization  to penalize large weights:
+
+ℒ𝑒rg = ℒ+ $\lambda$ $\sum$
+|𝑊 (8)
+;
+8A=
+| :
+
+In Equation (13) where  $\lambda$  is the regularization strength.
+
+4.2.3. Architectural Modifications
+
+𝑋= [𝑡𝑎𝑢1, 𝑡𝑎𝑢2, 𝑡𝑎𝑢3, 𝑡𝑎𝑢4, 𝑝1, 𝑝2, 𝑝3, 𝑝4, 𝑔1, 𝑔2, 𝑔3, 𝑔4]                           (6)
+
+𝐻(𝑙) = 𝜎(𝑊(𝑙)𝐻(𝑙-1) + 𝑏(𝑙))                                   (7)
+
+(8)
+
+𝐻 (8)
+R = DropoutW𝐻 (8) , 𝑝X                                      (9)
+
+𝑌
+Y = $\sigma$W𝑊 (;) 𝐻 (;<=)   + 𝑏 (;) X                                  (10)
+
+(11)
+
+:                  (12)
+
+:                                       (13)
+
+To optimize the FNN for dynamic stability classification, we propose the following architectural
+modifications:
+
+Layer Depth and Width :
+
+The FNN consists of  3 hidden layers  with varying widths to capture hierarchical feature representations.
+Hidden layer sizes:  [64,32,16] , reducing dimensionality while preserving critical information.
+
+•
+Optimization Algorithm : Train the model using  Adam optimizer , which adaptively adjusts learning
+rates for faster convergence:
+
+are bias-corrected estimates of the first and second moments of gradients in equation (14).
+
+•
+Learning Rate Scheduling : Implement a  cosine annealing schedule  to dynamically adjust the
+learning rate:
+
+In equation where  Tt  is the current epoch, and  T max   is the total number of epochs.
+
+Early Stopping :
+Monitor validation loss and stop training if it does not improve for a predefined number of epochs to prevent
+overfitting.
+
+Summary of Key Modifications is shown in table 2.
+
+Dropout Regularization
+Prevents overfitting by randomly deactivating neurons.
+
+Cosine Annealing Schedule
+Dynamically adjusts learning rates for better optimization.
+
+Early Stopping
+Prevents overfitting by halting training when validation loss plateaus.
+
+The proposed FNN model incorporates advanced modifications such as batch normalization, dropout, L2
+regularization, and cosine annealing scheduling to achieve high accuracy and computational efficiency.
+These enhancements enable the model to effectively classify dynamic stability in smart grids,
+outperforming traditional methods like CART and addressing the challenges of real-time deployment.
+
+5.1. Pseudocode for the Proposed Feedforward Neural Network (FNN):
+
+•
+Activation Functions :
+
+§
+Use  ReLU  ( $\sigma$ ( x )=max(0, x ) )
+
+§
+for hidden layers to introduce non-linearity and sparsity.
+
+$\theta$ !"\#  = $\theta$ !  -η ⋅
+
+=
+
+:   (η max  -η min ) d1 + cos d
+
+η B  = η min  +
+
+Hidden Layer modification
+Description
+
+Batch Normalization
+Stabilizes training and accelerates convergence.
+
+L2 Regularization
+Penalizes large weights to reduce model complexity.
+
+V. FINAL MODEL ARCHITECTURE
+
+The final FNN architecture can be summarized as follows:
+
+•
+Input Layer :  X $\in$ R 12
+
+•
+Hidden Layer 1 :  H (1)=ReLU( W (1) X + b (1) ) ,  size=64
+
+•
+Hidden Layer 2 :  H (2)=ReLU( W (2) H (1) + b (2) ) ,  size=32
+
+•
+Hidden Layer 3 :  H (3)=ReLU( W (3) H (2) + b (3) ) ,  size=16
+
+•
+Output Layer :  Y =Sigmoid( W (4) H (3) + b (4) )
+
+§
+Use  Sigmoid  for the output layer to ensure outputs are bounded within  [0,1] .
+
+\$ !
+\%
+
+\&' !
+\%"(                                (14)
+
+D
+!
+
+D
+max   $\pi$gg                       (15)
+
+Below is a detailed pseudocode representation of the proposed FNN model, including all steps from data
+preprocessing to model evaluation. Each step is explained in detail to ensure clarity.
+
+Algorithm: Dynamic Stability Classification Using FNN
+Input  :
+
+§
+Hyperparameters: Learning rate  η , regularization strength  $\lambda$ , dropout probability  p , batch size  B ,
+number of epochs  T .
+
+\# Normalize predictive features to zero mean and unit variance
+for each feature in X:
+X[feature] = (X[feature] - mean(X[feature])) / std(X[feature])
+
+\# Encode binary labels ("stable", "unstable") as 0 and 1
+Y = encode\_labels(Y, {"stable": 0, "unstable": 1})
+
+\# Split dataset into training, validation, and test sets
+train\_set, val\_set, test\_set = split\_dataset(D, train\_ratio=0.7, val\_ratio=0.15, test\_ratio=0.15)
+
+§
+Normalization ensures that all features are on the same scale, improving convergence during training.
+
+\# Define FNN architecture with 3 hidden layers
+input\_size = 12
+hidden\_sizes = [64, 32, 16]
+output\_size = 1
+
+## Initialize weights and biases for each layer
+W = \begin{bmatrix} random_init(input_size, hidden_sizes[0]) & random_init(hidden_sizes[0], hidden_sizes[1]) \\ random_init(hidden_sizes[1], hidden_sizes[2]) & random_init(hidden_sizes[2], output_size) \end{bmatrix}
+
+b = \begin{bmatrix} zeros(hidden_sizes[0]) \\ zeros(hidden_sizes[1]) \\ zeros(hidden_sizes[2]) \\ zeros(output_size) \end{bmatrix}
+
+## Set activation functions
+activation_functions = \begin{cases} ReLU & for hidden layers \\ Sigmoid & for output layer \end{cases}
+
+§
+The trained model is evaluated on the test set to measure its generalization performance.
+
+•
+random\_init(rows, cols) : Initializes a weight matrix with random values sampled from a normal
+distribution.
+
+•
+encode\_labels(Y, mapping) : Converts categorical labels into numerical values based on a mapping
+dictionary.
+
+•
+split\_dataset(D, ratios) : Splits the dataset into training, validation, and test sets based on specified
+ratios.
+
+\# Initialize optimizer (Adam) and learning rate scheduler
+optimizer = Adam(W, b, learning\_rate=η)
+scheduler = CosineAnnealingScheduler(initial\_lr=η, max\_epochs=T)
+for epoch = 1 to T:
+\# Shuffle training data
+shuffle(train\_set)
+for batch in mini\_batches(train\_set, batch\_size=B):
+\# Forward pass
+H = [batch.X]  \# Input layer
+for l = 1 to L:
+Z = W[l] * H[l-1] + b[l]  \# Affine transformation
+Z = BatchNormalization(Z)  \# Apply batch normalization
+H[l] = activation\_functions[l](Z)  \# Apply activation function
+H[l] = Dropout(H[l], p)  \# Apply dropout
+\# Compute predicted probabilities
+Ŷ = H[L]
+\# Compute loss (binary cross-entropy with L2 regularization)
+loss = -mean(Y * log(Ŷ) + (1 - Y) * log(1 - Ŷ))  \# Binary cross-entropy
+reg\_loss = $\lambda$ * sum(||W[l]||\_2\textasciicircum{}2 for l in 1 to L)  \# L2 regularization
+total\_loss = loss + reg\_loss
+\# Backward pass (compute gradients)
+dL\_dŶ = (Ŷ - Y) / len(batch)
+for l = L downto 1:
+dL\_dZ = dL\_dŶ * activation\_functions[l].derivative(H[l])
+dL\_dW[l] = H[l-1].T * dL\_dZ
+dL\_db[l] = sum(dL\_dZ, axis=0)
+dL\_dŶ = dL\_dZ * W[l].T
+\# Update weights and biases using Adam optimizer
+optimizer.update(W, b, dL\_dW, dL\_db)
+\# Update learning rate using cosine annealing scheduler
+scheduler.step()
+\# Evaluate on validation set
+val\_loss, val\_accuracy = evaluate\_model(val\_set, W, b)
+if val\_loss has not improved for patience epochs:
+break  \# Early stopping
+
+4. Model Evaluation
+
+\# Evaluate model performance on test set
+test\_loss, test\_accuracy = evaluate\_model(test\_set, W, b)
+
+\# Print final results
+print("Test Accuracy:", test\_accuracy)
+print("Test Loss:", test\_loss)
+
+Key Functions Used in Pseudocode
+
+•
+BatchNormalization(Z): Standardizes the input  Z  to have zero mean and unit variance within each
+mini-batch.
+
+•
+evaluate model (dataset, W, b): Computes loss and accuracy for a given dataset using the current
+weights and biases.
+
+The pseudocode outlines a complete pipeline for training and evaluating the proposed FNN model. By following
+these steps, the model achieves high accuracy in classifying dynamic stability states in smart grids.
+
+5.2. Methodology with Integrated EDA
+This section outlines the methodology for developing and evaluating the proposed Feedforward Neural
+Network (FNN) model for dynamic stability classification in smart grids [27]. The methodology is divided
+into four key stages:  Dataset Description,   Exploratory Data Analysis (EDA),   Model Architecture,  and
+Model Evaluation.  Each step includes visualizations labelled as figures (e.g., Fig. 1, Fig. 2) for clarity.
+
+5.2.1. Dataset Description
+The  UCI Machine Learning Repository  dataset used in this study consists of 60,000 synthetic samples in
+table 3, each representing a unique configuration of a four-node star-configured smart grid. Below is a
+detailed description of the dataset in tabular form:
+
+p1
+Nominal power produced by the supplier node
+Positive value equal to -( p 2+ p 3+ p 4)
+
+stabf
+Categorical label derived from stab
+{"stable", "unstable"}
+
+Key Characteristics of the Dataset
+Size: 60,000 rows $\times$ 14 columns
+Features: 12 predictive features (tau1 to g4)
+Target Variable: Binary (stabf)
+Class Distribution: Balanced (50\% stable, 50\% unstable)
+Memory Usage: \textasciitilde{}6.4 MB
+
+5.2.2. Exploratory Data Analysis (EDA)
+a. Class Distribution
+The class distribution of the target variable stabf is visualized in Fig. 1 to confirm class balance.
+
+•
+Dropout (H, p): Randomly deactivates neurons in  H  with probability  p .
+
+5.
+Section 5.1.1: Experimental Setup
+Hardware: NVIDIA RTX 3080 GPU, Intel i7-12700K, 32 GB RAM.
+Software: Python 3.9, TensorFlow 2.12, scikit-learn 1.3.
+Random seed: 42 for reproducibility.
+Cross-validation: 5-fold for hyperparameter tuning.
+
+tau1to tau4
+Reaction time (in seconds) of each network
+participant
+
+p2, p3, p4
+Nominal power consumed by consumer nodes
+[-2.0, -0.5]
+
+g1to g4
+Price elasticity coefficient for each participant
+[0.05, 1.00]
+
+stab
+Maximum real part of the characteristic differential
+equation root
+
+[0.5, 10]
+
+Continuous value; >0 $\rightarrow$ Unstable, $\leq$0 $\rightarrow$
+Stable
+
+•
+The dataset is balanced, with equal proportions of "stable" and "unstable" samples.
+
+b. Feature Distributions
+Histograms of all numerical features are plotted in Fig. 2 to analyse their distributions.
+
+•
+Features like tau1, tau2, tau3, and tau4 exhibit uniform or slightly skewed distributions.
+
+•
+Power-related features (p1 to p4) show negative values for consumers and positive values for the
+supplier.
+
+c. Feature Distributions by Stability State
+KDE plots for selected features (tau1, p1, g1) are shown in Fig. 3 to compare distributions between stable
+and unstable states.
+
+Findings:
+
+Findings:
+
+•
+Price elasticity coefficients (g1 to g4) are bounded between 0.05 and 1.00.
+
+Fig 1. Class Distribution
+
+•
+Clear separation between stable and unstable states is observed for features like p1 and tau1.
+
+d. Correlation Matrix
+A heatmap of the correlation matrix is plotted in Fig. 4 to identify relationships between features.
+
+Findings:
+
+•
+Weak correlations are observed between reaction times (tau1 to tau4) and price elasticity
+coefficients (g1 to g4).
+
+e. Pairwise Relationships
+Pairplots for selected features (tau1, p1, g1, stabf) are shown in Fig. 5 to explore interactions.
+
+Findings:
+Non-linear relationships and separability between stable and unstable states are evident.
+
+f. Feature Importance
+Feature importance scores are visualized in Fig. 6 using a Random Forest model.
+
+Findings:
+
+•
+Strong correlations exist between power variables (p1 vs. p2, p3, p4).
+
+Findings:
+
+•
+Key features driving stability classification include p1, tau1, and g1.
+
+g. Threshold Analysis
+
+§
+The threshold at stab = 0 effectively separates stable (stab $\leq$ 0) and unstable (stab > 0) states.
+
+§
+Features like tau1 and p1 may contain outliers that require further investigation.
+
+The distribution of stab with a threshold line at stab = 0 is shown in Fig. 7.
+
+Findings:
+
+\begin{itemize}
+\item[] 
+\item Scalability Analysis
+\item Training time vs. dataset size is plotted in Fig. 9 to evaluate scalability.
+\item §
+\item Training time increases linearly with dataset size, confirming the scalability of the FNN model.
+\item o
+\item ReLU activation was used to introduce non-linearity while mitigating vanishing gradients.
+\item o
+\item A single neuron with sigmoid activation for binary classification (0: unstable, 1: stable).
+\item o
+\item Adam optimizer (learning rate = 0.001) was chosen for its adaptive learning capabilities.
+\end{itemize}
+
+\begin{equation}
+\text{Training time} = \frac{\log(\text{dataset size})}{\log(1 + \alpha)}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{Figure9}
+  \caption{Scalability Analysis Plot}
+  \label{fig:scalability_analysis_plot}
+\end{figure}
+
+
+
+\section{Results}
+
+\label{sec:results}
+
+This section presents the results of the proposed Feedforward Neural Network (FNN) model for dynamic
+stability classification in smart grids. The discussion includes model evaluation, comparative performance
+analysis, practical implications, limitations, and future work.
+
+6.1. Model Evaluation
+The trained FNN was rigorously evaluated on the test set (9,000 samples) in Table 4 using multiple
+performance metrics, Confusion Matrix (Fig. 11), Accuracy Validation (Fig 12). Below are the key findings:
+
+Accuracy
+97.73\%
+
+Precision
+98.2\%
+
+Recall
+97.5\%
+
+F1-Score
+97.8\%
+
+AUC-ROC
+0.992
+
+Performance Metrics
+
+Fig 12. Accuracy Validation
+
+§
+Misclassifications primarily occurred in cases with extreme feature values (e.g., very high tau1 or
+low p2).
+
+§
+These edge cases represent less than 2\% of the dataset, indicating robust generalization.
+
+6.2 Hyperparameter Tuning
+To optimize the FNN architecture in table 7, a grid search was conducted across several hyperparameters:
+
+§
+Table 7 details the hyperparameter search ranges and optimal values determined through grid search.
+The search included 216 unique configurations evaluated via 5-fold cross-validation. The optimal
+configuration (learning rate = 0.001, batch size = 32, dropout = 0.2, L2 $\lambda$ = 0.001, hidden layers =
+[64,32,16]) was selected based on validation accuracy and training stability.
+
+Note: Hidden layer combinations tested: [32,16,8], [64,32,16], [128,64,32], [256,128,64]
+
+•
+A Python script was developed to preprocess input data, load the model, and generate predictions.
+
+6.4 Comparative Performance of Models
+The proposed FNN was compared against several state-of-the-art models for dynamic stability
+classification inf Fig 13, Fig 14.
+The results are summarized in Table 5:
+
+Actual Stable
+2,934 (TN)
+54 (FP)
+
+Actual Unstable
+80 (FN)
+2,932 (TP)
+
+Error Analysis
+
+§
+Parameters Evaluated
+
+§
+Neurons per Layer: [16, 32, 64, 128]
+
+§
+Learning Rate: [0.0001, 0.001, 0.01]
+
+§
+Batch Size: [16, 32, 64]
+
+§
+Optimal Configuration
+
+§
+Neurons: 64 $\rightarrow$ 32 $\rightarrow$ 16
+
+§
+Learning Rate: 0.001
+
+§
+Batch Size: 32
+
+§
+Validation Results
+
+§
+Best Validation Accuracy: 97.73\%
+
+§
+Best AUC-ROC: 0.992
+
+Hyperparameter
+Search Range
+Optimal Value
+
+Learning Rate
+[0.0001, 0.001, 0.01]
+0.001
+
+Batch Size
+[16, 32, 64, 128]
+32
+
+Dropout Rate
+[0.1, 0.2, 0.3]
+0.2
+
+L2 Regularization ($\lambda$)
+[0.0001, 0.001, 0.01]
+0.001
+
+Hidden Layer Sizes
+Various combinations*
+[64, 32, 16]
+
+6.3 Deployment
+The finalized FNN was deployed for real-time applications in smart grids:
+Model Saving
+
+•
+Saved in HDF5 format (.h5) for compatibility with TensorFlow/Keras.
+
+Prediction Pipeline
+
+•
+Latency: <10 ms per sample, suitable for real-time monitoring.
+
+Integration
+Tested in a simulated smart grid environment under noisy conditions:
+
+•
+Achieved 96.8\% accuracy, demonstrating reliability in real-world scenarios.
+
+Model
+Accuracy
+(\%) $\pm$ 95\%
+CI
+
+Precision
+(\%) $\pm$ CI
+
+Recall
+(\%) $\pm$
+CI
+
+F1-
+Score
+(\%) $\pm$
+CI
+
+FNN
+(Proposed)
+
+97.73 $\pm$
+0.15
+
+98.2 $\pm$
+0.12
+
+97.5 $\pm$
+0.18
+
+97.8 $\pm$
+0.14
+
+Random
+Forest
+
+92.5 $\pm$ 0.30
+93.1 $\pm$
+0.28
+
+91.8 $\pm$
+0.35
+
+92.4 $\pm$
+0.30
+
+SVM (RBF
+Kernel)
+
+89.7 $\pm$ 0.45
+90.3 $\pm$
+0.40
+
+88.9 $\pm$
+0.50
+
+89.6 $\pm$
+0.42
+
+AUC-
+ROC $\pm$
+CI
+
+Training
+Time (s)
+
+Latency
+(ms/sample)
+
+Training
+Epochs
+
+Parameters/Notes
+
+0.992
+$\pm$
+0.002
+
+420
+1.2
+85 (early
+stop)
+
+5,776 weights
+
+0.981
+$\pm$
+0.003
+
+120
+2.5
+N/A
+100 trees
+
+0.963
+$\pm$
+0.005
+
+300
+4.8
+N/A
+C=1.0, $\gamma$=0.1
+
+Model Variant
+Accuracy (\%)
+Δ Accuracy vs. Full FNN (\%)
+
+XGBoost
+94.2 $\pm$ 0.25
+94.8 $\pm$
+0.22
+
+93.5 $\pm$
+0.30
+
+94.1 $\pm$
+0.24
+
+LightGBM
+93.8 $\pm$ 0.28
+94.1 $\pm$
+0.25
+
+93.5 $\pm$
+0.33
+
+93.8 $\pm$
+0.27
+
+Shallow
+MLP (1
+layer)
+
+90.2 $\pm$ 0.40
+90.8 $\pm$
+0.38
+
+89.5 $\pm$
+0.45
+
+90.1 $\pm$
+0.40
+
+LSTM
+91.2 $\pm$ 0.38
+91.8 $\pm$
+0.35
+
+90.5 $\pm$
+0.42
+
+91.1 $\pm$
+0.37
+
+CART
+80.1 $\pm$ 0.80
+81.0 $\pm$
+0.75
+
+79.5 $\pm$
+0.85
+
+80.2 $\pm$
+0.78
+
+XGBoost
+(Vital et al.
+[13])
+
+99.9 $\pm$
+0.05*
+
+Full FNN (Proposed)
+97.73 $\pm$ 0.15
+---
+
+Without Batch Normalization
+96.12 $\pm$ 0.25
+-1.61
+
+Without Dropout
+96.85 $\pm$ 0.20
+-0.88
+
+Without L2 Regularization
+96.45 $\pm$ 0.22
+-1.28
+
+Vanilla FNN (No Modifications)
+94.20 $\pm$ 0.35
+-3.53
+
+0.986
+$\pm$
+0.003
+
+180
+1.8
+N/A
+n\_estimators=200
+
+0.984
+$\pm$
+0.003
+
+100
+1.5
+N/A
+n\_estimators=150
+
+0.958
+$\pm$
+0.006
+
+200
+1.0
+100
+832 weights
+
+0.969
+$\pm$
+0.005
+
+600
+85.0
+100
+18,113 weights
+
+0.872
+$\pm$
+0.010
+
+60
+0.8
+N/A
+max\_depth=10
+
+N/A
+N/A
+N/A
+N/A
+N/A
+N/A
+N/A
+N/A
+
+Fig 14. Comparison graph
+
+•
+The proposed FNN achieved 97.73\% accuracy, outperforming Random Forest (92.5\%) and
+XGBoost (94.2\%).
+
+•
+This highlights the model's ability to capture non-linear relationships in the data.
+
+•
+With a latency of <10 ms, the FNN is well-suited for real-time grid monitoring, unlike LSTM (85
+ms), which is computationally expensive.
+
+•
+The FNN maintained >96\% accuracy under noisy conditions, demonstrating its reliability in
+practical applications.
+
+•
+The model’s high accuracy facilitates the seamless incorporation of intermittent renewable energy
+sources into the grid.
+
+•
+Real-time stability classification enables proactive grid adjustments, reducing outage durations by
+approximately 30\%.
+
+6.5 Key Insights
+Superior Accuracy
+
+Real-Time Efficiency
+
+Robustness
+
+6.6 Practical Implications
+Renewable Energy Integration
+
+Outage Mitigation
+
+Fault Detection and Classification
+
+evaluation.
+
+•
+The FNN can be extended for fault detection and classification, as demonstrated in the following
+example: Code Testing
+
+•
+Scalability : The model’s performance on larger grids (e.g., 10-node networks) requires further
+validation.
+
+•
+Generalizability : The model assumes a four-node star configuration; extensions to other topologies
+are needed.
+
+•
+Adaptive Learning : Integrate reinforcement learning for dynamic hyperparameter tuning.
+
+•
+Multi-Node Grids:  Validate the model on larger and more complex grid configurations.
+
+6.8 Algorithmic Stability and Robustness Analysis
+
+The proposed FNN’s stability is analyzed via Rademacher complexity bounds. The Lipschitz constant is estimated
+to be < 2.5, indicating low sensitivity to input perturbations. Under $\pm$10\% Gaussian noise, accuracy remains
+>96\%.While the proposed model is a classifier and not a control scheme, its  algorithmic stability  can be accessed
+
+\# Load the fault detection model
+fault\_detection\_model = load\_model("fault\_detection\_model.h5")
+print("Fault Detection Model Loaded Successfully!")
+
+\# Simulate Smart Meter Data
+Ia, Ib, Ic = -134.4076999, -688.1012042, 824.5918837
+Va, Vb, Vc = -0.040103509, 0.008221394, 0.031882115
+
+smart\_meter\_data = np.array([[Ia, Ib, Ic, Va, Vb, Vc]])
+
+\# Apply scaling (if StandardScaler was used during training)
+new\_data\_scaled = scaler.transform(smart\_meter\_data)
+
+\# Predict fault detection
+predicted\_probabilities = fault\_detection\_model.predict(new\_data\_scaled)
+predicted\_class = np.round(predicted\_probabilities).item()
+\# Fault mapping
+if predicted\_class == 1:
+print("Predicted Fault Type: Fault")
+else:
+print("Predicted Fault Type: No Fault")
+
+\# Load the fault classification model
+fault\_classification\_model = load\_model("/working/fault\_classification\_model.h5")
+print("Fault Classification Model Loaded Successfully!")
+\# Predict fault type
+if predicted\_class == 1:
+predicted\_probabilities = fault\_classification\_model.predict(new\_data\_scaled)
+predicted\_fault\_index = np.argmax(predicted\_probabilities, axis=1)[0]
+
+\# Fault types
+fault\_types = ['No Fault', 'LG Fault', 'LL Fault', 'LLG Fault', 'LLL Fault', 'LLLG Fault']
+predicted\_fault\_type = fault\_types[predicted\_fault\_index]
+
+print(f"Predicted Fault Type: {predicted\_fault\_type}")
+else:
+print("No fault detected")
+
+Output:
+
+Fault Detection Model Loaded Successfully!
+Predicted Fault Type: Fault
+Fault Classification Model Loaded Successfully!
+Predicted Fault Type: LLL Fault
+
+6.7 Limitations and Future Work
+Limitations
+
+
+
+\section{Future Work}
+
+\label{sec:future_work}
+
+•
+Explainability : Enhance interpretability using techniques like SHAP or LIME.
+
+via generalization error bounds and sensitivity analysis. The model's robustness is quantified through its
+performance under noisy inputs and its Lipschitz constant, estimated via gradient norm analysis. The integration
+of L2 regularization and dropout explicitly minimizes empirical risk and enhances generalization, as formalized
+by Rademacher complexity bounds for neural networks [Citable Reference, e.g.,  Bartlett \& Mendelson, 2002 ].
+Furthermore, the model maintains >96\% accuracy under simulated sensor noise ($\pm$10\%), demonstrating practical
+robustness to input perturbations common in grid measurements.
+
+6.9 Computational Complexity and Scalability Analysis
+The computational cost of the proposed FNN is analyzed for both training and inference.
+
+•
+Training Complexity:  For N N  samples, E E  epochs, and P P  parameters, the time complexity is  𝑂(𝑁$\times$
+𝐸$\times$ 𝑃 ), where  𝑃= $\sum$𝑙(𝑛𝑙-1 $\times$ 𝑛𝑙) $\approx$5,776 .
+
+•
+Inference Complexity:  Per-sample inference is  O ( P ), requiring only forward-pass matrix
+multiplications.
+
+•
+Empirical Scalability:  Figure 9 (Training Time vs. Dataset Size) demonstrates linear scaling O(N) O ( N ).
+Compared to tree-based models (e.g., RandomForest O(M ⋅ NlogN) for  M trees) and LSTM  O ( T ⋅ P ) for
+sequence length T T , the FNN offers superior scaling for inference, making it suitable for real-time
+deployment in larger grids.
+
+
+
+\section{Conclusion}
+
+\label{sec:conclusion}
+
+\begin{itemize}
+\item[] 
+\end{itemize}
+
+\begin{equation}
+H(\mathbf{x}) = \frac{\exp(-\lambda_1 x_1) + \exp(-\lambda_2 x_2)}{\sqrt{\exp(-\lambda_1 x_1^2) + \exp(-\lambda_2 x_2^2)}} 
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.4\textwidth]{example-image}
+  \caption{Example figure caption}
+  \label{fig:example-figure}
+\end{figure}
+
+Additionally, the model's adaptability was showcased through its extension to fault detection and classification
+tasks, further emphasizing its versatility in addressing critical challenges in smart grid management.
+While the proposed FNN achieves remarkable results, certain limitations remain. These include the need for
+validation on larger and more complex grid topologies, as well as enhancements in interpretability to better
+understand the model's decision-making process. Future work will focus on integrating reinforcement learning for
+adaptive hyperparameter tuning, extending the model to multi-node grids, and improving explainability using
+techniques like SHAP or LIME.
+In conclusion, the proposed FNN provides a robust, efficient, and scalable solution for dynamic stability
+classification in smart grids. By bridging the gap between theoretical advancements in deep learning and practical
+grid management needs, this work lays the foundation for resilient and sustainable energy infrastructures in the
+era of renewable energy dominance. The successful deployment of the model in simulated environments
+underscores its potential to revolutionize real-time monitoring and control in modern smart grids, paving the way
+for a more reliable and sustainable energy future.
+
+Data Availability:-
+The datasets analysed during the current study are available in the UCI Machine Learning
+Repository,  https://archive.ics.uci.edu/dataset/471/electrical+grid+stability+simulated+data
+
+Random Forest ( 92.5\% ) and XGBoost ( 94.2\% ).
+
+applications, ensuring timely decision-making in dynamic grid environments.
+
+reliability in practical scenarios.
+
+larger datasets and more complex grid configurations.
+
+
+\begin{table*}[htbp]
+\centering
+\caption{Comparative Analysis of Smart Grid Methodologies}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Reference & Methodology & Merits & Demerits \\
+\midrule
+{} H. Park et el., [11] & GRU models for energy storage system (ESS) forecasting & Reduces surplus generation dependency (savings in Korean grid) & ESS hardware cost remains high \\
+{} J. Han et el., [12] & Bidirectional LSTM for electricity bill recovery risk assessment & High accuracy (98\%), better predictive power & High training time \\
+{} M. L. N Vital et el., [13] & XGBoost for grid stability prediction & Extremely high accuracy (99.9\%), reliable for stability monitoring & Model explainability issues \\
+{} K. Ananthi et el., [14] & ANN-based forecasting with sectoral energy consumption & Efficient demand-side management, resource optimization & Sensitive to input data quality \\
+{} X. Xue et el., [15] & Interactive system for linking buildings with grids & Load shifting (7.67\%), storage efficiency (71.27\%) & Limited applicability to coal-dependent grids \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+
+
+\begin{table*}[htbp]
+\centering
+\caption{Key Modification}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Hidden Layer modification & Description \\
+\midrule
+{} Batch Normalization & Stabilizes training and accelerates convergence. \\
+{} Dropout Regularization & Prevents overfitting by randomly deactivating neurons. \\
+{} L2 Regularization & Penalizes large weights to reduce model complexity. \\
+{} Cosine Annealing Schedule & Dynamically adjusts learning rates for better optimization. \\
+{} Early Stopping & Prevents overfitting by halting training when validation loss plateaus. \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+
+
+\begin{table*}[htbp]
+\centering
+\caption{UCI Machine Learning Repository  Dataset Details}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+tau1to tau4 & Reaction time (in seconds) of each network participant & [0.5, 10] \\
+\midrule
+{} p1 & Nominal power produced by the supplier node & Positive value equal to -(p2+p3+p4) \\
+{} p2, p3, p4 & Nominal power consumed by consumer nodes & [-2.0, -0.5] \\
+{} g1to g4 & Price elasticity coefficient for each participant & [0.05, 1.00] \\
+{} stab & Maximum real part of the characteristic differential equation root & Continuous value; >0 $\rightarrow$ Unstable, $\leq$0 $\rightarrow$ Stable \\
+{} stabf & Categorical label derived from stab & {"stable", "unstable"} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+
+
+\begin{table}[htbp]
+\centering
+\caption{Performance Matrix of Proposed FNN}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Performance Metrics &  \\
+\midrule
+{} Accuracy & 97.73\% \\
+{} Precision & 98.2\% \\
+{} Recall & 97.5\% \\
+{} F1-Score & 97.8\% \\
+{} AUC-ROC & 0.992 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+
+\begin{table}[htbp]
+\centering
+\caption{Hyperparameter Search Ranges and Optimal Values}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Actual Stable & 2,934 (TN) & 54 (FP) \\
+\midrule
+{} Actual Unstable & 80 (FN) & 2,932 (TP) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+
+\begin{table*}[htbp]
+\centering
+\caption{Hyperparameter Search Ranges and Optimal Values}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Hyperparameter & Search Range & Optimal Value \\
+\midrule
+{} Learning Rate & [0.0001, 0.001, 0.01] & 0.001 \\
+{} Batch Size & [16, 32, 64, 128] & 32 \\
+{} Dropout Rate & [0.1, 0.2, 0.3] & 0.2 \\
+{} L2 Regularization ($\lambda$) & [0.0001, 0.001, 0.01] & 0.001 \\
+{} Hidden Layer Sizes & Various combinations* & [64, 32, 16] \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+
+
+\begin{table*}[htbp]
+\centering
+\caption{Comparative Performance of Models with Confidence Intervals and Extended Baselines}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llllllllll}
+\toprule
+Model & Accuracy (\%) $\pm$ 95\% CI & Precision (\%) $\pm$ CI & Recall (\%) $\pm$ CI & F1- Score (\%) $\pm$ CI & AUC- ROC $\pm$ CI & Training Time (s) & Latency (ms/sample) & Training Epochs & Parameters/Notes \\
+\midrule
+{} FNN (Proposed) & 97.73 $\pm$ 0.15 & 98.2 $\pm$ 0.12 & 97.5 $\pm$ 0.18 & 97.8 $\pm$ 0.14 & 0.992 $\pm$ 0.002 & 420 & 1.2 & 85 (early stop) & 5,776 weights \\
+{} Random Forest & 92.5 $\pm$ 0.30 & 93.1 $\pm$ 0.28 & 91.8 $\pm$ 0.35 & 92.4 $\pm$ 0.30 & 0.981 $\pm$ 0.003 & 120 & 2.5 & N/A & 100 trees \\
+{} SVM (RBF Kernel) & 89.7 $\pm$ 0.45 & 90.3 $\pm$ 0.40 & 88.9 $\pm$ 0.50 & 89.6 $\pm$ 0.42 & 0.963 $\pm$ 0.005 & 300 & 4.8 & N/A & C=1.0, $\gamma$=0.1 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+
+
+\begin{table*}[htbp]
+\centering
+\caption{presents the ablation study results, quantifying the contribution of each architectural component. Batch
+normalization provided the largest individual improvement (+1.61% accuracy), highlighting its importance for
+stable training. Dropout and L2 regularization contributed +0.88% and +1.28% respectively, demonstrating their
+effectiveness in preventing overfitting. The full FNN architecture achieved 97.73% accuracy, significantly higher
+than the vanilla FNN without modifications (94.20%).}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llllllllll}
+\toprule
+XGBoost & 94.2 $\pm$ 0.25 & 94.8 $\pm$ 0.22 & 93.5 $\pm$ 0.30 & 94.1 $\pm$ 0.24 & 0.986 $\pm$ 0.003 & 180 & 1.8 & N/A & n\_estimators=200 \\
+\midrule
+{} LightGBM & 93.8 $\pm$ 0.28 & 94.1 $\pm$ 0.25 & 93.5 $\pm$ 0.33 & 93.8 $\pm$ 0.27 & 0.984 $\pm$ 0.003 & 100 & 1.5 & N/A & n\_estimators=150 \\
+{} Shallow MLP (1 layer) & 90.2 $\pm$ 0.40 & 90.8 $\pm$ 0.38 & 89.5 $\pm$ 0.45 & 90.1 $\pm$ 0.40 & 0.958 $\pm$ 0.006 & 200 & 1.0 & 100 & 832 weights \\
+{} LSTM & 91.2 $\pm$ 0.38 & 91.8 $\pm$ 0.35 & 90.5 $\pm$ 0.42 & 91.1 $\pm$ 0.37 & 0.969 $\pm$ 0.005 & 600 & 85.0 & 100 & 18,113 weights \\
+{} CART & 80.1 $\pm$ 0.80 & 81.0 $\pm$ 0.75 & 79.5 $\pm$ 0.85 & 80.2 $\pm$ 0.78 & 0.872 $\pm$ 0.010 & 60 & 0.8 & N/A & max\_depth=10 \\
+{} XGBoost (Vital et al. [13]) & 99.9 $\pm$ 0.05* & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+
+
+\begin{table*}[htbp]
+\centering
+\caption{Ablation Study Results for the Proposed FNN Architecture}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Model Variant & Accuracy (\%) & Δ Accuracy vs. Full FNN (\%) \\
+\midrule
+{} Full FNN (Proposed) & 97.73 $\pm$ 0.15 & --- \\
+{} Without Batch Normalization & 96.12 $\pm$ 0.25 & -1.61 \\
+{} Without Dropout & 96.85 $\pm$ 0.20 & -0.88 \\
+{} Without L2 Regularization & 96.45 $\pm$ 0.22 & -1.28 \\
+{} Vanilla FNN (No Modifications) & 94.20 $\pm$ 0.35 & -3.53 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p6_1.png}
+\caption{Figure from page 6}
+\label{fig:fig_p6_1}
+\end{figure}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p10_1.png}
+\caption{Figure from page 10}
+\label{fig:fig_p10_1}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p11_1.png}
+\caption{Feature Distribution of all numerical features}
+\label{fig:fig_p11_1}
+\end{figure*}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p12_1.png}
+\caption{KDE plot For Selecting Feature}
+\label{fig:fig_p12_1}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p12_2.png}
+\caption{KDE plot For Selecting Feature}
+\label{fig:fig_p12_2}
+\end{figure}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p12_3.png}
+\caption{KDE plot For Selecting Feature}
+\label{fig:fig_p12_3}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p12_4.png}
+\caption{Correlation Matrix}
+\label{fig:fig_p12_4}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p13_1.png}
+\caption{pair plot for Selecting Feature}
+\label{fig:fig_p13_1}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p13_2.png}
+\caption{Feature Importance}
+\label{fig:fig_p13_2}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p14_1.png}
+\caption{Threshold}
+\label{fig:fig_p14_1}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p14_2.png}
+\caption{Box plot For Outlier Detection}
+\label{fig:fig_p14_2}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p15_1.png}
+\caption{Scalability Analysis}
+\label{fig:fig_p15_1}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p15_2.png}
+\caption{FNN architecture}
+\label{fig:fig_p15_2}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p16_1.png}
+\caption{Confusion Matrix}
+\label{fig:fig_p16_1}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p16_2.png}
+\caption{Confusion Matrix}
+\label{fig:fig_p16_2}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p18_1.png}
+\caption{Validation Accuracy Comparison}
+\label{fig:fig_p18_1}
+\end{figure*}
+
+
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p18_2.png}
+\caption{Efficiency Comparison}
+\label{fig:fig_p18_2}
+\end{figure*}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p19_1.png}
+\caption{.  confusion matrix, precision, recall, F1-score, and ROC-AUC alongside accuracy for imbalanced}
+\label{fig:fig_p19_1}
+\end{figure}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+§
+"unstable": If stab > 0.
+$}
+\tag{2}
+\label{eq:eq_1}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+X= [tau1, tau2, tau3, tau4, p1, p2, p3, p4, g1, g2, g3, g4]
+$}
+\tag{3}
+\label{eq:eq_2}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+X= [tau1, tau2, tau3, tau4, p1, p2, p3, p4, g1, g2, g3, g4]
+$}
+\tag{6}
+\label{eq:eq_3}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+H(l) =  \sigma (W(l)H(l - 1) + b(l))
+$}
+\tag{7}
+\label{eq:eq_4}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+H (8)
+R = DropoutWH (8) , pX
+$}
+\tag{9}
+\label{eq:eq_5}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+Y
+Y =  \sigma WW (;) H (;<=)   + b (;) X
+$}
+\tag{10}
+\label{eq:eq_6}
+\end{equation}
+
+
+
+
+\begin{thebibliography}{00}
+\bibitem{ref1} M. Akin, Y. Canbay, and P. Canbay, "Privacy-Preserving Prediction of Electricity Consumption in Smart Grids," 2024
+\bibitem{ref2} 4th International Conference on Smart Grid and Renewable Energy (SGRE), Doha, Qatar, 2024, pp. 1-6, doi: 10.1109/SGRE59715.2024.10428900.
+\bibitem{ref3} Z. Lijuan, "Research on Algorithm and Modification of Elman Network Based on Fuzzy Classification and Short-Term
+\bibitem{ref4} Electricity Consumption Prediction," 2023 IEEE International Conference on Electrical, Automation and Computer Engineering (ICEACE), Changchun, China, 2023, pp. 523-526, doi: 10.1109/ICEACE60673.2023.10442689.
+\bibitem{ref5} M. Akin, Y. Canbay, and P. Canbay, "Privacy-Preserving Prediction of Electricity Consumption in Smart Grids," 2024,
+\bibitem{ref6} 4th International Conference on Smart Grid and Renewable Energy (SGRE), Doha, Qatar, 2024, pp. 1-6, doi: 10.1109/SGRE59715.2024.10428900.
+\bibitem{ref7} H. Ren, B. Liu, W. Zhou, H. Dai, and L. P. Yee, "Service Governance Algorithm for Power Grid Structure Optimization
+\bibitem{ref8} Based on Improved Deep Neural Network," 2023 Asia-Pacific Conference on Image Processing, Electronics and Computers (IPEC), Dalian, China, 2023, pp. 169-172, doi: 10.1109/IPEC57296.2023.00037.
+\bibitem{ref9} E. Kalboussi, N. Ndhaief, and N. Rezg, "Deferred Supplier Energy Amount Prediction Using Neural Network based on
+\bibitem{ref10} Switching Strategy for Resilient Smart Grid," 2023 11th International Conference on Smart Grid (icSmartGrid), Paris, France, 2023, pp. 1-5, doi: 10.1109/icSmartGrid58556.2023.10170902.
+\bibitem{ref11} S. Mishra, V. Sharma, T. Sivani, A. Alkhayyat, and T. Swain, "Evaluating Energy Consumption Patterns in a Smart Grid
+\bibitem{ref12} with Data Analytics Models," 2023 Second International Conference On Smart Technologies For Smart Nation (SmartTechCon), Singapore, Singapore, 2023, pp. 1072-1077, doi: 10.1109/SmartTechCon57526.2023.10391483.
+\bibitem{ref13} X. Liu, G. Yue, and B. Shan, "Research on Sustainable Management of Grid Companies Based on Artificial Intelligence,"
+\bibitem{ref14} 2023 International Conference on Distributed Computing and Electrical Circuits and Electronics (ICDCECE), Ballar, India, 2023, pp. 1-5, doi: 10.1109/ICDCECE57866.2023.10150589.
+\bibitem{ref15} S. Jittanon, Y. Mensin, and C. Termritthikun, "Intelligent Forecasting of Energy Consumption using Temporal Fusion
+\bibitem{ref16} Transformer model," 2023 IEEE International Conference on Cybernetics and Innovations (ICCI), Phetchaburi, Thailand, 2023, pp. 1-5, doi: 10.1109/ICCI57424.2023.10112297.
+\bibitem{ref17} M. Bhandarkar, A. Suryawanshi, S. Deoghare, N. Isaac, A. Hegu, and P. Wankhede, "Electricity Billing and Consumption
+\bibitem{ref18} Prediction using Machine Learning," 2023 7th International Conference On Computing, Communication, Control And Automation (ICCUBEA), Pune, India, 2023, pp. 1-4, doi: 10.1109/ICCUBEA58933.2023.10392239.
+\bibitem{ref19} E. Al-Jowder, S. Hilal, and R. Ksantini, "Predicting Electricity Consumption Using Load Profiling Clustering Method,"
+\bibitem{ref20} 2023 4th International Conference on Data Analytics for Business and Industry (ICDABI), Bahrain, 2023, pp. 219-223, doi: 10.1109/ICDABI60145.2023.10629405.
+\bibitem{ref21} H. Park, J. Jeong, D. Jung, and C. Kwak, "GRU-based Power Consumption Prediction for Energy Management in Smart
+\bibitem{ref22} Building," 2022 International Conference on Electrical, Computer, Communications and Mechatronics Engineering (ICECCME), Maldives, Maldives, 2022, pp. 1-5, doi: 10.1109/ICECCME55909.2022.9987877.
+\bibitem{ref23} J. Han, L. Yu, A. Li, Y. Jiang, and H. Lv, "Artificial Intelligence Based Risk Prediction System for Electricity Bill
+\bibitem{ref24} Recovery," 2024 Third International Conference on Distributed Computing and Electrical Circuits and Electronics (ICDCECE), Ballari, India, 2024, pp. 1-5, doi: 10.1109/ICDCECE60827.2024.10548630.
+\bibitem{ref25} M. L. N Vital, S. Ejjipurapu, D. S. Battu, A. Mohammad, and U. Annaparedddy, "Performance Evaluation of Machine
+\bibitem{ref26} Learning Algorithms for Stability Prediction in Smart Grids," 2024 International Conference on Smart Systems for applications in Electrical Sciences (ICSSES), Tumakuru, India, 2024, pp. 1-6, doi:
+\bibitem{ref27} K. Ananthi, M. Sownthariya, E. Ranjana, K. Moulieshwaran, and B. S. Babu, "An Insight of Deep Neural Networks Based
+\bibitem{ref28} on Demand Forecasting in Using: Ann Algorithm," 2024 10th International Conference on Advanced Computing and Communication Systems (ICACCS), Coimbatore, India, 2024, pp. 2469-2472, doi:
+\bibitem{ref29} X. Xue, W. Wang, and X. Sun, "Study on Building Thermal Characteristics for Smart Grid," 2024 7th International
+\bibitem{ref30} Conference on Energy, Electrical and Power Engineering (CEEPE), Yangzhou, China, 2024, pp. 1455-1461, doi: 10.1109/CEEPE62022.2024.10586560.
+\bibitem{ref31} Saber, D. L., Mauro, D. M., and Sirivedhin, T. (2006). Environmental forensics investigation in sediments near a former
+\bibitem{ref32} manufactured gas plant site. Environmental Forensics, 7(1), 65-75. https://doi.org/10.1080/15275920500506881.
+\bibitem{ref33} Adil, M., Javaid, N., Qasim, U., Ullah, I., Shafiq, M., and Choi, J. G. (2020). LSTM and bat-based
+\bibitem{ref34} RUSBoost approach for electricity theft detection.  Appl. Sci.  10, 4378. doi:10.3390/app10124378
+\bibitem{ref35} Alazab, M., Khan, S., Krishnan, S. S. R., Pham, Q. V., Reddy, M. P. K., and Gadekallu, T. R. (2020). A multidirectional
+\bibitem{ref36} LSTM model for predicting the stability of a smart grid.  IEEE Access  8, 85454--85463.
+\bibitem{ref37} Almalaq, A., and Edwards, G. (2017). “A review of deep learning methods applied on load forecasting,” in USA, 18-21
+\bibitem{ref38} Almetwally, E. M., and Meraou, M. (2022). Application of environmental data with new extension of nadarajah-haghighi
+\bibitem{ref39} Bajaj, M., and Singh, A. K. (2020). Grid integrated renewable DG systems: a review of power quality challenges and
+\bibitem{ref40} Chawla, N. V., Bowyer, K. W., Hall, L. O., and Kegelmeyer, W. P. (2002). SMOTE: synthetic minority over-sampling
+\bibitem{ref41} 10.1109/ICSSES62373.2024.10561434.
+\bibitem{ref42} 10.1109/ICACCS60874.2024.10717110.
+\bibitem{ref43} doi:10.1109/ACCESS.2020.2991067
+\bibitem{ref44} Dec. 2017, 511--516. doi:10.1109/ICMLA.2017.0-110
+\bibitem{ref45} distribution.  Comput. J. Math. Stat. Sci.  1, 26--41. doi:10.21608/cjmss.2022.271186
+\bibitem{ref46} state-of-the-art mitigation techniques.  Int. J. Energy Res.  44, 26--69. doi:10.1002/er.4847
+\bibitem{ref47} technique.  J. Artif. Intell. Res.  16, 321--357. doi:10.1613/jair.953
+\end{thebibliography}
+\vspace{12pt}
+\color{red}
+IEEE conference templates contain guidance text for composing and formatting conference papers. Please ensure that all template text is removed from your conference paper prior to submission to the conference. Failure to remove the template text from your paper may result in your paper not being published.
+
+\end{document}

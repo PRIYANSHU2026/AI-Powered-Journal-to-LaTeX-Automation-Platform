@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'react-resizable-panels';
 import Editor, { DiffEditor } from '@monaco-editor/react';
@@ -14,11 +14,13 @@ import DownloadIcon from '@mui/icons-material/Download';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import ReviewClassification from './ReviewClassification';
 import AIChatPanel from '../components/AIChatPanel';
 
 export default function LatexEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const projectId = searchParams.get('project');
   const [latexContent, setLatexContent] = useState('% Welcome to AutoLaTeX Editor\n% Start typing or generate LaTeX from your uploaded documents\n\n\\documentclass[conference]{IEEEtran}\n\\usepackage{graphicx}\n\\usepackage{amsmath}\n\\usepackage{booktabs}\n\\usepackage{hyperref}\n\n\\title{Your Research Paper Title}\n\\author{Author Name}\n\n\\begin{document}\n\\maketitle\n\n\\begin{abstract}\nYour abstract goes here.\n\\end{abstract}\n\n\\section{Introduction}\nStart writing your introduction...\n\n\\end{document}');
   const [compiling, setCompiling] = useState(false);
@@ -316,6 +318,15 @@ export default function LatexEditorPage() {
           <PlayArrowIcon fontSize="small" />
           {compiling ? 'Compiling...' : 'Compile PDF'}
         </button>
+        <button 
+          onClick={() => navigate(`/preview?project=${projectId || 'temp'}&pdf=${encodeURIComponent(pdfPath || '')}`)} 
+          disabled={!pdfPath} 
+          className="btn btn-primary" 
+          style={{ fontSize: '0.8rem' }}
+          title="Open AI Publication Review Workspace"
+        >
+          <PictureAsPdfIcon fontSize="small" style={{ marginRight: '4px' }} /> Review PDF
+        </button>
         <button onClick={handleSave} className="btn btn-secondary" style={{ fontSize: '0.8rem' }}>
           <SaveIcon fontSize="small" />
           {saved ? 'Saved' : 'Save'}
@@ -485,7 +496,12 @@ export default function LatexEditorPage() {
                   drafts.map(draft => (
                     <div 
                       key={draft.id} 
-                      onClick={() => setActivePreview({ type: 'pdf', path: draft.compiled_pdf_path })}
+                      onClick={() => {
+                        setActivePreview({ type: 'pdf', path: draft.compiled_pdf_path });
+                        if (draft.latex_content) {
+                          setLatexContent(draft.latex_content);
+                        }
+                      }}
                       style={{ 
                         cursor: 'pointer', marginBottom: '0.75rem', background: 'var(--surface-card)', 
                         padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)',

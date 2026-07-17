@@ -1,0 +1,750 @@
+% ✅ V.   C ONCLUSION: score=100/100 (attempt 1)
+% Phase 5: Assembling final document...
+% === Pipeline Complete: 2/3 sections passed compliance ===
+% DONE --- streaming final LaTeX below:
+
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{lineno}
+
+\journal{Journal Name}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Predicting Enzyme Property Alterations: A Machine Learning}
+
+\author{Priyanshu Tiwari  1}\begin{abstract}
+properties remains a significant challenge in biochemistry with
+profound implications for drug development, industrial biotechnology,
+and protein engineering. This study presents a machine learning
+framework that analyzes mutation-induced changes in enzyme
+physical properties by integrating engineered datasets of enzyme
+variants with comprehensive structural and biochemical descriptors.
+Our approach employs advanced feature engineering techniques
+including Levenshtein distance metrics, amino acid physicochemical
+properties, and BLOSUM substitution scores to systematically
+examine the relationships between specific mutations and their
+functional consequences. Through innovative architectural designs
+and optimization methodologies, we reveal subtle yet critical
+structure-function relationships in enzymes. The implemented
+ensemble and deep learning strategies demonstrate superior accuracy
+and generalizability compared to conventional methods, achieving
+89.23\% prediction accuracy for thermal stability changes. Our open-
+design analytical tools provide clear visualization of characteristic
+features, offering valuable insights into fundamental biochemical
+processes and enabling more precise enzyme engineering.
+
+Sir M. Visvesvaraya Institute of
+
+Sir M. Visvesvaraya Institute of
+
+Technology, Bengaluru, India
+
+Technology, Bengaluru, India
+
+Email: rajrishabh2006@gmail.com
+
+Email: ashugorte003@gmail.com
+\end{abstract}
+
+\begin{keyword}
+Biochemistry \sep Sequence Analysis \sep Levenshtein Distance \sep Feature
+Engineering in Biochemistry \sep Blosum Scoring Matrix.
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+\section{Introduction}
+
+\label{sec:introduction}
+
+\begin{itemize}
+\item Recent advancements in artificial intelligence, specifically relating to complicated algorithms and neural networks, have tangibly influenced the domain of biosystems data analysis concerned with prediction and transformative diagnostics. Enzyme mutation prediction necessitates broad knowledge of the complex relationships with their amino acid change and its effects on various physical properties in biotechnology and protein engineering. This work builds upon established theories based on literature relevance and integrates advanced computation algorithms designed to improve the accuracy and efficacy of predicting enzyme mutation effects. Previous research has highlighted the potential of such methods in resolving various complex biological phenomena. This technique uses advanced hybrid-feature neural architectures for future glucose measurements in blood Using infrared pulsed sensing (IPS) to get photoplethysmography (PPG) signals. These models have successfully extracted temporal and spatial features, achieving high accuracy by describing the non-linearities between signals and outputs like blood glucose concentration [1]. Regularized numerical differentiation has allowed better transient state feature extraction in electronic noses, leading to increased accuracy and robustness even amidst noise and sensor drift in [2]. On multimodal data fusion in neuroimaging research, such techniques as graph neural networks have proved their capability of overcoming single-modality limitations by leveraging
+\end{itemize}
+
+\\\Approach to Analyzing Single Mutations
+
+Himanshu Tiwari   4
+
+Soumya Patil  3
+
+PG Student, Dept. of CSIE
+
+Associate Professor, Dept. of Artificial
+
+National Taiwan University of
+
+Intelligence and Machine Learning
+
+Science and Technology, Taiwan
+Email: nomails1337@gmail.com
+
+Sir M. Visvesvaraya Institute of Technology,
+
+Bengaluru, India
+
+Email: sushila_cs@sirmvit.edu
+
+Akshat Sharma  7
+
+UG Student, Dept. of Computer Science
+
+Graphic Era University, Dehradun, India
+
+Email: akshat.sharma.pandri@gmail.com
+
+complementary information from diverse data sources, achiev-
+ing improved classification performance [3]. The above-
+mentioned advances are the basis of our study to integrate fea-
+ture extraction techniques, dimensionality reduction, and build
+the predictive modeling of single enzyme mutation effects. The
+aim of this study is to develop a robust computational frame-
+work to predict enzyme mutation impact. Using these high-
+octane libraries for sequence analysis, feature extraction, and
+visualization, we attempt to capture this intricate correlation
+between mutation features and enzyme properties. Through
+dimensional reduction coupled with machine learning models,
+a predictive pipeline is proposed with high accuracy and inter-
+pretable insights into the biochemical dynamics of enzyme mu-
+tations. This work lays the groundwork for linking computa-
+tional approaches in enzyme engineering and protein function
+prediction, benefitting from advances in congenial areas.
+
+\
+
+\begin{itemize}
+\item [ ] Recent years have witnessed significant advancement of machine learning methods in biological data analysis.
+\item [ ] Based in blood glucose detection, IPS combined with deep hybrid feature neural networks was used to capture PPG signals.
+\item [ ] This medical technology achieved astounding classification accuracy of 92%.
+\item [ ] It represents an improvement over a set of previous-developed shallow machine-learning models by capturing complex temporal and spatial dynamics in the PPG signals,
+\item [ ] thereby providing a non-invasive solution for real-time blood glucose monitoring.
+\end{itemize}
+
+\begin{equation}
+\text{92}\% = \frac{\text{number of correct classifications}}{\text{total number of classifications}}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{image.png}
+\caption{PPG signals}
+\label{fig:ppgsignals}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Odor detection features}
+\begin{tabular}{|c|c|}
+\hline
+Feature & Description \\
+\hline
+\textbf{Transient-state} & Hand-crafted transient-state features used for odor detection \\
+\hline
+\textit{Kernel-based regularizations} & Novel algorithm using kernel-based regularizations to overcome noise influence \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{equation}
+71.90\% = \frac{\text{number of correct classifications}}{\text{total number of classifications}}
+\end{equation}
+
+\begin{itemize}
+\item [ ] Recent years have witnessed significant advancement of machine learning methods in biological data analysis.
+\item [ ] Based in blood glucose detection, IPS combined with deep hybrid feature neural networks was used to capture PPG signals.
+\item [ ] This medical technology achieved astounding classification accuracy of 92%.
+\item [ ] It represents an improvement over a set of previous-developed shallow machine-learning models by capturing complex temporal and spatial dynamics in the PPG signals,
+\item [ ] thereby providing a non-invasive solution for real-time blood glucose monitoring.
+\end{itemize}
+
+\begin{equation}
+86.36\% = \frac{\text{number of correct classifications}}{\text{total number of classifications}}
+\end{equation}
+
+In neuroimaging, the deficiencies seen with single-modality da-
+ta have been approached by multimodal data fusion. A model
+that integrates structural MRI (sMRI) and positron emission
+tomography (PET) data using graph neural networks (GNNs)
+attained classification accuracy of 98.17\% for brain disorder
+diagnosis. This method improves on the previous models by al-
+lowing the fusion of features from multiple sources of data
+while overcoming technical problems arising from such rea-
+sons as signal-to-noise ratio and resolution limitations.[3]
+
+\begin{itemize}
+\item The COVID-19 pandemic undoubtedly pointed to the urgent need to understand not only the mechanism of viral transmission but also the impact of variations on pathogenicity. A notable change occurs in spike protein mutations of the 2019-nCoV virus, influencing its binding to the human ACE2 receptor, ultimately modulating the virus's ability to infect human cells.
+\item These mutations may promote alterations in the binding affinities between the spike protein and ACE2 receptor, being identified through a range of techniques that have included, to date, the use of the SIFT server and bubble identification mechanism. These involved optimizing 171 mutant systems and evaluating 14 mutations that could promote binding augmentation of the S and ACE2 proteins through molecular dynamics simulations.
+\item Simulations indicated that G446R, Y449R, F486Y, and S494R mutations could increase binding affinity as much as 38.98%. These results are needed in design interventions for treatment, specifically vaccines and antiviral drugs, to target possible mutations that can increase the capacity of the virus to infect human cells.
+\end{itemize}
+
+\begin{itemize}
+\item Recent advancements in prediction of drug bioactivity have seen the introduction of several data modalities to predict bioactivity accurately.
+\item The traditional approaches, applied on a single data source, do serve to restrict the overall effectiveness of bioactivity predictions.
+\item To address this, a novel method was introduced which combined chemical fingerprint models with cell morphology data using deep neural networks. Quite recently, several approaches were devised that combine multiple data types in multimodal methods to increase the efficiency of drug discovery via a more holistic analysis.
+\item The methodology provides various perspectives from data gathering to processing, to model development and assessment, all falling on the line of deep learning practice.
+\item The combined method shows notable advantages in predicting bioactivity, pointing towards a possible avenue for less investment of money, time, and resources in drug discovery.
+\item The research opens avenues of further multimodal explorations in pharmaceutical modeling that can eventually allow for rigor in predictive models and broaden their applicability in drug discovery efforts.[5]
+\end{itemize}
+
+\begin{itemize}
+\item Recent endeavors in the realm of chemical structure prediction have explored executing molecular feature identification techniques by means of infrared spectra. The determination of structure based on the IR spectrum has been tried from a number of different approaches; yet its greatest weakness, throughout all modes, seems to be the reliance and heavy dependence on spectral reference libraries and the lack of algorithms that can perform in regard to predicting the complete chemical structure of compound classes from the IR spectrum.
+\item Recently, double-deep Q-learning has developed a new approach of predicting the full chemical structure of organic compounds directly from their IR spectra. Starting with a single carbon atom, this incremental method built the molecule step by step, with each possible bond addition and any appended atom receiving a score from a Q-value. The method introduces new metrics: the atom-bond count and substructure count metrics, each of which performed better than certain established structural similarity markers, notably the Jaccard index of the extended-connectivity fingerprints. Hence, the system can make more accurate predictions about chemical structure, which correlate very strongly to actual molecular features, such as molecular weight and structural features. The work opens up for more advanced future research and development in deep learning methodologies to predict chemical structures from IR spectra.
+\end{itemize}
+
+\begin{itemize}
+\item Allergens are substances that trigger an immune response in individuals.
+\item The immune system reacts to these substances by producing antibodies and activating immune cells.
+\item Over the years, various methods have been developed to detect allergens, but there is no established methodology for predicting their potential allergenicity.
+\item Conventional methods for detecting food allergens typically rely on in vitro and in vivo studies, which can be time-consuming and expensive.
+\item AI has opened up new possibilities for efficient predictive modeling of rapid food allergen detection.
+\item The need to test the allergenic potential of proteins, particularly in transgenic foods, has highlighted the limitations of traditional prediction methods.
+\end{itemize}
+
+\begin{itemize}
+\item Reinforcement-Aided Latent Temporal Feature Transfer Learning-RLATS FTL
+\item \textbf{Predicting label-scarce features in industrial chemical devices using autoencoders and reinforcement learning}
+\end{itemize}
+
+\begin{equation} 
+\text{Reinforcement-Aided Latent Temporal Feature Transfer Learning-RLATS FTL} = \text{Autoencoder-based feature selection for NOx concentration gas emission prediction in industrial chemical devices}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{./figures/RLATS_FTL.png}
+\caption{Reinforcement-Aided Latent Temporal Feature Transfer Learning-RLATS FTL framework}
+\label{fig:rlats_flt}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Feature selection for NOx concentration gas emission prediction in industrial chemical devices}
+\begin{tabular}{|c|c|}
+\hline 
+\textbf{Candidate Features} & \textit{Contribution to Accuracy} \\
+\hline 
+\textit{Temperature} & High accuracy, low feature dimensionality \\
+\textit{Pressure} & High accuracy, moderate feature dimensionality \\
+\textit{Flow Rate} & Low accuracy, high feature dimensionality \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{equation} 
+\text{Predicting NOx concentration gas emission in industrial chemical devices using RLATS FTL with selected features: Temperature and Pressure}
+\end{equation}
+
+Due to its immense complexity, MTS has attracted attention in chemical process management and data analysis. They native-ly require high computational demand and do not comply with real-time performance criteria. On this backdrop, a new approach to combine multivariate time series framework with ordinary differential equations, MTGNN-ODE, is proposed for both MTS prediction and research applications in chemical engineering. MTGNN applies an adjacency matrix that acts on representing the relationships of the variables depending on the MTS data for spatio-temporal feature extraction. Mean-while, the ODE module drives the propagation within the framework, which curtails the danger of over-smoothing and promotes accuracy in prediction. Compared to all the baseline models, the method shows 15.6% better Relative Squared Error and a 5.1% increase in correlation on a petrochemical implementation dataset. This really becomes an enabler for predicting key events in chemical processes by facilitating closed-loop control and real-time process optimization in product quality [9].
+
+\begin{itemize}
+\item The hybrid model of integrating ANNs with binary decision trees for predicting the quantitative structure-activity relation-ships was recently introduced.
+\item The approach draws on structural clues from chemical compounds and was applied to address two primary prediction problems: regression and classification.
+\item For example, in regression, the algorithm was used to tackle the anti-HIV-1 activity prediction of 80 HEPT derivatives, which act as HIV-1 inhibitors.
+\item In the area of classification, it was used to deduce the liver carcinogenicity of 55 chemicals from the Carcinogenic Potency Database (CPDB).
+\item A rigorous cross-validation established the efficiency of this model in alternating compounds between the training, validation, and test sets.
+\item On unseen data, the hybrid models performed better than traditional ANN-based classifiers reported in the previous papers for both regression and classification tasks, showcasing the applicability and utility of hybrid learning for various kinds of QSAR prediction problems all over again
+\end{itemize}
+
+\section*{I.   I NTRODUCTION}
+
+\begin{itemize}
+\item The design of control systems concerning the dispensing of reductive agents related to hydrazine and phosphate in thermal power plants is discussed.
+\item Such systems are single-loop systems based on PI algorithms with currently poor performance.
+\item A review of traditional designs and previous suggestions for improvement is presented, followed by a proposal and assessment of new enhancements.
+\item The improvements consist of a linear prediction algorithm-based prediction module and the tuning of the control algorithm's tuning parameters.
+\item The analyses include transient processes, Nyquist curves, and computed quality indexes for the control systems, all originating from experimental data referenced in prior publications [11].
+\end{itemize}
+
+\section*{I.   I NTRODUCTION}
+
+\textbf{This study explores a hybrid approach for molecular property prediction by combining Random Forest (RF) and Long Short-Term Memory (LSTM) models to enhance accuracy and generalization. Utilizing a dataset of 200,000 chemical molecules, preprocessing included outlier removal with the Z-score method and feature selection using SelectKBest to identify the 10 most relevant features. The RF model employed Bootstrap sampling and CART algorithms, while the LSTM model leveraged gating mechanisms to capture time-series dependencies. Integrating these models, LSTM-extracted features were classified with RF for superior prediction accuracy. The combined model achieved a high classification accuracy of 0.9986, outperforming RF alone, offering a robust method for molecular property prediction and complex data analysis [12].}
+
+\begin{itemize}
+\item This study delves into the chemical composition analysis of ancient Chinese glass artifacts, employing K-means clustering and logistic regression for classification and prediction.
+\end{itemize}
+
+\begin{itemize}
+\item Logistic regression further predicted the types of unclassified artifacts, while gray correlation analysis explored relationships among key chemical components.
+\item This approach provides innovative methodologies for studying and identifying ancient glass compositions [13].
+\end{itemize}
+
+\begin{equation} 
+E = \frac{-\ln(P)}{\ln(2)}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{path/to/image}
+  \caption{Figure caption}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Table caption}
+  \begin{tabular}{|c|c|}
+    \hline
+    Column 1 & Column 2 \\
+    \hline
+    Row 1, Col. 1 & Row 1, Col. 2 \\
+    Row 2, Col. 1 & Row 2, Col. 2 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+This study takes a step toward resolving doubts concerning 
+diffusion models in the realm of population genetics by re-
+sponding to the criticisms concerning approximate solutions
+and missed likelihoods offered by exact and stochastic pro-
+cesses - an allegation made more firm in the wake of large
+populations. The Markov chain algebra MCA provides the ex-
+act solution for the discrete haploid multi-allelic Wright-Fisher 
+model (MA-WFM) with an all-encompassing mutation matrix .This incorporates earlier approaches for bi-allelic 
+multi-allelic problems. The analytical expressions for mean al-
+lele frequencies for tri- and quad-allelic at asymptotic equilib-
+rium have been derived. The time-dependent Markov process is studied numerically and depicted with diffusion variables,
+showing convergence toward a diffusion limit with ascending
+population size. The results indicate that the branching tree 
+never goes extinct or fixes under the influence of nonzero mu-
+tation rates-this supporting diffusion theory. The study spells out detailed calculations of the Markov process near composi-
+tional boundaries, indicating non-singular behavior. And the study offers accurate insights into the dynamics of different al-
+leles among complex scenarios involving mutation [15].
+
+Advancements in deep learning, particularly convolutional
+neural networks (CNNs), have led to huge breakthroughs in
+composites material modeling. This way one may predict me-
+chanical strength with precision by metamorphosing vast da-
+tasets into complex patterns whilst uncovering the linkages
+that exist from starts of microstructure to macroscopic proper-
+ties. The future will include a more exhaustive mix of multi-
+modal data, taking into account non-destructive testing and
+environmental factors, to bolster model fidelity and applicabil-
+ity, becoming a more lucid path toward better material design
+and performance increment [16].
+
+The present paper suggests a strategy termed the hybrid of the
+Binary Nutcracker Optimization Algorithm (BNOA) and k-
+Nearest Neighbor (KNN), to classify ancient glass artifacts ac-
+cording to their chemical composition. BNOA was adopted in
+dimension reduction and feature extraction, while KNN per-
+formed classification. The method is tested on benchmark da-
+tasets and a real dataset of 67 ancient glass samples-
+
+outperforming methods like SVM, NB, ANN, and RF. Model
+successfully classifies eight unknown glass samples that show
+practical effectiveness [17].
+
+\begin{itemize}
+\item Fertilizers are essential in modern farming, improving soil fertility and promoting plant growth by supplying vital nutrients like nitrogen, phosphorus, potassium, and micronutrients.
+\item While small family farms primarily used minimal chemicals before the 1950s, the rise of corporate farming has led to an increased reliance on chemical fertilizers. However, many farmers may lack understanding of the various fertilizers available and their proper usage, leading to imbalanced applications.
+\item Machine learning (ML) algorithms offer significant benefits in fertilizer prediction by analyzing datasets, including soil properties, crop types, weather conditions, and historical yield data. This data-driven approach helps optimize fertilizer usage, ensuring more efficient and sustainable agricultural practices [18].
+\end{itemize}
+
+
+
+\section{Methodology}
+
+\label{sec:methodology}
+
+\section{III.    M ETHODOLOGY}
+
+\begin{itemize}
+\item Data Collection:
+  \item Collect data from protein sequences melting temperatures
+  (Tm), pH, and other relevant properties.
+\item Clean the data by filtering it based on match conditions,
+  namely matching data sources, consistent pH range (6 to 8),
+  and valid protein sequence positions.
+\end{itemize}
+
+\begin{equation}
+H_{2}O \rightleftharpoons H^+ + OH^{-}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5in]{example.png}
+  \caption{Melting temperature of protein A vs. protein B}
+  \label{fig:melting_temperature}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{|c|c|}
+    \hline
+    Feature & Description \\
+    \hline
+    Sequence changes & Changes in amino acid sequence \\
+    Amino acid properties & Physical and chemical properties of amino acids \\
+    Blosum score & Substitution scores between amino acids \\
+  \hline
+  \end{tabular}
+\end{table}
+
+\section*{Additional information}
+
+mean squared errors (MSEs) and the R² statistic to assess
+the performance of the different predictors in the model.
+
+7. Visualization:
+
+•   Visualize the results using heatmaps, scatter plots, and
+
+histograms
+to
+show
+relationships
+between
+protein
+
+mutations and stability.
+
+IV. MODEL OVERVIEW
+
+The proposed model integrates multiple computational
+techniques, including sequence analysis, feature extraction,
+and machine learning, to predict the effects of mutations on
+protein stability.
+
+1)   Data Integration : The model starts by combining data on
+
+protein sequences, structural information, and biochemical
+properties of amino acids.
+
+2)   Levenshtein Edit Distance : By calculating the edit
+
+distance between protein sequences, the model identifies
+the specific mutations that occur between sequence pairs,
+which could potentially affect protein stability.
+
+3)   Feature Extraction:  The model further incorporates
+
+relevant amino acid properties, such as residue weight, pKa
+values, and other characteristics, which provide insight into
+how these properties change due to mutations.
+
+4)   Machine Learning Models : The extracted features are
+
+used to train machine learning algorithms, such as linear
+regression and random forest, to predict the difference in
+melting temperature (Tm) between protein variants.
+
+Fig 6.Model Designing and Training
+
+5)   Visualization and Interpretation : The results are
+
+displayed using various visualizations, such as 3D scatter
+plots and heatmaps, to interpret the relationship between
+protein mutations and their thermal stability.
+
+mutations.
+
+Fig 8. Residue number and b factor
+
+6)   Outcome : The final model allows for the prediction of
+
+how specific mutations will impact protein stability,
+offering valuable insights into protein engineering, drug
+design, and biotechnology applications.
+
+Fig 10. Feature prediction
+
+
+
+\section{Conclusion}
+
+\label{sec:conclusion}
+
+\section{V.   Conclusion}
+
+\begin{itemize}
+\item The study developed a model to predict thermal stability (Tm) of protein mutations using sequence analysis, feature engineering, and machine-learning techniques.
+\item After data preprocessing and extraction of relevant features-levenshtein distance, amino acid properties, and Blosum scores, an artificial neural network model was trained.
+\item The ANN power model achieved strong performance with an accuracy of 89.23%.
+\item The success of the model directs understanding complex relationships captured by the model with respect to proteins, proteins that mutations can affect thermal stability, and intrinsic properties of proteins.
+\item The model's application could be applied to protein engineering, drug design, and biotechnology where effects of mutations on protein function are critical.
+\end{itemize}
+
+\begin{equation}
+\textbf{The ANN power model} \quad
+\textit{achieved strong performance with an accuracy of } 89.23\%.
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{example-image}
+\caption{Example figure}
+\label{fig:example-figure}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Table caption}
+\label{tab:example-table}
+\begin{tabular}{|c|c|}
+\hline
+Column 1 & Column 2 \\
+\hline
+Row 1,1 & Row 1,2 \\
+\hline
+Row 2,1 & Row 2,2 \\
+\hline
+\end{tabular}
+\end{table}
+
+
+\begin{table}[htbp]
+\centering
+\caption{Table from page 5}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+2) Levenshtein Edit Distance: By calculating the edit &  &  \\
+\midrule
+{}  & distance between protein sequences, the model identifies &  \\
+{}  & the specific mutations that occur between sequence pairs, &  \\
+{}  & which could potentially affect protein stability & . \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p4_1.png}
+\caption{Flow chart}
+\label{fig:fig_p4_1}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p4_2.png}
+\caption{Flow chart}
+\label{fig:fig_p4_2}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_1.png}
+\caption{change in protein, same pH and pH not too far of 7}
+\label{fig:fig_p5_1}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_2.png}
+\caption{Group by of 'WT','MUT'}
+\label{fig:fig_p5_2}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_3.png}
+\caption{protein changes, independently of emplacement}
+\label{fig:fig_p5_3}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_4.png}
+\caption{Group by of 'WT','MUT'}
+\label{fig:fig_p5_4}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_5.png}
+\caption{3D Visualization amino-acids C, H, M are not used as}
+\label{fig:fig_p5_5}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p5_6.png}
+\caption{Feature Extraction}
+\label{fig:fig_p5_6}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p6_1.png}
+\caption{Validation Graph}
+\label{fig:fig_p6_1}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_p6_2.png}
+\caption{Validation Graph}
+\label{fig:fig_p6_2}
+\end{figure}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+These recent years have witnessed significant advancement of
+machine learning methods in biological data analysis. Based in
+blood glucose detection, IPS combined with deep hybrid fea-
+ture neural networks was used to capture PPG signals. This
+medical technology achieved astounding classification accura-
+cy of 92%. It represents an improvement over a set of previous-
+ly developed shallow machine-learning models by capturing
+complex temporal and spatial dynamics in the PPG signals,
+thereby providing a non-invasive solution for real-time blood
+glucose monitoring.
+$}
+\tag{1}
+\label{eq:eq_1}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+It is known in the electronic noses (e-noses) that odor detection
+is often based on hand-crafted transient-state features. However,
+the noise influence generated from numerical differentiation
+has brought instability to these features. A novel algorithm us-
+ing kernel-based regularizations has been proposed to over-
+come this problem, leading to improvements in accuracy, with
+classification performance increasing from 71.90% to 86.36%
+in the identification process of odors, all the while accommo-
+dating for sensor drift and nontarget odors.
+$}
+\tag{2}
+\label{eq:eq_2}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+In neuroimaging, the deficiencies seen with single-modality da-
+ta have been approached by multimodal data fusion. A model
+that integrates structural MRI (sMRI) and positron emission
+tomography (PET) data using graph neural networks (GNNs)
+attained classification accuracy of 98.17% for brain disorder
+diagnosis. This method improves on the previous models by al-
+lowing the fusion of features from multiple sources of data
+while overcoming technical problems arising from such rea-
+sons as signal-to-noise ratio and resolution limitations.
+$}
+\tag{3}
+\label{eq:eq_3}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+The COVID-19 pandemic undoubtedly pointed to the urgent
+need to understand not only the mechanism of viral transmis-
+sion but also the impact of variations on pathogenicity. A no-
+table change occurs in spike protein mutations of the 2019-
+nCoV virus, influencing its binding to the human ACE2 recep-
+tor, ultimately modulating the virus's ability to infect human
+cells. These mutations may promote alterations in the binding
+affinities between the spike protein and ACE2 receptor, being
+identified through a range of techniques that have included, to
+date, the use of the SIFT server and bubble identification
+mechanism. These involved optimizing 171 mutant systems
+and evaluating 14 mutations that could promote binding aug-
+mentation of the S and ACE2 proteins through molecular dy-
+namics simulations. Simulations indicated that G446R, Y449R,
+F486Y, and S494R mutations could increase binding affinity
+as much as 38.98%. These results are needed in design inter-
+ventions for treatment, specifically vaccines and antiviral
+drugs, to target possible mutations that can increase the capaci-
+ty of the virus to infect human cells.
+$}
+\tag{4}
+\label{eq:eq_4}
+\end{equation}
+
+
+
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+Recently, growing use in prediction of drug bioactivity has
+seen the introduction of several data modalities to predict bio-
+activity accurately. The traditional approaches, applied on a
+single data source, do serve to restrict the overall effectiveness
+of bioactivity predictions. To address this, a novel method was
+introduced which combined chemical fingerprint models with
+cell morphology data using deep neural networks. Quite re-
+cently, several approaches were devised that combine multiple
+data types in multimodal methods to increase the efficiency of
+drug discovery via a more holistic analysis. The methodology
+provides various perspectives from data gathering to pro-
+cessing, to model development and assessment, all falling on
+the line of deep learning practice. The combined method
+shows notable advantages in predicting bioactivity, pointing
+towards a possible avenue for less investment of money, time,
+and resources in drug discovery. The research opens avenues
+of further multimodal explorations in pharmaceutical modeling
+that can eventually allow for rigor in predictive models and
+broaden their applicability in drug discovery efforts.
+$}
+\tag{5}
+\label{eq:eq_5}
+\end{equation}
+
+
+\section*{Acknowledgements}
+Acknowledgements text goes here.
+
+\begin{thebibliography}{10}
+\bibitem{ref1} 1)   Y.   Y ANG  ET AL .,   " N ONINVASIVE  B LOOD  G LUCOSE  D ETECTION  S YSTEM  W ITH  I NFRARED P ULSE  S ENSOR AND  H YBRID  F EATURE  N EURAL  N ETWORK ,"  IN  IEEE   S ENSORS  J OURNAL ,  VOL .   24, NO .   8,  PP .   13385-13394,   15   A PRIL 15,   2024,  DOI :   10.1109/JSEN.2024.3373048.
+\bibitem{ref2} 2)T.   L IU ET AL .,   "N UMERICAL  D IFFERENTIATION  F ROM  N OISY  S IGNALS :   A   K ERNEL
+\bibitem{ref3} R EGULARIZATION  M ETHOD TO  I MPROVE  T RANSIENT -S TATE  F EATURES FOR THE  E LECTRONIC N OSE ,"  IN  IEEE   T RANSACTIONS ON  S YSTEMS ,   M AN ,  AND  C YBERNETICS :   S YSTEMS ,  VOL .   54,  NO .   6,  PP . 3497-3511,   J UNE  2024,  DOI :   10.1109/TSMC.2024.3362067.
+\bibitem{ref4} 3)X.   W ANG ,   X.   Y ANG ,   X.   Z HANG AND  Y.   C HEN ,   "ROI-B ASED  M ULTIMODAL  N EUROIMAGING F EATURE  F USION  M ETHOD AND  I TS  G RAPH  N EURAL  N ETWORK  D IAGNOSTIC  M ODEL ,"  IN  IEEE A CCESS ,  DOI :   10.1109/ACCESS.2024.3435433.
+\bibitem{ref5} 4)S.   F ANG ,   R.   Z HENG ,   C.   L EI ,   J.   W ANG ,   R.   Z HOU AND  M.   L I ,   "I N  S ILICO  P REDICTION OF  N EW M UTATIONS  T HAT  C AN  I MPROVE THE  B INDING  A BILITIES  B ETWEEN  2019- N C O V   C ORONAVIRUS AND  H UMAN  ACE2,"  IN  IEEE/ACM   T RANSACTIONS ON  C OMPUTATIONAL  B IOLOGY AND
+\bibitem{ref6} B IOINFORMATICS , VOL . 19, NO . 3, PP . 1694-1702, 1 M AY -J UNE 2022, DOI :
+\bibitem{ref7} 10.1109/TCBB.2021.3058265.
+\bibitem{ref8} 5)J.   J OSEPH ,   S.   M.   C RASTA ,   S.   E.   D SOUZA ,   E.   L OBO ,   S.   H.   S  AND  S.   R EGO ,   "P REDICTING B IOACTIVITY  U SING  C HEMICAL  F INGERPRINT  M ODELS  &   C ELL  M ORPHOLOGY WITH  D EEP  N EURAL N ETWORKS ,"   2024   IEEE   I NTERNATIONAL  C ONFERENCE ON  D ISTRIBUTED  C OMPUTING ,   VLSI, E LECTRICAL  C IRCUITS AND  R OBOTICS  (DISCOVER) ,   M ANGALORE ,   I NDIA ,   2024,  PP .   309-315,  DOI : 10.1109/DISCOVER62353.2024.10750662
+\bibitem{ref9} 6)J.   D.   E LLIS ,   R.   I QBAL AND  K.   Y OSHIMATSU ,   "D EEP  Q-L EARNING -B ASED  M OLECULAR  G RAPH G ENERATION FOR  C HEMICAL  S TRUCTURE  P REDICTION  F ROM  I NFRARED  S PECTRA ,"  IN  IEEE T RANSACTIONS ON  A RTIFICIAL  I NTELLIGENCE ,  VOL .   5,  NO .   2,  PP .   634-646,   F EB .   2024,  DOI : 10.1109/TAI.2023.3287947.
+\bibitem{ref10} 7)T.   P ADMAVATHY ,   M.   T HENMOZHI AND  T.   M ADHAVAN ,   "A N  E FFICIENT  D ILATED  DTCN  WITH R ESIDUAL  LSTM- BASED  A LLERGENICITY  P REDICTION FOR  C HEMICAL  C OMPOUNDS USING O PTIMAL  W EIGHTED  F EATURE  S ELECTION AND  I MPROVED  O PTIMIZATION  M ECHANISM ,"   2024   2 ND I NTERNATIONAL  C ONFERENCE ON  N ETWORKING AND  C OMMUNICATIONS  (ICNWC) ,   C HENNAI ,   I NDIA , 2024,  PP .   1-17,  DOI :   10.1109/ICNWC60771.2024.10537543.
+\bibitem{ref11} 8)H.   J IANG ,   W.   Y ANG ,   Z.   S UN ,   S.   Z HANG AND  J.   L IU ,   "R EINFORCEMENT  A IDED  L ATENT  T EMPORAL F EATURE  T RANSFER  L EARNING :   T IME  S ERIES  P REDICTION  W ITH  I NSUFFICIENT  L ABELED  D ATA FOR I NDUSTRIAL  C HEMICAL  P ROCESS ,"  IN  IEEE   A CCESS ,  VOL .   12,  PP .   165094-165104,   2024,  DOI : 10.1109/ACCESS.2024.3492707.
+\bibitem{ref12} 9)N.   W ANG  ET AL .,   "D YNAMIC  P ERSONALIZED  G RAPH  N EURAL  O RDINARY  D IFFERENTIAL E QUATION  N ETWORK FOR  M ULTIVARIATE  T IME  S ERIES  P REDICTION OF  C HEMICAL  P ROCESSES ," 2024   IEEE   13 TH  D ATA  D RIVEN  C ONTROL AND  L EARNING  S YSTEMS  C ONFERENCE  (DDCLS) ,   K AIFENG , C HINA ,   2024,  PP .   2044-2049,  DOI :   10.1109/DDCLS61622.2024.10606557.
+\bibitem{ref13} 10)A.   K.   M ISHRA AND  O.   P.   P ATRI ,   "A  STRUCTURE - MOTIVATED HYBRID MACHINE FOR PREDICTION OF BIOLOGICAL ACTIVITY OF CHEMICAL COMPOUNDS ,"   2010   A NNUAL  IEEE   I NDIA  C ONFERENCE (INDICON) ,   K OLKATA ,   I NDIA ,   2010,  PP .   1-4,  DOI :   10.1109/INDCON.2010.5712599.
+\bibitem{ref14} 11)E.   M ERZLIKINA ,   P.   L OZBICHEVA AND  A.   S YDYKOV ,   "I MPROVEMENT OF  C ORRECTIVE  A GENTS D ISPENSING  C ONTROL  S YSTEMS FOR  T HERMAL  P OWER  P LANTS ,"   2024   I NTERNATIONAL  U RAL C ONFERENCE ON  E LECTRICAL  P OWER  E NGINEERING  (U RAL C ON ) ,   M AGNITOGORSK ,   R USSIAN F EDERATION ,   2024,  PP .   515-519,  DOI :   10.1109/U RAL C ON 62137.2024.10718898.
+\bibitem{ref15} 12)M.   Z HANG ,   "R ESEARCH ON  M OLECULAR  P ROPERTY  P REDICTION  M ODEL  B ASE ON  R ANDOM F OREST AND  LSTM   N ETWORK ,"   2024   IEEE   2 ND  I NTERNATIONAL  C ONFERENCE ON  S ENSORS , E LECTRONICS AND  C OMPUTER  E NGINEERING  (ICSECE) ,   J INZHOU ,   C HINA ,   2024,  PP .   291-294,  DOI : 10.1109/ICSECE61636.2024.10729454.
+\bibitem{ref16} 13)Z.   Z HAO ,   M.   L I AND  J.   D ENG ,   "C OMPOSITIONAL  S TUDY OF  A NCIENT  G LASSWARE  B ASED ON  K- M EAN  C LUSTER  A NALYSIS AND  L OGISTIC  R EGRESSION  A LGORITHM ,"   2024   IEEE   2 ND I NTERNATIONAL  C ONFERENCE ON  I MAGE  P ROCESSING AND  C OMPUTER  A PPLICATIONS  (ICIPCA) , S HENYANG ,   C HINA ,   2024,  PP .   1504-1509,  DOI :   10.1109/ICIPCA61593.2024.10709137.
+\bibitem{ref17} 14)R.   Y.   S ADOVNIKOV ,   T.   A.   B ARBASOVA AND  D.   A.   S HNAIDER ,   "P REDICTION OF THE  D EGREE OF M ETALLIZATION OF  H OT  B RIQUETTED  I RON ,"   2024   I NTERNATIONAL  R USSIAN  S MART  I NDUSTRY C ONFERENCE  (S MART I NDUSTRY C ON ) ,   S OCHI ,   R USSIAN  F EDERATION ,   2024,  PP .   311-315,  DOI : 10.1109/S MART I NDUSTRY C ON 61328.2024.10516033.
+\bibitem{ref18} 15)J.   K.   N ØLAND AND  S.   T HORVALDSEN ,   "T HE  E XACT  S TOCHASTIC  P ROCESS OF THE  H APLOID M ULTI -A LLELIC  W RIGHT -F ISHER  M UTATION  M ODEL ," IN  IEEE/ACM   T RANSACTIONS ON
+\bibitem{ref19} C OMPUTATIONAL  B IOLOGY AND  B IOINFORMATICS ,  VOL .   21,  NO .   1,  PP .   69-83,   J AN .-F EB .   2024,  DOI : 10.1109/TCBB.2023.3336850.
+\bibitem{ref20} 16)W.   Z HAO ,   M.   Y ANG AND  J.   M AO ,   "R ESEARCH ON  C OMPOSITE  M ATERIAL  S TRENGTH P REDICTION BASED ON  D EEP  L EARNING ,"   2024   5 TH  I NTERNATIONAL  C ONFERENCE ON  C OMPUTER V ISION ,   I MAGE AND  D EEP  L EARNING  (CVIDL) ,   Z HUHAI ,   C HINA ,   2024,  PP .   1307-1310,  DOI : 10.1109/CVIDL62147.2024.10603646.
+\bibitem{ref21} 17)G.   L I ,   M.   S HI ,   T.   H AO ,   P.   W ANG ,   Y.   M A AND  Y.   H AN ,   "A   H YBRID  F RAMEWORK FOR  A NCIENT G LASS  C LASSIFICATION AND  R ECOGNITION :   C OMBINING  B INARY  N UTCRACKER  O PTIMIZATION A LGORITHM WITH  KNN   M ETHOD ,"   2024   9 TH  I NTERNATIONAL  C ONFERENCE ON  C ONTROL AND R OBOTICS E NGINEERING (ICCRE) , O SAKA , J APAN , 2024, PP . 345-351, DOI :
+\bibitem{ref22} 10.1109/ICCRE61448.2024.10589876.
+\bibitem{ref23} 18)M.   V IMALADEVI ,   T.   R,   D.   K,   K.   G  AND  A.   S,   "F ERTI F ORECAST :   I DENTIFICATION OF  F ERTILIZER B ASED ON  NPK   L EVELS USING  M ACHINE  L EARNING  A LGORITHMS ,"   2024   I NTERNATIONAL C ONFERENCE ON  C OMPUTING AND  D ATA  S CIENCE  (ICCDS) ,   C HENNAI ,   I NDIA ,   2024,  PP .   1-6,  DOI : 10.1109/ICCDS60734.2024.10560386.
+\end{thebibliography}
+
+\end{document}
+
