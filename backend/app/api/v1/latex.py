@@ -537,47 +537,78 @@ async def generate_latex_stream(
                 verify_title_format, verify_author_format, verify_abstract_format, format_section
             )
             
+            import asyncio
             # Title
             if "title" in formatted_sections_json:
-                yield "% Verifying Title format...\n"
-                formatted_sections_json["title"] = await verify_title_format(
+                yield "% Verifying Title format...\n% "
+                task = asyncio.create_task(verify_title_format(
                     formatted_sections_json["title"], kg, data.model_name
-                )
+                ))
+                while not task.done():
+                    _, pending = await asyncio.wait([task], timeout=2.0)
+                    if pending: yield "="
+                formatted_sections_json["title"] = task.result()
+                yield "✅\n"
                 
             # Authors
             raw_authors = str(formatted_sections_json.get("authors", "")).strip()
             if raw_authors:
-                yield "% Verifying Author block layout...\n"
-                formatted_sections_json["authors"] = await verify_author_format(
+                yield "% Verifying Author block layout...\n% "
+                task = asyncio.create_task(verify_author_format(
                     raw_authors, kg, data.model_name
-                )
+                ))
+                while not task.done():
+                    _, pending = await asyncio.wait([task], timeout=2.0)
+                    if pending: yield "="
+                formatted_sections_json["authors"] = task.result()
+                yield "✅\n"
                 
             # Abstract
             abstract_sec = next((s for s in formatted_sections if s["type"] == "abstract"), None)
             if abstract_sec:
-                yield "% Verifying Abstract formatting...\n"
-                abstract_sec["content"] = await verify_abstract_format(
+                yield "% Verifying Abstract formatting...\n% "
+                task = asyncio.create_task(verify_abstract_format(
                     abstract_sec.get("content", ""), kg, data.model_name
-                )
+                ))
+                while not task.done():
+                    _, pending = await asyncio.wait([task], timeout=2.0)
+                    if pending: yield "="
+                abstract_sec["content"] = task.result()
+                yield "✅\n"
                 
             # Body sections
             for i, sec in enumerate(formatted_sections):
                 sec_type = sec.get("type", "other")
                 if sec_type in SECTIONS_TO_AI_FORMAT:
-                    yield f"% Verifying {sec_type} formatting ({i+1}/{len(formatted_sections)})...\n"
-                    sec["content"] = await format_section(
+                    yield f"% Verifying {sec_type} formatting ({i+1}/{len(formatted_sections)})...\n% "
+                    task = asyncio.create_task(format_section(
                         sec.get("title", sec_type), sec.get("content", ""), kg, data.model_name
-                    )
+                    ))
+                    while not task.done():
+                        _, pending = await asyncio.wait([task], timeout=2.0)
+                        if pending: yield "="
+                    sec["content"] = task.result()
+                    yield "✅\n"
 
         else:
             # ORIGINAL PATH FOR BUILT-IN TEMPLATES OR NO OLLAMA
+            import asyncio
             raw_authors = str(formatted_sections_json.get("authors", "")).strip()
             
             if raw_authors and "\\IEEEauthorblockN" not in raw_authors and "\\author" not in raw_authors:
-                yield f"% Formatting Author block...\n"
+                yield f"% Formatting Author block...\n% "
                 from app.agents.author_agent import author_agent
                 try:
-                    extracted_authors = await author_agent.extract_authors(raw_authors) if ollama_available else []
+                    if ollama_available:
+                        task = asyncio.create_task(author_agent.extract_authors(raw_authors))
+                        while not task.done():
+                            _, pending = await asyncio.wait([task], timeout=2.0)
+                            if pending: yield "="
+                        extracted_authors = task.result()
+                        yield "✅\n"
+                    else:
+                        extracted_authors = []
+                        
                     if extracted_authors and template_type == "springer":
                         formatted_sections_json["authors"] = author_agent.format_springer(extracted_authors)
                     elif extracted_authors and template_type == "ieee":
@@ -594,12 +625,12 @@ async def generate_latex_stream(
                 if not content or sec_type not in SECTIONS_TO_AI_FORMAT:
                     continue
 
-                yield f"% Formatting section {i+1}/{len(formatted_sections)}: {sec_type}...\n"
+                yield f"% Formatting section {i+1}/{len(formatted_sections)}: {sec_type}...\n% "
                 if ollama_available and content:
                     if template_type == "springer":
                         system_prompt = """You are an expert LaTeX formatter specialized in Springer templates (Version 3.1). Your responsibility is NOT to rewrite the research paper. Your only responsibility is to accurately transform extracted research content into a valid Springer manuscript while preserving every piece of information from the original draft.
 
-The uploaded Springer template is the only source of formatting truth. Never invent formatting. Never create your own document structure. Never replace publisher commands. Never modify the document class, packages, or template macros.
+The uploaded Springer template is the only source of formatting truth. Never invent formatting. Never create your document structure. Never replace publisher commands. Never modify the document class, packages, or template macros.
 
 PRIMARY OBJECTIVE
 Preserve 100% of the research content while producing a Springer-compliant LaTeX document that compiles successfully without layout corruption.
@@ -626,9 +657,15 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
                         system_prompt = "You are an Academic LaTeX Reconstruction Engine.\nFormat raw text into formal LaTeX body text. NO preamble, NO documentclass. Use \\textbf and \\textit. No Markdown blocks."
                     prompt = f"Reconstruct:\n{content[:4000]}"
                     try:
-                        formatted_content = await provider.generate(
+                        task = asyncio.create_task(provider.generate(
                             prompt=prompt, system_prompt=system_prompt, temperature=0.15, max_tokens=6000, model_name=data.model_name,
-                        )
+                        ))
+                        while not task.done():
+                            _, pending = await asyncio.wait([task], timeout=2.0)
+                            if pending: yield "="
+                        formatted_content = task.result()
+                        yield "✅\n"
+                        
                         formatted_content = _sanitize_ai_output(formatted_content)
                         result = formatted_content.strip()
                         formatted_sections[i]["content"] = result if len(result) > 50 else content
