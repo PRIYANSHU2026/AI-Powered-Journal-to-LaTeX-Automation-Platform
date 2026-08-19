@@ -52,16 +52,24 @@ class LatexCompiler:
                 if doc_match:
                     latex_content = latex_content[doc_match.start():]
 
+        # 1. First, check for local Tectonic portable executable
+        backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
+        local_tectonic = os.path.join(backend_dir, "tectonic.exe") if os.name == 'nt' else os.path.join(backend_dir, "tectonic")
+        
+        if os.path.exists(local_tectonic):
+            return self._compile_with_tectonic(local_tectonic, latex_content, bibtex_content, output_dir, image_files, template_dir)
+
+        # 2. Check for system tectonic
+        tectonic_cmd = self._find_command("tectonic")
+        if tectonic_cmd:
+            return self._compile_with_tectonic(tectonic_cmd, latex_content, bibtex_content, output_dir, image_files, template_dir)
+
+        # 3. Fallback to pdflatex
         if not self.pdflatex_cmd:
-            # Check for tectonic
-            tectonic_cmd = self._find_command("tectonic")
-            if tectonic_cmd:
-                return self._compile_with_tectonic(tectonic_cmd, latex_content, bibtex_content, output_dir, image_files, template_dir)
-            
             return {
                 "success": False,
                 "pdf_path": None,
-                "log": "Neither pdflatex nor tectonic found. Please install TeX Live or tectonic.",
+                "log": "Neither local tectonic, system tectonic, nor pdflatex found. Please run install.bat to download the compiler.",
                 "errors": ["LaTeX compiler command not found"],
             }
 
@@ -89,7 +97,6 @@ class LatexCompiler:
 
             # Robust fallback for Springer sn-jnl class if it wasn't provided in the template_dir
             if "sn-jnl" in latex_content and not os.path.exists(os.path.join(work_dir, "sn-jnl.cls")):
-                import os
                 springer_assets = os.path.abspath(os.path.join(os.path.dirname(__file__), "../journal_templates/assets/springer"))
                 if os.path.exists(springer_assets):
                     for item in os.listdir(springer_assets):

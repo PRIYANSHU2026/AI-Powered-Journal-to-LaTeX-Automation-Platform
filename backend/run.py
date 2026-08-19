@@ -39,6 +39,14 @@ if os.path.exists(dist_path):
     async def custom_http_exception_handler(request, exc):
         if exc.status_code == 404:
             if not request.url.path.startswith("/api") and not request.url.path.startswith("/docs"):
+                # Try to serve a specific file from dist_path first (e.g., /vite.svg, /favicon.ico, etc.)
+                req_path = request.url.path.lstrip("/")
+                if req_path:
+                    file_path = os.path.join(dist_path, req_path)
+                    if os.path.isfile(file_path):
+                        return FileResponse(file_path)
+                
+                # SPA fallback: Serve index.html for unknown routes (e.g. /dashboard)
                 index_file = os.path.join(dist_path, "index.html")
                 if os.path.exists(index_file):
                     return FileResponse(index_file)

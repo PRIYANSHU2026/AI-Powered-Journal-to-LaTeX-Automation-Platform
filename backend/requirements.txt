@@ -4,7 +4,8 @@ uvicorn[standard]==0.30.0
 python-multipart==0.0.9
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
-pydantic==2.9.0
+bcrypt==3.2.2
+pydantic[email]==2.9.0
 pydantic-settings==2.5.0
 websockets==13.0
 
