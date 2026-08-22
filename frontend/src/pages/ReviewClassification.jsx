@@ -60,6 +60,8 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
   const [selectedModel, setSelectedModel] = useState('');
   const [enhancingIdx, setEnhancingIdx] = useState(null);
   const [templatesList, setTemplatesList] = useState([]);
+  const [docUrl, setDocUrl] = useState(null);
+  const [showDocPreview, setShowDocPreview] = useState(false);
 
 
 
@@ -99,6 +101,18 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
         setTemplatesList(res.data);
       })
       .catch(err => console.error('Failed to load templates:', err));
+
+    // Fetch project to get document URL
+    projectsAPI.get(projectId)
+      .then(res => {
+        if (res.data.documents && res.data.documents.length > 0) {
+          const docPath = res.data.documents[0].file_path;
+          if (docPath) {
+            setDocUrl(`http://localhost:8000/${docPath.replace('./', '')}`);
+          }
+        }
+      })
+      .catch(err => console.error('Failed to load project details:', err));
   }, [projectId]);
 
   useEffect(() => {
@@ -220,7 +234,8 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
             {classified.sections.length} sections detected • Edit any section below before generating LaTeX
           </p>
         </div>
-        <select
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <select
           value={templateType}
           onChange={(e) => {
             setTemplateType(e.target.value);
@@ -262,11 +277,33 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
             </>
           )}
         </select>
+        
+        {docUrl && (
+          <button 
+            onClick={() => setShowDocPreview(!showDocPreview)}
+            className="btn btn-secondary"
+            style={{ padding: '0.4rem 0.75rem', marginLeft: '0.5rem', whiteSpace: 'nowrap' }}
+          >
+            {showDocPreview ? 'Hide Doc Preview' : 'Show Doc Preview'}
+          </button>
+        )}
+        </div>
       </div>
+
+      <div style={{ display: 'flex', gap: '1rem', flex: 1, overflow: 'hidden' }}>
+        {showDocPreview && (
+          <div style={{ flex: 1, border: '1px solid var(--surface-border)', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
+            <iframe 
+              src={docUrl} 
+              style={{ width: '100%', height: '100%', border: 'none' }}
+              title="Document Preview"
+            />
+          </div>
+        )}
 
       {/* Content Area (Scrollable if embedded) */}
       <div style={{ 
-        flex: 1, 
+        flex: showDocPreview ? 1 : '1 1 auto', 
         overflowY: embedded ? 'auto' : 'visible',
         padding: embedded ? '0 1rem 1rem 1rem' : undefined
       }}>
@@ -556,6 +593,7 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
       )}
 
       </div> {/* End Content Area */}
+      </div>
 
       {/* Confirm Button */}
       <div style={{ 

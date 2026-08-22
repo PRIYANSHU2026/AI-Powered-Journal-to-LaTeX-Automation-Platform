@@ -95,6 +95,7 @@ export const latexAPI = {
   updateClassification: (data) => client.post('/latex/classify/update', data),
   fillTemplate: (data) => client.post('/latex/fill-template', data),
   detectModels: () => client.get('/latex/detect-models'),
+  getModelProfiles: () => client.get('/latex/model-profiles'),
   aiEnhance: (data) => client.post('/latex/ai-enhance', data),
   generate: (data) => client.post('/latex/generate', data),
   generateTemplate: (data) => client.post('/latex/generate-template', data),

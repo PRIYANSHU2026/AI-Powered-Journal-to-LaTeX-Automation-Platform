@@ -1,20 +1,34 @@
-"""Upload service for file processing and storage."""
+"""Upload service for file processing and storage.
 
+Integrates the multimodal Document IR pipeline:
+  PDF  → document_parser.parse_pdf_to_ir()
+  DOCX → docx_parser.parse()
+  
+Runs a completeness audit after extraction and stores the IR in project metadata.
+"""
+
+import io
 import os
+import re
 import uuid
-import shutil
+import logging
+from typing import BinaryIO
 from pathlib import Path
 
 from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.core import settings
 from app.core.exceptions import BadRequestError
 from app.models.document import Document
 from app.models.image import Image
 from app.services.document_parser import document_parser
+from app.services.docx_parser import docx_parser
 from app.services.section_classifier import classify_sections
 from app.repositories.project_repo import project_repo
+
+logger = logging.getLogger(__name__)
 
 # Allowed file types and their categories
 DOCUMENT_TYPES = {
@@ -70,7 +84,7 @@ class UploadService:
     async def upload_document(
         self, db: AsyncSession, project_id: str, file: UploadFile
     ) -> Document:
-        """Upload and store a document file."""
+        """Upload and store a document file, then run multimodal extraction."""
         ext = self._validate_file(file)
 
         if ext not in DOCUMENT_TYPES:
@@ -89,83 +103,141 @@ class UploadService:
         # Determine if likely scanned (PDFs might be scanned)
         is_scanned = False
         content_text = ""
-        structured_data = None
-        
+        document_ir = None
+
         if ext == ".pdf":
             try:
-                structured_data = document_parser.parse_pdf(storage_path)
-                content_text = structured_data["raw_text"]
+                document_ir = document_parser.parse_pdf_to_ir(storage_path)
+                content_text = document_ir.raw_text
                 if len(content_text.strip()) < 100:
                     is_scanned = True
             except Exception as e:
-                import logging
-                logging.error(f"PDF extraction failed: {e}")
+                logger.error(f"PDF extraction failed: {e}")
                 is_scanned, content_text = await self._check_if_scanned_pdf(storage_path)
+
+        elif ext in [".docx", ".doc"]:
+            try:
+                document_ir = docx_parser.parse(storage_path)
+                content_text = document_ir.raw_text
+            except Exception as e:
+                logger.error(f"DOCX extraction failed: {e}")
+                # Fallback to naive extraction
+                try:
+                    import docx
+                    doc_file = docx.Document(storage_path)
+                    content_text = "\n".join([p.text for p in doc_file.paragraphs])
+                except Exception as e2:
+                    logger.error(f"DOCX fallback extraction also failed: {e2}")
+
         elif ext in [".txt", ".md", ".tex"]:
             try:
                 with open(storage_path, "r", encoding="utf-8", errors="ignore") as f:
                     content_text = f.read()
             except Exception as e:
-                import logging
-                logging.error(f"Text extraction failed: {e}")
-        elif ext in [".docx", ".doc"]:
-            try:
-                import docx
-                doc_file = docx.Document(storage_path)
-                content_text = "\n".join([p.text for p in doc_file.paragraphs])
-            except Exception as e:
-                import logging
-                logging.error(f"Docx extraction failed: {e}")
+                logger.error(f"Text extraction failed: {e}")
 
-        # Update the project's metadata with extracted structural components (Phase 1)
-        if structured_data and not is_scanned:
+        # ─── Process DocumentIR: save images, update project metadata ───
+        if document_ir and not is_scanned:
             project = await project_repo.get_by_id(db, project_id)
             if project:
                 current_metadata = project.metadata_json or {}
-                
+
                 # Save extracted images to DB and disk
-                extracted_figures = structured_data.get("figures", [])
-                for fig in extracted_figures:
-                    if "bytes" in fig:
-                        img_bytes = fig.pop("bytes")
-                        img_ext = fig.get("ext", "png")
-                        img_filename = f"{fig['id']}.{img_ext}"
-                        
+                extracted_figures = []
+                for fig in document_ir.figures:
+                    if fig.image_bytes:
+                        img_ext = fig.image_ext or "png"
+                        img_filename = f"{fig.id}.{img_ext}"
+
                         img_storage_path = self._generate_storage_path(project_id, img_filename, "images")
                         os.makedirs(os.path.dirname(img_storage_path), exist_ok=True)
-                        
+
                         with open(img_storage_path, "wb") as f:
-                            f.write(img_bytes)
-                            
-                        # Create Image record
+                            f.write(fig.image_bytes)
+
+                        # Create Image record in DB
                         img_record = Image(
                             project_id=project_id,
                             filename=os.path.basename(img_storage_path),
                             original_filename=img_filename,
                             file_path=img_storage_path,
-                            file_size=len(img_bytes),
+                            file_size=len(fig.image_bytes),
                             mime_type=f"image/{img_ext}",
                         )
                         db.add(img_record)
-                        # We'll keep the storage_path in the JSON for the frontend
-                        fig["storage_path"] = img_storage_path
-                
-                # Append tables, figures, equations
-                current_metadata["tables"] = current_metadata.get("tables", []) + structured_data["tables"]
+
+                        # Update figure's asset path
+                        fig.asset_path = img_storage_path
+
+                        extracted_figures.append({
+                            "id": fig.id,
+                            "page": fig.page,
+                            "bbox": [fig.bbox.x0, fig.bbox.y0, fig.bbox.x1, fig.bbox.y1] if fig.bbox else [0, 0, 0, 0],
+                            "width": fig.image_width,
+                            "height": fig.image_height,
+                            "ext": img_ext,
+                            "caption": fig.caption,
+                            "storage_path": img_storage_path,
+                        })
+
+                # Build tables metadata
+                tables_meta = []
+                for tbl in document_ir.tables:
+                    tables_meta.append({
+                        "id": tbl.id,
+                        "caption": tbl.caption,
+                        "headers": tbl.headers,
+                        "rows": tbl.rows,
+                        "page": tbl.page,
+                        "bbox": [tbl.bbox.x0, tbl.bbox.y0, tbl.bbox.x1, tbl.bbox.y1] if tbl.bbox else [0, 0, 0, 0],
+                    })
+
+                # Build equations metadata
+                equations_meta = []
+                for eq in document_ir.equations:
+                    equations_meta.append({
+                        "id": eq.id,
+                        "latex": eq.latex,
+                        "page": eq.page,
+                        "bbox": [eq.bbox.x0, eq.bbox.y0, eq.bbox.x1, eq.bbox.y1] if eq.bbox else [0, 0, 0, 0],
+                    })
+
+                # Update project metadata with all extracted components
+                current_metadata["tables"] = current_metadata.get("tables", []) + tables_meta
                 current_metadata["figures"] = current_metadata.get("figures", []) + extracted_figures
-                current_metadata["equations"] = current_metadata.get("equations", []) + structured_data["equations"]
+                current_metadata["equations"] = current_metadata.get("equations", []) + equations_meta
+                current_metadata["audit"] = document_ir.audit.model_dump()
                 project.metadata_json = current_metadata
+
+                # Convert IR to classified sections for template_filler compatibility
+                classified = document_ir.to_classified_dict()
+                classified["tables"] = current_metadata["tables"]
+                classified["figures"] = current_metadata["figures"]
+                classified["equations"] = current_metadata["equations"]
+
+                project.sections_json = classified
                 
-                # Classify sections using the new spatial element list (or raw text fallback)
-                classified_sections = classify_sections(structured_data)
-                
-                # Also embed tables/figures/equations into the classified output
-                classified_sections["tables"] = current_metadata["tables"]
-                classified_sections["figures"] = current_metadata["figures"]
-                classified_sections["equations"] = current_metadata["equations"]
-                
-                project.sections_json = classified_sections
+                flag_modified(project, "metadata_json")
+                flag_modified(project, "sections_json")
                 await db.flush()
+
+                # Log extraction audit
+                audit = document_ir.audit
+                logger.info(
+                    f"Extraction Audit for {file.filename}: "
+                    f"Pages={audit.total_pages}, "
+                    f"Sections={audit.total_sections}, "
+                    f"Paragraphs={audit.total_paragraphs}, "
+                    f"Figures={audit.extracted_figures}/{audit.total_figures}, "
+                    f"Tables={audit.extracted_tables}/{audit.total_tables}, "
+                    f"Equations={audit.extracted_equations}/{audit.total_equations}, "
+                    f"Authors={audit.extracted_authors}, "
+                    f"References={audit.extracted_references}, "
+                    f"Complete={audit.is_complete}"
+                )
+                if audit.warnings:
+                    for w in audit.warnings:
+                        logger.warning(f"  Audit Warning: {w}")
 
         doc = Document(
             project_id=project_id,

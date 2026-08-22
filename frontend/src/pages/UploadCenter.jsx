@@ -178,29 +178,25 @@ export default function UploadCenter() {
                   </div>
                 </div>
 
-                {/* Right: PDF Preview */}
+                {/* Right: Document Preview */}
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#323639' }}>
                   <div style={{ padding: '0.75rem 1rem', background: 'var(--surface-card)', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <PictureAsPdfIcon style={{ color: 'var(--color-primary-500)', fontSize: '1.25rem' }} />
                     <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Document Preview</span>
                   </div>
-                  <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                    {selectedProjectData.documents?.find(d => d.file_type === 'pdf') ? (
+                  <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#e5e7eb' }}>
+                    {selectedProjectData.documents?.length > 0 ? (
                       <iframe 
-                        src={`/api/v1/latex/pdf?path=${encodeURIComponent(selectedProjectData.documents.find(d => d.file_type === 'pdf').file_path)}`} 
-                        style={{ width: '100%', height: '100%', border: 'none' }} 
+                        src={selectedProjectData.documents[0].file_type === 'pdf' 
+                          ? `/api/v1/latex/pdf?path=${encodeURIComponent(selectedProjectData.documents[0].file_path)}` 
+                          : `/api/v1/latex/doc-preview?path=${encodeURIComponent(selectedProjectData.documents[0].file_path)}`}
+                        style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} 
                         title="Document Preview" 
                       />
-                    ) : selectedProjectData.documents?.length > 0 ? (
-                      <div style={{ padding: '2rem', textAlign: 'center', color: '#fff' }}>
-                        <InsertDriveFileIcon style={{ fontSize: 64, color: 'rgba(255,255,255,0.5)', marginBottom: '1rem' }} />
-                        <h3 style={{ marginBottom: '0.5rem' }}>{selectedProjectData.documents[0].original_filename}</h3>
-                        <p style={{ opacity: 0.7 }}>Visual preview is only available for PDF files.</p>
-                      </div>
                     ) : (
                       <div style={{ padding: '2rem', textAlign: 'center', color: '#fff' }}>
-                        <FolderIcon style={{ fontSize: 64, color: 'rgba(255,255,255,0.2)', marginBottom: '1rem' }} />
-                        <p style={{ opacity: 0.7 }}>No documents uploaded yet.</p>
+                        <FolderIcon style={{ fontSize: 64, color: 'rgba(0,0,0,0.2)', marginBottom: '1rem' }} />
+                        <p style={{ opacity: 0.7, color: '#333' }}>No documents uploaded yet.</p>
                       </div>
                     )}
                   </div>

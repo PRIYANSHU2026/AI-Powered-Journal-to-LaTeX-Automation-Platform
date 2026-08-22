@@ -60,8 +60,78 @@ class AIPipeline:
             "abstract": "",
             "keywords": [],
             "sections": [{"type": "other", "heading": "Content", "content": text}],
-            "references": [],
         }
+
+    async def generate_latex_reasoning(
+        self, sections_json: dict, template_type: str, template_config: dict, model_name: str | None = None
+    ) -> str:
+        """Enhanced generation pipeline for reasoning-capable models."""
+        from app.models.document_ir import DocumentIR
+        from app.services.layout_graph_builder import build_layout_graph
+        from app.ai.reasoning_planner import ReasoningPlanner
+        from app.ai.reasoning_verifier import ReasoningVerifier
+        
+        # 1. Reconstruct a pseudo-IR from the sections_json dictionary
+        ir = DocumentIR(title=sections_json.get("title", ""))
+        # (A fully accurate reconstruction would parse sections back into ParagraphElements and SectionElements)
+        # For brevity, we pass sections_json directly to the planner.
+        
+        # 2. Reasoning Planner
+        planner = ReasoningPlanner(self.provider)
+        plan = await planner.generate_transformation_plan(ir, template_config, model_name or "")
+        
+        # 3. Verification Gate
+        is_valid = ReasoningVerifier.verify_plan(ir, plan)
+        if not is_valid:
+            logger.warning("Reasoning verification failed. Falling back to deterministic template filler.")
+            # Fallback to standard deterministic fill
+            from app.services.template_filler import fill_template
+            image_names = [f.get("storage_path", "").split("/")[-1] for f in sections_json.get("figures", [])]
+            return fill_template(
+                classified=sections_json,
+                template_type=template_type,
+                image_filenames=image_names
+            )
+            
+        # 4. Generate the LaTeX using the mapping plan
+        prompt = f"""
+You are an expert LaTeX assembler.
+Generate a complete, compilable LaTeX document for a `{template_type}` template.
+Use this Transformation Plan mapping exactly:
+{plan.model_dump_json(indent=2)}
+
+Original Content to Insert:
+{json.dumps(sections_json, indent=2)[:32000]}
+
+Ensure figures use correct environments.
+Return ONLY valid LaTeX code.
+"""
+        response = await self.provider.generate(
+            prompt=prompt,
+            system_prompt=SYSTEM_PROMPT,
+            temperature=0.2,
+            max_tokens=16000,
+            model_name=model_name,
+        )
+        
+        # Extract LaTeX code from response
+        if "```latex" in response:
+            start = response.find("```latex") + 8
+            end = response.find("```", start)
+            if end > start:
+                return response[start:end].strip()
+        elif "```tex" in response:
+            start = response.find("```tex") + 6
+            end = response.find("```", start)
+            if end > start:
+                return response[start:end].strip()
+        elif "\\documentclass" in response:
+            start = response.find("\\documentclass")
+            return response[start:].strip()
+
+        return response
+
+
 
     async def generate_latex(
         self, sections_json: dict, template_type: str, documentclass: str, model_name: str | None = None

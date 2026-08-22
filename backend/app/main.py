@@ -3,9 +3,10 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Request
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.core import settings
 from app.db import engine
@@ -111,6 +112,8 @@ from fastapi.responses import JSONResponse
 
 app.include_router(api_router)
 
+# Mount storage directory to serve PDFs and images
+app.mount("/storage", StaticFiles(directory="storage"), name="storage")
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
