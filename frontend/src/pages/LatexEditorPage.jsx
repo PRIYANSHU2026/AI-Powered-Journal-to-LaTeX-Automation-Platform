@@ -540,7 +540,7 @@ export default function LatexEditorPage() {
                       <h4 style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Extracted Text / OCR</h4>
                       {projectData.documents?.length === 0 ? <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>No text documents uploaded.</p> : null}
                       {projectData.documents?.map(doc => (
-                        <div key={doc.id} onClick={() => setActivePreview({ type: 'document', title: doc.file_name, content: doc.content_text })} style={{ cursor: 'pointer', marginBottom: '1rem', background: 'var(--surface-card)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)', transition: 'border-color 0.2s' }} onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--color-primary-500)'} onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--surface-border)'}>
+                        <div key={doc.id} onClick={() => setActivePreview({ type: 'document', title: doc.original_filename || doc.filename, content: doc.content_text, path: doc.file_path })} style={{ cursor: 'pointer', marginBottom: '1rem', background: 'var(--surface-card)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)', transition: 'border-color 0.2s' }} onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--color-primary-500)'} onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--surface-border)'}>
                           <div style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.25rem', wordBreak: 'break-all', color: 'var(--color-primary-400)' }}>{doc.file_name}</div>
                           <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>{doc.is_scanned ? 'Scanned PDF (OCR)' : 'Text Extracted'}</div>
                           <pre style={{ 
@@ -635,19 +635,7 @@ export default function LatexEditorPage() {
                           {activePreview.type === 'pdf' ? (
                             <iframe key={pdfKey} src={`/api/v1/latex/pdf?path=${encodeURIComponent(activePreview.path)}`} style={{ width: '100%', height: '100%', border: 'none' }} title="PDF Preview" />
                           ) : (
-                            <div style={{ width: '100%', height: '100%', padding: '1.5rem', overflowY: 'auto' }}>
-                              <h2 style={{ color: 'var(--text-primary)', marginBottom: '1rem', wordBreak: 'break-all' }}>{activePreview.title}</h2>
-                              <pre style={{ 
-                                whiteSpace: 'pre-wrap', 
-                                wordBreak: 'break-word', 
-                                fontFamily: "'Inter', sans-serif", 
-                                fontSize: '0.9rem', 
-                                color: 'var(--text-secondary)',
-                                lineHeight: 1.6
-                              }}>
-                                {activePreview.content || 'No text content available.'}
-                              </pre>
-                            </div>
+                            <iframe src={`/api/v1/latex/doc-preview?path=${encodeURIComponent(activePreview.path)}`} style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} title="Document Preview" />
                           )}
                         </div>
                       </div>

@@ -1,20 +1,29 @@
-"""Intelligent Document Parser using PyMuPDF.
+"""Intelligent Document Parser using PyMuPDF — outputs canonical DocumentIR.
 
 Implements the IEEE Reconstruction Pipeline:
   Step 1 — Extract every element independently with spatial metadata (type, page, bbox, font)
   Step 2 — Build reading order using page → Y → X (with two-column detection)
   Step 3 — Build relationships (figure↔caption, table↔caption, author↔affiliation)
+  Step 4 — Populate DocumentIR with unique IDs and completeness audit
 """
 
 import logging
 import re
 from pathlib import Path
+from typing import Optional
 
 import fitz  # PyMuPDF
 
+from app.models.document_ir import (
+    DocumentIR, BoundingBox, ExtractionAudit,
+    AuthorElement, ParagraphElement, SectionElement,
+    FigureElement, TableElement, EquationElement,
+    ReferenceElement, CaptionElement,
+)
+
 logger = logging.getLogger(__name__)
 
-# ─── Element type constants ───
+# ─── Element type constants (internal, for classification) ──────────────────
 TITLE = "TITLE"
 AUTHOR = "AUTHOR"
 AFFILIATION = "AFFILIATION"
@@ -32,35 +41,36 @@ TABLE_CAPTION = "TABLE_CAPTION"
 EQUATION = "EQUATION"
 REFERENCE = "REFERENCE"
 
-# ─── Section heading patterns (reused from section_classifier) ───
+# ─── Section heading patterns ───────────────────────────────────────────────
 _PREFIX = r"(?:(?:[IVXivx]+\.?)|(?:\d+(?:\.\d+)*\.?))?\s*"
 
 _HEADING_PATTERNS = [
-    ("abstract", [r"(?i)^\s*abstract\s*$", r"(?i)^\s*abstract\s*[:\-—]"]),
-    ("keywords", [r"(?i)^\s*keywords?\s*[:\-—]", r"(?i)^\s*index\s+terms?\s*[:\-—]", r"(?i)^\s*key\s*words?\s*$"]),
-    ("introduction", [rf"(?i)^\s*{_PREFIX}(?:introduction)\s*$"]),
-    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|background|prior\s+work)\s*$"]),
-    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|approach|proposed\s+(?:method|approach|system|framework|model))\s*$"]),
-    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation|dataset)\s*$"]),
+    ("abstract", [r"(?i)^\s*abstract\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("keywords", [r"(?i)^\s*keywords?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*index\s+terms?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*key\s*words?\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("introduction", [rf"(?i)^\s*{_PREFIX}introduction\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|background|prior\s+work)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|approach|proposed\s+(?:method|approach|system|framework|model))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation|dataset)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("results", [
-        rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\s*$",
-        rf"(?i)^\s*{_PREFIX}results?\s+(?:and|&)\s+(?:discussion|analysis)\s*$",
+        rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\b\s*(?:[:\-—\.]\s*)?(.*)",
+        rf"(?i)^\s*{_PREFIX}results?\s+(?:and|&)\s+(?:discussion|analysis)\b\s*(?:[:\-—\.]\s*)?(.*)",
     ]),
-    ("discussion", [rf"(?i)^\s*{_PREFIX}discussion\s*$"]),
-    ("conclusion", [rf"(?i)^\s*{_PREFIX}(?:conclusions?|summary|concluding\s+remarks?)\s*$"]),
-    ("future_work", [rf"(?i)^\s*{_PREFIX}(?:future\s+work|future\s+directions?|limitations?\s+(?:and|&)\s+future)\s*$"]),
-    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?)\s*$"]),
-    ("references", [rf"(?i)^\s*{_PREFIX}(?:references|bibliography)\s*$"]),
+    ("discussion", [rf"(?i)^\s*{_PREFIX}discussion\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("conclusion", [rf"(?i)^\s*{_PREFIX}(?:conclusions?|summary|concluding\s+remarks?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("future_work", [rf"(?i)^\s*{_PREFIX}(?:future\s+work|future\s+directions?|limitations?\s+(?:and|&)\s+future)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("references", [rf"(?i)^\s*{_PREFIX}(?:references|bibliography)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
 ]
 
 
-def _match_heading(text: str) -> str | None:
-    """Match text against known section heading patterns. Returns section type or None."""
+def _match_heading(text: str) -> tuple[str, str] | None:
+    """Match text against known section heading patterns. Returns (section_type, remainder_text) or None."""
     stripped = text.strip()
     for section_type, patterns in _HEADING_PATTERNS:
         for pattern in patterns:
-            if re.search(pattern, stripped):
-                return section_type
+            m = re.search(pattern, stripped)
+            if m:
+                return section_type, m.group(1).strip()
 
     # Spaceless fallback (e.g. "I N T R O D U C T I O N")
     spaceless = re.sub(r'\s+', '', stripped).lower()
@@ -82,7 +92,7 @@ def _match_heading(text: str) -> str | None:
     for section_type, patterns in sp_map.items():
         for pattern in patterns:
             if re.search(pattern, spaceless):
-                return section_type
+                return section_type, ""
     return None
 
 
@@ -104,6 +114,16 @@ def _block_font_info(block: dict) -> tuple[float, bool]:
     return avg_size, is_bold
 
 
+def _block_has_italic(block: dict) -> bool:
+    """Check if a block contains italic text."""
+    for line in block.get("lines", []):
+        for span in line.get("spans", []):
+            flags = span.get("flags", 0)
+            if flags & 2 ** 1:  # italic flag
+                return True
+    return False
+
+
 def _block_text(block: dict) -> str:
     """Extract text from a PyMuPDF block dict, joining lines."""
     text_parts = []
@@ -113,14 +133,6 @@ def _block_text(block: dict) -> str:
             line_text += span.get("text", "") + " "
         text_parts.append(line_text.strip())
     return "\n".join(text_parts).strip()
-
-
-def _is_author_content(text: str) -> bool:
-    """Check if text looks like author metadata (names, emails, affiliations)."""
-    return bool(re.search(
-        r"@|department|university|institute|college|email|orcid|author|\d{4}-\d{4}",
-        text, re.IGNORECASE
-    ))
 
 
 def _is_figure_caption(text: str) -> bool:
@@ -134,13 +146,9 @@ def _is_table_caption(text: str) -> bool:
 def _is_equation_block(text: str) -> bool:
     """Detect if a text block is a display equation."""
     stripped = text.strip()
-    # Has equation number at end: (1), [1]
     has_number = bool(re.search(r'\(\d+\)$|\[\d+\]$', stripped))
-    # Has math symbols
     has_math = bool(re.search(r'[=+\-*/∑∏∫∞<>]', stripped))
-    # Has LaTeX math commands
     has_commands = bool(re.search(r'\\[a-zA-Z]+', stripped))
-    # High density of non-alphanumeric
     math_density = sum(not c.isalnum() and not c.isspace() for c in stripped) / max(len(stripped), 1)
 
     if has_number and has_math:
@@ -151,7 +159,7 @@ def _is_equation_block(text: str) -> bool:
 
 
 def _detect_two_column(elements: list[dict], page_width: float) -> bool:
-    """Detect if the page uses a two-column layout by analyzing x-coordinate distribution."""
+    """Detect if the page uses a two-column layout."""
     midpoint = page_width / 2
     left_count = 0
     right_count = 0
@@ -163,7 +171,6 @@ def _detect_two_column(elements: list[dict], page_width: float) -> bool:
                 left_count += 1
             elif center_x > midpoint + 20:
                 right_count += 1
-    # If both sides have significant blocks, it's two-column
     return left_count > 3 and right_count > 3
 
 
@@ -176,11 +183,9 @@ def _reading_order_key(element: dict, page_width: float, is_two_col: bool):
     if is_two_col:
         midpoint = page_width / 2
         center_x = (bbox[0] + bbox[2]) / 2
-        # Column 0 = left, Column 1 = right
-        # Wide elements (spanning both columns) get column -1 so they sort first at their y position
         width = bbox[2] - bbox[0]
         if width > page_width * 0.6:
-            col = -1  # Full-width element
+            col = -1
         elif center_x < midpoint:
             col = 0
         else:
@@ -191,7 +196,7 @@ def _reading_order_key(element: dict, page_width: float, is_two_col: bool):
 
 
 def _geometric_distance(bbox1: list, bbox2: list) -> float:
-    """Calculate vertical distance between two bboxes (center to center)."""
+    """Calculate vertical distance between two bboxes."""
     if not bbox1 or not bbox2:
         return float('inf')
     cy1 = (bbox1[1] + bbox1[3]) / 2
@@ -200,31 +205,112 @@ def _geometric_distance(bbox1: list, bbox2: list) -> float:
 
 
 class DocumentParser:
-    """Extracts structured layout and elements from academic documents."""
+    """Extracts structured layout and elements from academic PDFs into DocumentIR."""
 
     def __init__(self):
         pass
 
     def parse_pdf(self, pdf_path: str) -> dict:
-        """Parse a PDF into spatially-aware elements with reading order.
-
-        Returns:
-            {
-                "elements": [...],  # All elements sorted in reading order
-                "tables": [...],    # Structured table data
-                "figures": [...],   # Figure image data
-                "equations": [...], # Equation blocks
-                "raw_text": str,    # Flat text for backwards compatibility
-                "page_widths": [...],
+        """Parse a PDF — returns legacy dict format for backward compatibility.
+        
+        Internally delegates to parse_pdf_to_ir() and converts the result.
+        """
+        ir = self.parse_pdf_to_ir(pdf_path)
+        
+        # Convert to legacy format
+        classified = ir.to_classified_dict()
+        
+        # Build legacy figures with bytes for upload_service image saving
+        legacy_figures = []
+        for fig in ir.figures:
+            fig_dict = {
+                "id": fig.id,
+                "page": fig.page,
+                "bbox": [fig.bbox.x0, fig.bbox.y0, fig.bbox.x1, fig.bbox.y1] if fig.bbox else [0, 0, 0, 0],
+                "y0": fig.bbox.y0 if fig.bbox else 0,
+                "width": fig.image_width,
+                "height": fig.image_height,
+                "ext": fig.image_ext,
+                "caption": fig.caption,
             }
+            if fig.image_bytes:
+                fig_dict["bytes"] = fig.image_bytes
+            legacy_figures.append(fig_dict)
+        
+        # Build legacy tables
+        legacy_tables = []
+        for tbl in ir.tables:
+            legacy_tables.append({
+                "id": tbl.id,
+                "headers": tbl.headers,
+                "rows": tbl.rows,
+                "page": tbl.page,
+                "bbox": [tbl.bbox.x0, tbl.bbox.y0, tbl.bbox.x1, tbl.bbox.y1] if tbl.bbox else [0, 0, 0, 0],
+                "caption": tbl.caption,
+            })
+        
+        # Build legacy equations
+        legacy_equations = []
+        for eq in ir.equations:
+            legacy_equations.append({
+                "id": eq.id,
+                "latex": eq.latex,
+                "page": eq.page,
+                "bbox": [eq.bbox.x0, eq.bbox.y0, eq.bbox.x1, eq.bbox.y1] if eq.bbox else [0, 0, 0, 0],
+            })
+        
+        # Build the legacy elements list for section_classifier compatibility
+        legacy_elements = []
+        for el in ir.get_all_elements_sorted():
+            entry = {
+                "type": el.type.upper() if el.type != "section" else SECTION,
+                "page": el.page,
+                "bbox": [el.bbox.x0, el.bbox.y0, el.bbox.x1, el.bbox.y1] if el.bbox else [0, 0, 0, 0],
+                "text": getattr(el, 'content', getattr(el, 'heading', getattr(el, 'raw_text', ''))),
+                "font_size": el.font_size or 10,
+                "is_bold": el.is_bold or False,
+            }
+            if hasattr(el, 'section_type'):
+                entry["section_type"] = el.section_type
+            if hasattr(el, 'id'):
+                entry["ref_id"] = el.id
+            legacy_elements.append(entry)
+        
+        return {
+            "elements": legacy_elements,
+            "tables": legacy_tables,
+            "figures": legacy_figures,
+            "equations": legacy_equations,
+            "raw_text": ir.raw_text,
+            "page_widths": [0] * ir.total_pages,  # Approximation
+            "is_two_column": ir.is_two_column,
+            "document_ir": ir,  # Attach the full IR for new pipeline consumers
+        }
+
+    def parse_pdf_to_ir(self, pdf_path: str) -> DocumentIR:
+        """Parse a PDF into a full DocumentIR with unique IDs and audit.
+        
+        This is the primary method for the new pipeline.
         """
         doc = fitz.open(pdf_path)
+        filename = Path(pdf_path).name
 
-        elements = []       # All spatially-tagged elements
-        raw_tables = []      # Structured table data (headers + rows)
-        raw_figures = []     # Figure image data
-        raw_equations = []   # Equation blocks
+        ir = DocumentIR(
+            source_filename=filename,
+            source_type="pdf",
+            total_pages=len(doc),
+        )
+
+        # Internal working lists
+        elements = []       # All spatially-tagged elements (pre-classification)
         page_widths = []
+
+        # Counters for unique IDs
+        counters = {
+            "paragraph": 0, "section": 0, "figure": 0,
+            "table": 0, "equation": 0, "reference": 0,
+            "author": 0, "caption": 0,
+        }
 
         for page_num in range(len(doc)):
             page = doc[page_num]
@@ -242,7 +328,7 @@ class DocumentParser:
                             cleaned_rows.append([str(c).strip() if c else "" for c in row])
 
                     if len(cleaned_rows) > 1:
-                        # Heuristic: filter false-positive tables
+                        # Heuristic filters
                         rows_with_multi_cols = sum(
                             1 for row in cleaned_rows
                             if sum(1 for c in row if c and c.strip()) > 1
@@ -250,30 +336,30 @@ class DocumentParser:
                         if rows_with_multi_cols == 0 or (rows_with_multi_cols / len(cleaned_rows) < 0.25):
                             continue
 
-                        # Check header word count
                         header_populated = [c for c in cleaned_rows[0] if c.strip()]
                         if header_populated:
                             avg_words = sum(len(c.split()) for c in header_populated) / len(header_populated)
                             if avg_words > 8:
                                 continue
 
-                        # Overall word density check
                         total_cells = sum(1 for row in cleaned_rows for c in row if c and c.strip())
                         total_words = sum(len(c.split()) for row in cleaned_rows for c in row if c and c.strip())
                         if total_cells > 0 and (total_words / total_cells) > 20:
                             continue
 
-                        table_id = f"table_p{page_num+1}_{i+1}"
-                        table_entry = {
-                            "id": table_id,
-                            "headers": cleaned_rows[0],
-                            "rows": cleaned_rows[1:],
-                            "page": page_num + 1,
-                            "bbox": list(tab.bbox),
-                        }
-                        raw_tables.append(table_entry)
+                        counters["table"] += 1
+                        table_id = f"table_{counters['table']:03d}"
 
-                        # Also add as an element for reading-order placement
+                        ir.tables.append(TableElement(
+                            id=table_id,
+                            page=page_num + 1,
+                            bbox=BoundingBox(x0=tab.bbox[0], y0=tab.bbox[1], x1=tab.bbox[2], y1=tab.bbox[3]),
+                            headers=cleaned_rows[0],
+                            rows=cleaned_rows[1:],
+                            num_columns=len(cleaned_rows[0]),
+                            num_rows=len(cleaned_rows) - 1,
+                        ))
+
                         elements.append({
                             "type": TABLE,
                             "page": page_num + 1,
@@ -297,7 +383,6 @@ class DocumentParser:
                     image_bytes = base_image["image"]
                     image_ext = base_image["ext"]
 
-                    # Get image position on page
                     img_bbox = [0, 0, width, height]
                     try:
                         rects = page.get_image_rects(xref)
@@ -307,20 +392,18 @@ class DocumentParser:
                     except Exception:
                         pass
 
-                    fig_id = f"fig_p{page_num+1}_{img_index+1}"
-                    fig_entry = {
-                        "id": fig_id,
-                        "xref": xref,
-                        "page": page_num + 1,
-                        "bbox": img_bbox,
-                        "y0": img_bbox[1],
-                        "width": width,
-                        "height": height,
-                        "ext": image_ext,
-                        "bytes": image_bytes,
-                        "caption": None,  # Will be assigned by proximity in Step 3
-                    }
-                    raw_figures.append(fig_entry)
+                    counters["figure"] += 1
+                    fig_id = f"figure_{counters['figure']:03d}"
+
+                    ir.figures.append(FigureElement(
+                        id=fig_id,
+                        page=page_num + 1,
+                        bbox=BoundingBox(x0=img_bbox[0], y0=img_bbox[1], x1=img_bbox[2], y1=img_bbox[3]),
+                        image_width=width,
+                        image_height=height,
+                        image_ext=image_ext,
+                        image_bytes=image_bytes,
+                    ))
 
                     elements.append({
                         "type": FIGURE,
@@ -333,7 +416,7 @@ class DocumentParser:
             # ─── Step 1c: Extract Text Blocks with font metadata ───
             page_dict = page.get_text("dict")
             for block in page_dict.get("blocks", []):
-                if block.get("type") != 0:  # text blocks only
+                if block.get("type") != 0:
                     continue
 
                 text = _block_text(block)
@@ -341,172 +424,344 @@ class DocumentParser:
                     continue
 
                 font_size, is_bold = _block_font_info(block)
+                has_italic = _block_has_italic(block)
                 bbox = list(block.get("bbox", [0, 0, 0, 0]))
 
                 elements.append({
-                    "type": PARAGRAPH,  # Will be reclassified below
+                    "type": PARAGRAPH,
                     "page": page_num + 1,
                     "bbox": bbox,
                     "text": text,
                     "font_size": font_size,
                     "is_bold": is_bold,
+                    "has_italic": has_italic,
                 })
 
         doc.close()
 
-        # ─── Step 1d: Classify element types based on content + font ───
-        # Find the largest font size on page 1 (likely the title)
+        # ─── Step 1.5: Build reading order before classification ───
+        # This ensures that author blocks placed at the top visually but extracted last
+        # in the PDF stream are correctly classified before the abstract turns off the author zone.
+        body_elements = [e for e in elements if e["page"] > 1]
+        if not body_elements:
+            body_elements = elements
+        avg_page_width = sum(page_widths) / len(page_widths) if page_widths else 612
+        is_two_col = _detect_two_column(body_elements, avg_page_width)
+        ir.is_two_column = is_two_col
+
+        elements.sort(key=lambda e: _reading_order_key(e, avg_page_width, is_two_col))
+
+        # ─── Step 1d: Classify element types ───
+        # Process page 1 strictly by Y0 coordinate to handle Title -> Authors -> Abstract flow
+        # regardless of column interleaving.
         page1_elements = [e for e in elements if e["page"] == 1 and e.get("text")]
+        page1_elements.sort(key=lambda e: (e["bbox"][1], e["bbox"][0]))
+        other_elements = [e for e in elements if e["page"] > 1 and e.get("text")]
+        
+        elements_for_class = page1_elements + other_elements
+        
         font_sizes_p1 = [e.get("font_size", 10) for e in page1_elements]
         max_font_p1 = max(font_sizes_p1) if font_sizes_p1 else 14
 
         title_found = False
         in_author_zone = False
         first_heading_found = False
+        in_references = False
 
-        for el in elements:
+        for el in elements_for_class:
             if el["type"] != PARAGRAPH:
-                continue  # Skip already-typed elements (TABLE, FIGURE)
+                continue
 
             text = el["text"]
             font_size = el.get("font_size", 10)
             page = el["page"]
 
-            # ── Title detection: largest font on page 1, before any heading ──
+            # ── Title detection ──
             if page == 1 and not title_found and not first_heading_found:
-                if font_size >= max_font_p1 - 1 and len(text) < 300:
+                if (font_size >= max_font_p1 - 2 or len(text) > 15) and len(text) < 300:
                     el["type"] = TITLE
+                    ir.title = text
                     title_found = True
                     in_author_zone = True
                     continue
 
-            # ── Author zone: between title and first section heading on page 1 ──
-            if in_author_zone and page == 1:
-                heading = _match_heading(text)
-                if heading:
-                    in_author_zone = False
-                    first_heading_found = True
-                    el["type"] = SECTION
-                    el["section_type"] = heading
-                    continue
-
-                # Classify author-zone content
-                if re.search(r'@\S+\.\S+', text) and len(text) < 80:
-                    el["type"] = EMAIL
-                elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
-                    el["type"] = ORCID
-                elif re.search(r'department|university|institute|college|school of', text, re.IGNORECASE):
-                    el["type"] = AFFILIATION
-                elif len(text) < 100 and not re.search(r'[.;:!?]{2,}', text):
-                    el["type"] = AUTHOR
-                else:
-                    el["type"] = AUTHOR  # Default in author zone
+            # ── Section heading detection ──
+            heading_match = _match_heading(text)
+            if heading_match:
+                section_type, remainder = heading_match
+                el["type"] = SECTION
+                el["section_type"] = section_type
+                el["remainder_text"] = remainder
+                first_heading_found = True
+                if section_type == "references":
+                    in_references = True
                 continue
 
-            # ── Section heading detection ──
-            heading = _match_heading(text)
-            if heading:
-                el["type"] = SECTION
-                el["section_type"] = heading
-                first_heading_found = True
+            # ── Author zone ──
+            # We allow strong author signals (emails, affiliations) on page 1 even if first_heading_found is True,
+            # because some multi-column author layouts hang physically lower than the abstract heading.
+            is_strong_author = False
+            if page == 1:
+                if re.search(r'@\S+\.\S+', text) and len(text) < 80:
+                    is_strong_author = True
+                elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
+                    is_strong_author = True
+                elif re.search(r'department|university|institute|college|school of', text, re.IGNORECASE):
+                    is_strong_author = True
+
+            if (in_author_zone and not first_heading_found and page == 1) or is_strong_author:
+                subtype = "name"
+                if re.search(r'@\S+\.\S+', text) and len(text) < 80:
+                    el["type"] = EMAIL
+                    subtype = "email"
+                elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
+                    el["type"] = ORCID
+                    subtype = "orcid"
+                elif re.search(r'department|university|institute|college|school of', text, re.IGNORECASE):
+                    el["type"] = AFFILIATION
+                    subtype = "affiliation"
+                elif len(text) < 100:
+                    el["type"] = AUTHOR
+                    subtype = "name"
+                else:
+                    # If it's a long paragraph, it's probably body text that got mixed in
+                    if not is_strong_author:
+                        in_author_zone = False
+                        el["type"] = PARAGRAPH
+                        continue
+                    else:
+                        el["type"] = AUTHOR
+
+                counters["author"] += 1
+                ir.authors.append(AuthorElement(
+                    id=f"author_{counters['author']:03d}",
+                    content=text,
+                    subtype=subtype,
+                    page=page,
+                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                    font_size=font_size,
+                    is_bold=el.get("is_bold", False),
+                ))
                 continue
 
             # ── Figure/Table caption detection ──
             if _is_figure_caption(text):
                 el["type"] = FIGURE_CAPTION
+                counters["caption"] += 1
+                ir.captions.append(CaptionElement(
+                    id=f"caption_{counters['caption']:03d}",
+                    content=text,
+                    caption_type="figure",
+                    page=page,
+                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                ))
                 continue
             if _is_table_caption(text):
                 el["type"] = TABLE_CAPTION
+                counters["caption"] += 1
+                ir.captions.append(CaptionElement(
+                    id=f"caption_{counters['caption']:03d}",
+                    content=text,
+                    caption_type="table",
+                    page=page,
+                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                ))
                 continue
 
             # ── Equation detection ──
             if _is_equation_block(text):
                 el["type"] = EQUATION
-                eq_id = f"eq_{len(raw_equations)+1}"
-                raw_equations.append({
-                    "id": eq_id,
-                    "latex": text,
-                    "page": page,
-                    "bbox": el["bbox"],
-                })
-                el["ref_id"] = eq_id
+                counters["equation"] += 1
+                eq_num_match = re.search(r'\((\d+[a-z]?)\)$', text.strip())
+                ir.equations.append(EquationElement(
+                    id=f"equation_{counters['equation']:03d}",
+                    latex=text,
+                    equation_number=eq_num_match.group(1) if eq_num_match else None,
+                    page=page,
+                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                ))
+                continue
+
+            # ── Reference entry detection ──
+            if in_references:
+                el["type"] = REFERENCE
+                counters["reference"] += 1
+                ref_num_match = re.match(r'^\[(\d+)\]', text)
+                ir.references.append(ReferenceElement(
+                    id=f"reference_{counters['reference']:03d}",
+                    raw_text=text,
+                    ref_number=ref_num_match.group(1) if ref_num_match else str(counters["reference"]),
+                    page=page,
+                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                ))
                 continue
 
             # ── Default: paragraph ──
             el["type"] = PARAGRAPH
 
-        # ─── Step 2: Build reading order ───
-        # Determine if two-column layout (use page 2+ to avoid title page skew)
-        body_elements = [e for e in elements if e["page"] > 1]
-        if not body_elements:
-            body_elements = elements
-        avg_page_width = sum(page_widths) / len(page_widths) if page_widths else 612
-        is_two_col = _detect_two_column(body_elements, avg_page_width)
-
-        elements.sort(key=lambda e: _reading_order_key(e, avg_page_width, is_two_col))
+        # ─── Step 2: Finalize list of elements ───
+        # Filter out empty paragraphs. Sorting is already handled in Step 1.5.
+        elements = [e for e in elements if e["type"] != PARAGRAPH or (e["type"] == PARAGRAPH and e.get("text", "").strip())]
 
         # ─── Step 3: Build relationships ───
         # 3a: Figure ↔ Figure Caption (geometric proximity)
-        figure_captions = [e for e in elements if e["type"] == FIGURE_CAPTION]
-        for fig in raw_figures:
+        figure_captions = [c for c in ir.captions if c.caption_type == "figure"]
+        for fig in ir.figures:
             best_caption = None
             best_dist = float('inf')
             for cap in figure_captions:
-                if cap["page"] != fig["page"]:
+                if cap.page != fig.page:
                     continue
-                dist = _geometric_distance(fig["bbox"], cap["bbox"])
+                fig_bbox = [fig.bbox.x0, fig.bbox.y0, fig.bbox.x1, fig.bbox.y1] if fig.bbox else [0, 0, 0, 0]
+                cap_bbox = [cap.bbox.x0, cap.bbox.y0, cap.bbox.x1, cap.bbox.y1] if cap.bbox else [0, 0, 0, 0]
+                dist = _geometric_distance(fig_bbox, cap_bbox)
                 if dist < best_dist:
                     best_dist = dist
                     best_caption = cap
             if best_caption:
-                fig["caption"] = best_caption["text"]
-                # Mark caption as consumed so it won't appear in body text
-                best_caption["_consumed"] = True
+                fig.caption = best_caption.content
+                best_caption.linked_element_id = fig.id
             else:
-                fig["caption"] = f"Figure from page {fig['page']}"
+                fig.caption = f"Figure from page {fig.page}"
 
         # 3b: Table ↔ Table Caption (prefer caption ABOVE table)
-        table_captions = [e for e in elements if e["type"] == TABLE_CAPTION]
-        for tbl in raw_tables:
+        table_captions = [c for c in ir.captions if c.caption_type == "table"]
+        for tbl in ir.tables:
             best_caption = None
             best_dist = float('inf')
             for cap in table_captions:
-                if cap["page"] != tbl["page"]:
+                if cap.page != tbl.page:
                     continue
-                # Prefer caption above: table.y0 - caption.y1 should be small and positive
-                cap_bottom = cap["bbox"][3]
-                tbl_top = tbl["bbox"][1]
+                cap_bottom = cap.bbox.y1 if cap.bbox else 0
+                tbl_top = tbl.bbox.y0 if tbl.bbox else 0
                 dist = abs(tbl_top - cap_bottom)
                 if dist < best_dist:
                     best_dist = dist
                     best_caption = cap
             if best_caption:
-                tbl["caption"] = best_caption["text"]
-                best_caption["_consumed"] = True
-            # If no caption found, keep the default (table_agent adds one)
+                tbl.caption = best_caption.content
+                best_caption.linked_element_id = tbl.id
 
-        # 3c: Remove consumed caption elements from body flow
-        elements = [e for e in elements if not e.get("_consumed")]
+        # ─── Step 4: Build sections + paragraphs with linkage ───
+        current_section_id: Optional[str] = None
 
-        # ─── Build raw_text for backwards compatibility ───
-        text_elements = [e for e in elements if e.get("text")]
-        raw_text = "\n\n".join(e["text"] for e in text_elements)
+        order_counter = 0
+        for el in elements:
+            el_type = el["type"]
+            text = el.get("text", "").strip()
+            page = el["page"]
+            bbox_raw = el.get("bbox", [0, 0, 0, 0])
+            bbox = BoundingBox(x0=bbox_raw[0], y0=bbox_raw[1], x1=bbox_raw[2], y1=bbox_raw[3])
+
+            if el_type == SECTION:
+                counters["section"] += 1
+                sec_id = f"section_{counters['section']:03d}"
+                remainder = el.get("remainder_text", "")
+                header_text = el["text"]
+                if remainder and remainder in el["text"]:
+                    header_text = el["text"].replace(remainder, "").strip(" -:—.")
+                
+                sec = SectionElement(
+                    id=f"section_{counters['section']:03d}",
+                    heading=header_text if header_text else el["text"],
+                    section_type=el["section_type"],
+                    level=1,
+                    order=order_counter,
+                    page=page,
+                    bbox=bbox,
+                    font_size=el.get("font_size"),
+                    is_bold=el.get("is_bold"),
+                )
+                ir.sections.append(sec)
+                current_section_id = sec.id
+                order_counter += 1
+                
+                if remainder:
+                    counters["paragraph"] += 1
+                    para = ParagraphElement(
+                        id=f"paragraph_{counters['paragraph']:03d}",
+                        content=remainder,
+                        section_id=current_section_id,
+                        page=page,
+                        bbox=bbox,
+                        order=order_counter,
+                    )
+                    ir.paragraphs.append(para)
+                    if current_section_id:
+                        sec.content_ids.append(para.id)
+                    order_counter += 1
+
+            elif el_type == PARAGRAPH:
+                if not text:
+                    continue
+                counters["paragraph"] += 1
+                para_id = f"paragraph_{counters['paragraph']:03d}"
+
+                ir.paragraphs.append(ParagraphElement(
+                    id=para_id,
+                    content=text,
+                    section_id=current_section_id,
+                    page=page,
+                    bbox=bbox,
+                    order=order_counter,
+                    font_size=el.get("font_size"),
+                    is_bold=el.get("is_bold"),
+                    has_italic=el.get("has_italic", False),
+                ))
+
+                # Link to parent section
+                if current_section_id:
+                    for sec in ir.sections:
+                        if sec.id == current_section_id:
+                            sec.content_ids.append(para_id)
+                            break
+                order_counter += 1
+
+            # Update order for other element types
+            elif el_type in (TABLE, FIGURE, EQUATION, REFERENCE,
+                            FIGURE_CAPTION, TABLE_CAPTION, TITLE,
+                            AUTHOR, AFFILIATION, EMAIL, ORCID):
+                order_counter += 1
+
+        # ─── Step 5: Build raw_text fallback ───
+        text_parts = [ir.title]
+        for a in ir.authors:
+            text_parts.append(a.content)
+        for el in ir.get_all_elements_sorted():
+            if hasattr(el, 'content') and el.content:
+                text_parts.append(el.content)
+            elif hasattr(el, 'heading') and el.heading:
+                text_parts.append(el.heading)
+            elif hasattr(el, 'raw_text') and el.raw_text:
+                text_parts.append(el.raw_text)
+        ir.raw_text = "\n\n".join(t for t in text_parts if t)
+
+        # ─── Step 6: Build extraction audit ───
+        ir.audit = ExtractionAudit(
+            total_pages=ir.total_pages,
+            extracted_pages=ir.total_pages,
+            total_paragraphs=counters["paragraph"],
+            total_figures=counters["figure"],
+            extracted_figures=len(ir.figures),
+            total_tables=counters["table"],
+            extracted_tables=len(ir.tables),
+            total_equations=counters["equation"],
+            extracted_equations=len(ir.equations),
+            total_authors=counters["author"],
+            extracted_authors=len(ir.authors),
+            total_references=counters["reference"],
+            extracted_references=len(ir.references),
+            total_sections=counters["section"],
+        )
 
         logger.info(
-            f"Parsed PDF: {len(raw_tables)} tables, {len(raw_figures)} figures, "
-            f"{len(raw_equations)} equations, {len(elements)} total elements, "
+            f"Parsed PDF → IR: {len(ir.sections)} sections, {len(ir.paragraphs)} paragraphs, "
+            f"{len(ir.tables)} tables, {len(ir.figures)} figures, "
+            f"{len(ir.equations)} equations, {len(ir.references)} references, "
             f"two_column={is_two_col}"
         )
 
-        return {
-            "elements": elements,
-            "tables": raw_tables,
-            "figures": raw_figures,
-            "equations": raw_equations,
-            "raw_text": raw_text,
-            "page_widths": page_widths,
-            "is_two_column": is_two_col,
-        }
+        return ir
 
 
 document_parser = DocumentParser()

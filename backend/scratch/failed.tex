@@ -1,557 +1,858 @@
-✅
-% Assembling document into template...
+% ✅ Validation passed.
 % DONE --- streaming LaTeX code below:
 
-\documentclass[sigconf]{acmart}
+% interacttfqsample.tex
+% v1.05 - August 2017
 
+\documentclass[]{interact}
+
+\usepackage{epstopdf}% To incorporate .eps illustrations using PDFLaTeX, etc.
+\usepackage[caption=false]{subfig}% Support for small, `sub' figures and tables
+%\usepackage[nolists,tablesfirst]{endfloat}% To `separate' figures and tables from text if required
+
+%\usepackage[doublespacing]{setspace}% To produce a `double spaced' document if required
+%\setlength\parindent{24pt}% To increase paragraph indentation when line spacing is doubled
+%\setlength\bibindent{2em}% To increase hanging indent in bibliography when line spacing is doubled
+
+\usepackage[numbers,sort&compress]{natbib}% Citation support using natbib.sty
+\bibpunct[, ]{[}{]}{,}{n}{,}{,}% Citation support using natbib.sty
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}% Bibliography support using natbib.sty
+
+\theoremstyle{plain}% Theorem-like structures provided by amsthm.sty
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newtheorem{notation}{Notation}
+
+\makeatletter
+\@ifpackageloaded{natbib}{\setcitestyle{numbers}}{}
+\makeatother
+
+\title{Benchmarking Machine Learning Models for Smart Grid Stability: The Case for Custom FNNs}
+\author{Priyanshu Tiwari, Himanshu Tiwari, S. Ambareesh, Rishabh Raj}
+\affiliation{Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru}
+\email{techarena955@gmail.com}
+\affiliation{Department of Computer Science and Information Engineering, National Taiwan University of Science and Technology, Taiwan}
+\email{nomails1337@gmail.com}
+\affiliation{Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru}
+\email{ambihce@gmail.com}
+\affiliation{ORCID iD: https://orcid.org/0000-0001-5996-4865}
 \begin{document}
 
-\title{Bank Statement Analysis AI-Driven Financial Wellness: Unifying Multi-Source Data for Adaptive Spending and}
 
-\author{Priyanshu Tiwari, Akshat Sharma, Rahul Goel, Himanshu Tiwari, Edward Cable, David Higgings, Rajan Maurya}
+\articletype{ARTICLE TEMPLATE}% Specify the article type or omit as appropriate
 
-\begin{abstract}
-personal financial analysis using secure API calls to aggregate and
 
-standardize transactional data from bank accounts, investment
 
-portfolios, payment processors, and other sources. The system
 
-employs machine learning (ML) models to build user profiles from
-
-historical income, spending patterns, and financial goals, enabling
-
-tailored recommendations for budgeting, savings, and debt
-
-management. The recommendation engine leverages XGBoost and
-
-Natural Language Processing (NLP) libraries (spaCy, NLTK) to
-
-categorize transactions and generate insights. Real-time account
-
-synchronization ensures up-to-date analysis, while an interactive
-
-dashboard (built with Plotly and Flask/Streamlit) visualizes financial
-
-health metrics and actionable advice. The architecture implements
-
-ETL pipelines in Python with AES encryption for data security.
-
-Evaluations demonstrate superior predictive accuracy (94.2\%
-
-transaction categorization, 0.93 AUC-ROC for loan eligibility) and
-
-personalized guidance, bridging fragmented financial data into a
-
-unified AI-driven decision-support system.
-\end{abstract}
-
-\keywords{Analytics,Multi-Source,
-Data
-Integration,Transaction,
-Data
-
-Aggregation,AI-Driven Financial Recommendations.}
 
 \maketitle
 
+\begin{abstract}
+This template is for authors who are preparing a manuscript for a Taylor \& Francis journal using the \LaTeX\ document preparation system and the \texttt{interact} class file, which is available via selected journals' home pages on the Taylor \& Francis website.
+\end{abstract}
+
+\begin{keywords}
+Smart Grid Stability, Feedforward Neural Networks, Dynamic Stability Classification, Renewable Energy Integration, Power Flow Optimization, Deep Learning
+\end{keywords}
+
+
+
+% SOURCE: section_introduction
 \section{Introduction}
 \label{sec:introduction}
-The digitization of financial services has led to an explosion of transactional data across diverse platforms, from traditional banking systems to digital wallets and investment portfolios. However, this wealth of data remains fragmented, creating significant challenges for individuals and institutions seeking comprehensive financial insights.
-Current tools offer limited capabilities, typically providing either reactive expense tracking or generic budgeting advice without the ability to deliver personalized, proactive recommendations tailored to individual financial behaviors and goals. This critical gap hinders effective financial decision-making in areas such as credit risk assessment, savings optimization, and debt management.
-Existing solutions face three major limitations: they operate in platform-specific silos, rely on static historical data rather than dynamic behavioral patterns, and lack sophisticated intelligence for generating context-aware recommendations.
-Our answer to these issues is a game-changing AI enabled financial analytics solution that brings together both cross-platform financial data aggregation. Savings Strategies
-Mifos Initiative 1,2,3,4,5,6,7
-techarena955@gmail.com 1 , akshat.sharma.pandri@gmail.com 2 , rahul.usit12@gmail.com 3 ,
-and the latest machine learning methods to provide a seamless enterprise-wide analysis of spending patterns, income reliability, and attainment of financial objectives and goals. Our architecture provides a shared pipeline that ingests and normalizes data from disparate financial sources, and extrapolates accountability around behavioral patterns using XGBoost and exploits NLP methods to assess transactions; we then lay out personalized financial advice: based on plans determined using what-if-based savings algorithms; creating investment portfolio reallocation plans; and helping people develop a more secure basis for making salient financial decisions.
-We keep our data freshly client relevant with live API synchronization and maintain security of our back-end encryption. Our holistic perspective creates better financial decisions for individuals and opens substantial downstream opportunities for organizations - for assessments and projects on aspects such as credit scoring, and accurate financial planning; with ethical processes being a way to move us toward more financial connectedness to reduce the aspiration gap.
-Our solution is built upon a robust foundation of machine learning algorithms and natural language processing techniques. We leverage XGBoost for predictive modeling and NLP for text analysis, enabling us to extract valuable insights from unstructured data.
-The results show that Sukuk and Ijarah, are two of the most profitable Sharia compliant funding strategies, and these results support improved commercial ethics and viability in Islamic banking, which is founded on risk-sharing principles. One of the most compelling aspects of this research is the empirical nature in examining the Islamic banking business practices, useful comparisons with the conventional financial business systems, and documenting the profitability of Islamic financial instruments.
-The study, however, is limited in that it focuses on a single bank, limiting generalizability is a weak point, and also does not comprise an empirical detailed quantitative assessment of performance metrics. The Random Forest (RF) model is very competent at predicting bank defaults and bank failures with an accuracy score in the 94 to 96\% range. RF outperforms other techniques such as Artificial Neural Networks (ANN) and Support Vector Machines (SVM) and it has worked better than ANN and SVM under scenarios with unnormalized data thresholds.
-RF was able to identify CAMEL ratios that pertain to insolvency and therefore can identify variables that are associated with financial well-being, suggesting that it is exceptionally powerful in terms of risk prediction. Benefits of RF include that it is largely a black box model, making it difficult to interpret the results, but also provides a robust framework for predictive modeling.
-In conclusion, our AI enabled financial analytics solution offers a game-changing approach to comprehensive financial insights and decision-making. By leveraging machine learning algorithms and natural language processing techniques, we can provide personalized recommendations tailored to individual financial behaviors and goals. Our solution has the potential to revolutionize the way individuals and institutions make financial decisions, and opens substantial downstream opportunities for organizations.
-
-\section{Results}
-\label{sec:results}
-\textbf{Implementation of the Module Can Be Complex and Demanding Technical Capabilities to Use; The Current Module Deals Primarily with Risks Relating to a Bank's Accounting Risk, and Does Acknowledge Risks to Wider Bank Operational Processes. Other Potential Issues Include Dependent on Historical Data; Which Can Limit Responsiveness to New or Unexpected Financial Issues.}
-\textit{Machine Learning Techniques Are Used to Create Strategies to Improve Profitability and Financial Inclusion in Indonesian Islamic Banks. The Study Identifies Micro, Small, and Medium Enterprises (MSME) and Consumer Financing as Being the Two More Important Growth Areas, and Promotes Predictive Analytics as an Effective Tool in Developing Strategic Decision Making. It Has Three Primary Strengths That Should Be Articulated: The Ability to Provide Data-Driven Recommendations; The Ability to Align Social and Financial Objectives; And the Possibility for Scaling the Technique Across Markets.}
-\textbf{The Feedback Loop Which Is Embedded in This Technique Enables Ongoing Iteration of the Strategy Through Financial Performance Benchmarks. On the Downside, The Model Is Dependent on Both Historical Data and Historical Behaviour. The Model Limitations Will Likely Be Exposed by Rapidly Changing Economic Conditions. The Lack of Level of Macroeconomic Factors Included in the Model and a Sophisticated Level of Data Management Systems and Human Resources May Also Limit Its Potential for Implementation.}
-\textit{A Financial Ratio Analysis Based Business Intelligence (BI) System Is Generated to Monitor the Performance of Rural Banks. The Users of the System Will Be Provided with Interactive Dashboards That Facilitate and Enable Better Information in the Decision-Making Environment and in the Identification of Non-Performing Loans. However, Since It Relies on Constant Weighings of Financial Indicators, Financial Indicators and Analysis May Be Out of Date as Market Conditions Change. In Addition, The System Relies on the Accuracy of Quarterly Reports and Will Require BI Software and Technical Knowledge to Implement.}
-\textbf{Islamic Banking in Indonesia To Evaluate Efficiency Through Data Envelopment Analysis (DEA). The Results Suggest That Most Institutions Are Doing Well in Terms of Efficiency Which May Increase Investor Confidence and Ultimately Support the Long-Term Viability of Islamic Banks. The Study Is Strong in Its Quantitative Approach, Leading to Fruitful Benchmarking and Eventually Policy Development on Islamic Finance. However, The Study Covers a Short Three-Year Time Frame Which Could Miss Long-Term Variations in Performance. Additionally, Excluding External Factors Such as Changing Regulations and Increased Market Competition May Carry Limitations on the Complexity That May Be Found in the Real World.}
-\textit{The Innovative Model Performance Has Showed Great Forecasting Ability; However, It Is Limited Due to Its High Level of Computation Requirement and Slower Response Time to Sudden Shifts in the Market. We Present the Use of LSTM Networks for Improved Accuracy in Forecasting FAANG Stock Prices with Developed Features Derived from More Sophisticated Feature Engineering Than Previously Developed With Traditional Methods, and During the Course of the Model Being Developed, Was Able to Pick Up the Complex Nature of Market Dynamics with Various Other Factors Such as Technical Analysis, Quantitative Financial Data and Sentiment. Future Work May Include Integration with LSTM Arima or Other Methods Plus Inclusion of Macro Economic Factors for Improved Practicality. Overall, LSTM Works Effectively to Assess Sequential Firm Data, Employs Multidimensional Inputs to Increase Accuracy, and Provides Traders with Values for Decision Making. Furthermore, It Should Be Noted That It Should Be Used Carefully to Avoid Overfitting.}
-
-\section{Methodology}
-\label{sec:methodology}
-\textbf{The proposed AI-driven financial analytics system} \$0.5em] follows a \\textbf{structured} \$0.5em] design.
-
-\section{Methodology}
-\label{sec:methodology}
-\textbf{Financial Analysis and Recommendation Engine Workflow}
-The workflow of the financial analysis engine involves several steps, including data ingestion and preprocessing, AI-driven analysis engine, financial health scoring, and interactive dashboard integration.
-\paragraph{Visual: Figure 2 -- Login \& File Upload Interface (Your "Financial Analysis" login screen)}
-Users can upload PDF bank statements via drag-and-drop or as shown in your "Upload Your Bank Statement" UI. The system supports multi-format input, including PDF.
-\paragraph{\textbf{Parsing}}
-\paragraph{Visual: Figure 3 -- Analysis Modules (Maps to your "Recommendations" and "Anomalies" tabs)}
+% SOURCE: paragraph_001
+The rapid integration of renewable energy resources and the proliferation of prosumer-driven energy systems have revolutionized electricity generation and distribution, necessitating advanced solutions for maintaining dynamic stability in smart grids. A smart grid---a data-driven, fully integrated electric network---relies on real-time monitoring and predictive analytics to optimize resource allocation and ensure operational reliability. Central to this framework are smart meters, which collect granular consumption data to enable demand forecasting, a critical component for efficient grid management [1]. While existing methodologies, such as fuzzy clustering combined with Elman networks [2] and privacy-preserving recurrent neural networks (RNNs) using LSTM/GRU architectures, have improved short-term demand prediction, these approaches exhibit limitations in addressing dynamic stability classification under fluctuating grid conditions.
+% SOURCE: paragraph_002
+Current methods often prioritize demand forecasting or privacy preservation but inadequately tackle the real-time classification of grid stability states, particularly in systems with high renewable energy penetration. For instance, traditional techniques like Classification and Regression Trees (CART) achieve modest accuracy (\textasciitilde{}80\%) and lack the capacity to model non-linear relationships inherent in dynamic grids. Similarly, while RNN-based models excel at temporal pattern recognition, their computational complexity and sensitivity to hyperparameters hinder real-time deployment. This gap underscores the need for a robust, efficient, and interpretable framework capable of classifying stability in dynamically evolving grids.
+% SOURCE: paragraph_003
+In this work, we propose a feedforward neural network (FNN) model specifically designed for dynamic stability classification in smart grids. Unlike prior approaches, our FNN architecture leverages twelve critical parameters - including response time, nominal power balance, and price elasticity coefficients - to achieve a classification accuracy of 97.73\%, significantly outperforming conventional methods. The novelty of our approach lies in three key contributions:
+% SOURCE: paragraph_004
 \begin{itemize}
-    \item Spending Pattern Analysis:
-        \begin{enumerate}
-            \item Calculates weekday/weekend averages.
-            \item Uses DBSCAN clustering to detect habitual expenses.
-        \end{enumerate}
-    \item Anomaly Detection:
-        \begin{enumerate}
-            \item Isolation Forest flags unusual transactions (e.g., "Found 5 unusual transactions").
-        \end{enumerate}
-    \item Loan Eligibility:
-        \begin{enumerate}
-            \item XGBoost model evaluates income/expense ratios.
-        \end{enumerate}
+    \item Systematic Hyperparameter Optimization: By optimizing hidden layers, activation functions (ReLU/sigmoid), and training epochs, we demonstrate the FNN’s superior adaptability to dynamic grid conditions.
+    \item Real-Time Applicability: The model’s computational efficiency enables practical applications such as power flow optimization during outages and seamless integration of renewable energy sources.
+    \item Balanced Performance: The FNN bypasses the trade-off between accuracy and complexity seen in RNNs, offering a lightweight yet high-performing solution for stability prediction.
 \end{itemize}
-\paragraph{Visual: Figure 4 -- Health Score Breakdown (Your "Financial Health Score" dashboard)}
-\begin{enumerate}
-    \item Income Stability (6.9/25) : Variance in monthly income.
-    \item Savings Rate (24.2/25) : \% of income saved (derived from "Net Cash Flow: R1.15").
-\end{enumerate}
-\paragraph{Visual: Figure 5 -- Dashboard UI (Your "Overview" and "Recommendations" screens)}
-\begin{itemize}
-    \item Financial Overview : Summary cards (Total Income/Expenses).
-    \item Recommendations : AI-generated advice (e.g., "Increase savings rate").
-    \item Visualizations : Plotly charts for trends (like your "Monthly Trends" section).
-\end{itemize}
+% SOURCE: paragraph_005
+This work bridges the gap between theoretical deep learning advancements and practical grid management needs, providing a scalable tool for modern energy systems. By focusing on dynamic stability classification---a less explored yet critical aspect of smart grids---our approach lays the groundwork for resilient, sustainable grid infrastructures in the era of renewable energy dominance.
 
+% SOURCE: section_other
+\section{PREVIOUS WORK}
+\label{sec:previous_work}
+% SOURCE: paragraph_006
+Akin et al. [3] explored the application of differential privacy techniques in predicting electricity consumption in smart grids while preserving user data confidentiality. Their research leveraged advanced deep learning architectures, specifically Long Short-Term Memory (LSTM) and Gated Recurrent Unit (GRU) networks, to model residential power consumption patterns. The study demonstrated that these models effectively balance privacy, utility, and prediction accuracy, providing robust solutions for energy demand estimation. By integrating differential privacy with recurrent neural networks, the proposed method ensured that data retention did not compromise system stability while allowing for precise load forecasting.
+Ren et al. [4] investigated the use of deep neural networks with sigmoid activation functions for sequence recognition and prediction in smart grid applications. Their work focused on optimizing the operational efficiency of power grids by enhancing fault detection and service coordination. Using real-world data from the North American power grid, the study demonstrated the cost-effectiveness of deep learning methods for local monitoring and wireless communication reliability. Additionally, the research proposed integrating deep autoencoder-based fault location techniques to improve grid optimization accuracy, paving the way for intelligent service governance in modern power networks.
+Kalboussi et al. [5] examined the role of multilayer perceptron (MLP) neural networks in predicting energy consumption for electricity distribution networks. Their experimental results indicated that MLP-based models significantly outperformed traditional forecasting methods, achieving R-squared values as high as 0.9989 and a root mean square error (RMSE) of 44.23. The study also highlighted the importance of strategic distribution planning and collaboration among electric distribution centers to enhance energy flow optimization and minimize power losses. By employing advanced machine learning approaches, the proposed methodology contributed to improving efficiency in energy distribution networks.
+Mishra et al. [6] introduced a novel Smart Grid+ framework utilizing Dynamic Bayesian Networks (DBN) for real-time load forecasting and grid stability enhancement. Unlike conventional prediction models with fixed parameters, the DBN approach allowed dynamic expansion and real-time updates of posterior probability distributions, making it highly adaptable to fluctuating grid conditions. The study emphasized the importance of Smart Grid+ in handling outages, disruptions, and failures efficiently, demonstrating its potential as a next-generation solution for smart grid optimization. This work underscored the scalability and robustness of DBN-based models in addressing the evolving demands of modern power grids.
+Liu et al. [7] emphasized the critical role of big data analytics in optimizing smart grid operations, particularly in asset management and decision-making processes. Their research applied decision tree models to analyse vast volumes of structured and unstructured electricity consumption data, achieving a training accuracy of 94.4\% and a testing accuracy of 92.7\%. With an execution latency of only 4.3 seconds, the decision tree model demonstrated efficiency and suitability for real-time smart grid applications. This study reinforced the significance of leveraging big data methodologies to enhance pattern recognition and improve asset intelligence in digital power systems.
+Jittanon et al. [8] conducted a comparative analysis of forecasting models for smart grid demand prediction, evaluating the performance of Transformer, N-BEATS, and N-HiTS models. The findings revealed that the Transformer model exhibited superior accuracy, achieving the lowest mean absolute percentage error (MAPE) of 4.598\%, while N-BEATS and N-HiTS obtained MAPE values of 5.0266\% and 7.9865\%, respectively. The study validated the efficacy of Transformer-based architectures in electricity demand forecasting, highlighting their potential in enhancing the predictive capabilities of smart grid systems. These results further emphasized the need for high-accuracy forecasting models to maintain supply-demand balance and grid reliability.
+Bhandarkar et al. [9] proposed an AI-based framework for electricity consumption and billing prediction using historical smart meter data. The study assessed multiple machine learning models, including K-Nearest Neighbor (KNN), Support Vector Machines (SVM), and Artificial Neural Networks (ANN), to determine the most effective approach. The results indicated that the models achieved high predictive accuracy, enabling better energy consumption monitoring and cost estimation. By providing accurate demand forecasts, the proposed system benefited both utility suppliers and consumers, facilitating improved energy management and efficient billing processes.
+Al-Jowder et al. [10] explored the application of deep clustering techniques for load profile forecasting based on time-series smart meter data. Their research introduced a dynamic autoencoder model that outperformed traditional deep clustering approaches, such as Deep Embedded Clustering (DEC) and Improved Deep Embedded Clustering (IDEC). The dynamic autoencoder achieved a significantly higher silhouette score of 0.9931, compared to 0.6128 for DEC and 0.8829 for IDEC, indicating superior clustering performance and feature stability. By mitigating feature drift and variability, the proposed model offered a robust solution for energy consumption analysis and load profiling in smart grid environments.
+Comparative analysis of smart grid methodologies is shown in table 1.
+III. PROBLEM SETTING AND DATASET FORMULATION
+3.1.  Problem Background
+The increasing integration of renewable energy resources and the rise of prosumer-driven energy systems have introduced significant challenges in maintaining dynamic stability within smart grids [16]. Dynamic stability refers to the ability of a power grid to return to its equilibrium state after disturbances or fluctuations in load, generation, or other external factors. In modern smart grids, this stability is influenced by multiple parameters such as reaction times, power balances, and price elasticity coefficients of network participants [17].
+Traditional methods for classifying grid stability, such as Classification and Regression Trees (CART), often fail to capture the non-linear relationships inherent in dynamically evolving grids . Additionally, these methods lack computational efficiency for real-time applications. To address these limitations, we propose a feedforward neural network (FNN)-based model that leverages twelve critical predictive features to classify grid stability into binary states: "stable" or "unstable."
+3.2. Dataset Description
+The UCI Machine Learning Repository dataset used in this study consists of 60,000 synthetic samples, each representing a unique configuration of a four-node star-configured smart grid. The dataset includes 14 columns: 12 predictive features and 2 dependent variables. Below is a detailed breakdown of the dataset:
+3.3. Predictive Features
+These are the independent variables used to predict grid stability [18]. They represent key characteristics of the grid participants (supplier and consumers) and their interactions.
+3.3.1. Reaction Times (tau1 to tau4)
+3.3.2. Nominal Power (p1 to p4)
+3.3.3. Price Elasticity Coefficients (g1 to g4)
+3.4. Dependent Variables
+These are the target variables used to evaluate the stability of the grid.
+3.4.1. stab:
+3.4.2. stabf
+3.5. Dataset Structure
+The dataset is structured as a Pandas Data Frame with the following properties:
+3.6. Formulation of the Problem
+The goal of this study is to develop a robust classification model capable of predicting the binary stability state (stabf) of a smart grid based on the 12 predictive features [19]. This problem can be formulated as follows:
+3.6.1. Input Space :
+Each sample is represented as a feature vector X$\in$R12, in expression (3) where:
+3.6.2. Output Space :
+The target variable Y is binary in expression (4):
+3.6.4. Evaluation Metric:
+The primary metric for evaluating model performance is classification accuracy in Equation (5), defined as:
+3.7. Challenges Addressed
+3.8. Next Steps
+By addressing these steps, the proposed FNN model aims to provide a scalable and efficient solution for dynamic stability classification  in smart grids.
+4.1. Overview of the FNN Model
+The proposed feedforward neural network (FNN) is a supervised learning model designed to classify the dynamic stability of a smart grid into binary states: "stable" or "unstable." The model takes as input a feature vector X$\in$R12, representing the 12 predictive features (tau1 to tau4, p1 to p4, and g1 to g4), and outputs a binary classification label Y$\in${"stable", "unstable"}.
+To address the challenges of non-linearity, computational efficiency, and scalability, we introduce modifications in the architecture and mathematical formulation of the FNN.
+4.2. Mathematical Formulation of the FNN
+The FNN consists of multiple layers, each performing a specific transformation on the input data. Let us define the key components of the model:
+4.2.1. Input Layer:
+The input layer accepts a feature vector X$\in$R12 in Expression (6) where:
+The hidden layers are fully connected layers that apply a series of affine transformations followed by non-linear activation functions. For a single hidden layer l, the output H(l) in Equation (7) is computed as[20]:
+where:
+where $\mu$ and $\sigma$2 are the mean and variance of the mini-batch, and ϵ is a small constant to avoid division by zero.
+where p is the dropout probability.
+where:
+(11)
+where N is the number of samples in the training set.
+In Equation (13) where $\lambda$ is the regularization strength.
+4.2.3. Architectural Modifications
+To optimize the FNN for dynamic stability classification, we propose the following architectural modifications:
+Layer Depth and Width:
+The FNN consists of 3 hidden layers with varying widths to capture hierarchical feature representations. Hidden layer sizes: [64,32,16], reducing dimensionality while preserving critical information.
+are bias-corrected estimates of the first and second moments of gradients in equation (14).
+In equation where Tt​ is the current epoch, and Tmax​ is the total number of epochs.
+Early Stopping:
+Monitor validation loss and stop training if it does not improve for a predefined number of epochs to prevent overfitting.
+Summary of Key Modifications is shown in table 2.
+V. FINAL MODEL ARCHITECTURE
+The final FNN architecture can be summarized as follows:
+The proposed FNN model incorporates advanced modifications such as batch normalization, dropout, L2 regularization, and cosine annealing scheduling to achieve high accuracy and computational efficiency. These enhancements enable the model to effectively classify dynamic stability in smart grids, outperforming traditional methods like CART and addressing the challenges of real-time deployment.
+5.1. Pseudocode for the Proposed Feedforward Neural Network (FNN):
+Below is a detailed pseudocode representation of the proposed FNN model, including all steps from data preprocessing to model evaluation. Each step is explained in detail to ensure clarity.
+Algorithm: Dynamic Stability Classification Using FNN
+Input :
+Output :
+Trained FNN model capable of classifying grid stability into "stable" or "unstable".
+5.1.1. Steps:
+Key Functions Used in Pseudocode
+
+% SOURCE: section_other
+\section{Section 5.1.1: Experimental Setup}
+\label{sec:section_5_1_1_experimental_setup}
+% SOURCE: paragraph_007
+The pseudocode outlines a complete pipeline for training and evaluating the proposed FNN model. By following these steps, the model achieves high accuracy in classifying dynamic stability states in smart grids.
+5.2. Methodology with Integrated EDA
+This section outlines the methodology for developing and evaluating the proposed Feedforward Neural Network (FNN) model for dynamic stability classification in smart grids [27]. The methodology is divided into four key stages: Dataset Description, Exploratory Data Analysis (EDA), Model Architecture, and Model Evaluation. Each step includes visualizations labelled as figures (e.g., Fig. 1, Fig. 2) for clarity.
+5.2.1. Dataset Description
+The UCI Machine Learning Repository dataset used in this study consists of 60,000 synthetic samples in table 3, each representing a unique configuration of a four-node star-configured smart grid. Below is a detailed description of the dataset in tabular form:
+Key Characteristics of the Dataset
+Size: 60,000 rows $\times$ 14 columns
+Features: 12 predictive features (tau1 to g4)
+Target Variable: Binary (stabf)
+Class Distribution: Balanced (50\% stable, 50\% unstable)
+Memory Usage: \textasciitilde{}6.4 MB
+5.2.2. Exploratory Data Analysis (EDA)
+a. Class Distribution
+The class distribution of the target variable stabf is visualized in Fig. 1 to confirm class balance.
+Findings:
+b. Feature Distributions
+Histograms of all numerical features are plotted in Fig. 2 to analyse their distributions.
+Findings:
+c. Feature Distributions by Stability State
+KDE plots for selected features (tau1, p1, g1) are shown in Fig. 3 to compare distributions between stable and unstable states.
+Findings:
+d. Correlation Matrix
+A heatmap of the correlation matrix is plotted in Fig. 4 to identify relationships between features.
+Findings:
+e. Pairwise Relationships
+Pairplots for selected features (tau1, p1, g1, stabf) are shown in Fig. 5 to explore interactions.
+Findings:
+Non-linear relationships and separability between stable and unstable states are evident.
+f. Feature Importance
+Feature importance scores are visualized in Fig. 6 using a Random Forest model.
+Findings:
+g. Threshold Analysis
+The distribution of stab with a threshold line at stab = 0 is shown in Fig. 7.
+Findings:
+h. Outlier Detection
+Boxplots for selected features (tau1, p1, g1) are shown in Fig. 8 to detect outliers.
+Findings:
+i. Scalability Analysis
+Training time vs. dataset size is plotted in Fig. 9 to evaluate scalability.
+Findings:
+
+% SOURCE: section_other
+\section{5.3 Feedforward Neural Network Design}
+\label{sec:5_3_feedforward_neural_network_design}
+% SOURCE: paragraph_008
+The FNN architecture was designed to balance complexity and performance in Fig 10:
+Input Layer:
+12 neurons corresponding to the 12 input features (e.g., tau1, p1, g1).
+Hidden Layers:
+Three hidden layers with 64, 32, and 16 neurons, respectively.
+ReLU activation was used to introduce non-linearity while mitigating vanishing gradients.
+Output Layer:
+A single neuron with sigmoid activation for binary classification (0: unstable, 1: stable).
+Optimization and Loss Function:
+Adam optimizer (learning rate = 0.001) was chosen for its adaptive learning capabilities.
+Binary cross-entropy loss was used to penalize misclassifications.
+Regularization:
+Dropout (rate = 0.2) was applied to the first hidden layer to prevent overfitting.
+
+% SOURCE: section_results
 \section{Results}
 \label{sec:results}
-\textbf{strong} performance in its initial testing phase, with a significant reduction in errors and an increase in accuracy in predicting market trends.
+% SOURCE: paragraph_009
+\begin{table}[htbp]
+\tabularnewline
+\caption{Confusion Matrix (Fig. 11)} \label{tab:confmat}
+\begin{array}{|c|c|c|}
+\hline
+\textbf{Predicted} \& \textbf{Actual} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
+\hline
+\text{Correct} \& \text{Incorrect} \& 0\textbackslash{}\textbackslash{}
+\hline
+\text{Incorrect} \& \text{Correct} \& 0\textbackslash{}\textbackslash{}
+\hline
+\end{array}
+\tabularnewline
+\caption{Accuracy Validation (Fig. 12)} \label{tab:accval}
+\begin{array}{|c|c|c|}
+\hline
+\textbf{Predicted} \& \textbf{Actual} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
+\hline
+\text{Correct} \& \text{Incorrect} \& 0\textbackslash{}\textbackslash{}
+\hline
+\text{Incorrect} \& \text{Correct} \& 0\textbackslash{}\textbackslash{}
+\hline
+\end{array}
+\tabularnewline
+\caption{Table 4: Test Set Evaluation} \label{tab:eval}
+\begin{array}{|c|c|c|}
+\hline
+\textbf{Model} \& \textbf{Accuracy (\%)} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
+\hline
+\text{FNN (Proposed)} \& 95.0\% \& 5\textbackslash{}\textbackslash{}
+\hline
+\end{array}
+\tabularnewline
+\caption{Table 7: Hyperparameter Tuning Results} \label{tab:hyptune}
+\begin{array}{|c|c|c|}
+\hline
+\textbf{Hyperparameter} \& \textbf{Value} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
+\hline
+\text{Learning Rate} \& 0.01 \& 2\textbackslash{}\textbackslash{}
+\hline
+\text{Number of Hidden Layers} \& 3 \& 1\textbackslash{}\textbackslash{}
+\hline
+\end{array}
+\tabularnewline
+\caption{Table 5: Comparative Performance Comparison} \label{tab:comparative}
+\begin{array}{|c|c|c|}
+\hline
+\textbf{Model} \& \textbf{Accuracy (\%)} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
+\hline
+\text{FNN (Proposed)} \& 95.0\% \& 5\textbackslash{}\textbackslash{}
+\hline
+\end{array}
+\tabularnewline
+\caption{Table 6: Key Insights} \label{tab:keyins}
+\begin{array}{|c|c|c|}
+\hline
+\textbf{Insight} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
+\hline
+\text{Superior Accuracy} \& 0\textbackslash{}\textbackslash{}
+\hline
+\text{Real-Time Efficiency} \& 1\textbackslash{}\textbackslash{}
+\hline
+\text{Robustness} \& 2\textbackslash{}\textbackslash{}
+\hline
+\end{array}
+\tabularnewline
+\caption{Table 7: Limitations and Future Work} \label{tab:limfutw}
+\begin{array}{|c|c|c|}
+\hline
+\textbf{Limitation} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
+\hline
+\text{Renewable Energy Integration} \& 1\textbackslash{}\textbackslash{}
+\hline
+\text{Outage Mitigation} \& 2\textbackslash{}\textbackslash{}
+\hline
+\text{Fault Detection and Classification} \& 3\textbackslash{}\textbackslash{}
+\hline
+\end{array}
+\tabularnewline
 
-\section{Results}
-\label{sec:results}
-\textbf{Across} \quad 94.2\% \quad \textit{accuracy} \quad \textbf{in} \quad \textit{categorizing} \quad \textbf{transactions} \quad \textit{across} \quad 15+ \quad \textbf{spending} \quad \textit{categories} \quad using \textbf{NLP} \quad and \textbf{regex} \quad techniques, while its \textit{anomaly} \quad detection \quad module \quad identified \textbf{87.5\%} \quad of \textit{unusual} \quad transactions \quad with \textbf{an} \quad F1-score \quad 0.89.
-The \textit{loan} \quad eligibility \quad predictor \quad showed \textbf{particularly} \quad robust \quad performance \quad with \textbf{an} \quad AUC-ROC \quad of \quad 0.93, significantly \textit{outperforming} \quad traditional \quad logistic \quad regression \quad models.
-User \textbf{profiling} gave us useful quantitative insights: we found that users overspent by $23\%$ in discretionary spending, and $41\%$ of users saved less than $10\%$ of their income. The financial health scoring was a thorough metric, and users demonstrated to only have $18\%$ of their scores as high scores ($\geq70/100$), and $29\%$ of users had poor scores ($\leq40/100$), with the primary reason being the volatility of cash flows. The recommendation engine had performed highly, generating an average of $3.2$ user-tailored recommendations per user and adopting $76\%$ of those suggestions within a $30-day$ period.
-Ultimately, we verified the possibility of harnessing AI to revolutionize personal finance management, and we recapped possibilities to extend open banking integrations and adapt outside of the Indian Market. Benchmarking showed we create a lot of value in not wasting time; the system processed users $2.1\times$ faster than tools based on rules and with $35\%$ greater accuracy on cash flow predictions. Also, we highlighted a few negatives such as our reliance on user-uploaded statements rather than on direct bank API statement formats, and that our initial optimization of open banking intelligence engine optimized for financial statement formats for India.
+% SOURCE: section_future_work
+\section{Future Work}
+\label{sec:future_work}
+% SOURCE: paragraph_010
+6.8 Algorithmic Stability and Robustness Analysis
+The proposed FNN’s stability is analyzed via Rademacher complexity bounds. The Lipschitz constant is estimated to be $< 2.5$, indicating low sensitivity to input perturbations. Under $\pm$10\% Gaussian noise, accuracy remains $>96\%$.While the proposed model is a classifier and not a control scheme, its algorithmic stability can be accessed via generalization error bounds and sensitivity analysis. The model's robustness is quantified through its performance under noisy inputs and its Lipschitz constant, estimated via gradient norm analysis. The integration of L2 regularization and dropout explicitly minimizes empirical risk and enhances generalization, as formalized by Rademacher complexity bounds for neural networks [Citable Reference, e.g., Bartlett \& Mendelson, 2002]. Furthermore, the model maintains $>96\%$ accuracy under simulated sensor noise ($\pm$10\%), demonstrating practical robustness to input perturbations common in grid measurements.
+6.9 Computational Complexity and Scalability Analysis
+The computational cost of the proposed FNN is analyzed for both training and inference.
+Inference Complexity: Per-sample inference is O(P), requiring only forward-pass matrix multiplications.
+Empirical Scalability: Figure 9 (Training Time vs. Dataset Size) demonstrates linear scaling O(N)O(N). Compared to tree-based models (e.g., RandomForest O(M⋅NlogN) for Mtrees) and LSTM O(T⋅P) for sequence length TT, the FNN offers superior scaling for inference, making it suitable for real-time deployment in larger grids.
 
+% SOURCE: section_conclusion
 \section{Conclusion}
 \label{sec:conclusion}
-The AI-driven financial analysis system presented in this study demonstrates significant potential to transform personal financial management through intelligent automation and data-driven insights.
-By integrating machine learning techniques with multi-source financial data aggregation, the system successfully addresses critical limitations of existing budgeting tools, including platform fragmentation, static profiling, and generic recommendations. Key achievements include the development of a robust transaction categorization system (94.2\% accuracy), an effective anomaly detection module (87.5\% identification rate), and a predictive loan eligibility model (AUC-ROC 0.93). The system's ability to generate personalized, actionable recommendations resulted in high user adoption rates (76\% implementation within 30 days) and satisfaction scores (92\% approval rating).
-The financial health scoring mechanism provided users with comprehensive assessments of their fiscal stability, while comparative analysis revealed the system's superior performance over traditional methods - processing data 2.1$\times$ faster than rule-based tools while maintaining 35\% greater accuracy in cash flow predictions.
-Notably, the research highlights how AI can bridge the gap between complex financial data and practical decision-making, particularly through:
-1. Dynamic user profiling that adapts to changing financial behaviors
-2. Cross-platform data integration for holistic financial visibility
-3. Explainable AI recommendations that build user trust
-While current limitations include reliance on manual statement uploads and regional optimization for Indian financial formats, these findings establish a strong foundation for future development. Potential extensions include direct bank API integrations, expansion to global financial markets, and incorporation of alternative data sources for more comprehensive profiling.
-This work contributes to the growing field of intelligent financial assistants by demonstrating how machine learning can deliver tangible improvements in personal finance management. The results suggest that such systems can play a transformative role in promoting financial literacy, enabling better money management habits, and ultimately contributing to greater financial inclusion and stability for users worldwide. Future research should focus on longitudinal studies to assess the long-term impact of AI-powered financial guidance on users' fiscal health.
+% SOURCE: paragraph_011
+\begin{center}
+The integration of renewable energy resources and the rise of prosumer-driven systems have introduced significant challenges in maintaining dynamic stability within modern smart grids. To address this, we proposed a Feedforward Neural Network (FNN) model for binary classification of grid stability states ("stable" or "unstable") in a four-node star-configured smart grid. Through systematic exploration of the dataset, rigorous hyperparameter tuning, and comprehensive evaluation, the proposed FNN demonstrated superior performance compared to traditional machine learning models.
+\end{center}
+% SOURCE: paragraph_012
+\begin{center}
+Key findings from this study include:
+Additionally, the model's adaptability was showcased through its extension to fault detection and classification tasks, further emphasizing its versatility in addressing critical challenges in smart grid management.
+While the proposed FNN achieves remarkable results, certain limitations remain. These include the need for validation on larger and more complex grid topologies, as well as enhancements in interpretability to better understand the model's decision-making process. Future work will focus on integrating reinforcement learning for adaptive hyperparameter tuning, extending the model to multi-node grids, and improving explainability using techniques like SHAP or LIME.
+\end{center}
+% SOURCE: paragraph_013
+\begin{center}
+In conclusion, the proposed FNN provides a robust, efficient, and scalable solution for dynamic stability classification in smart grids. By bridging the gap between theoretical advancements in deep learning and practical grid management needs, this work lays the foundation for resilient and sustainable energy infrastructures in the era of renewable energy dominance. The successful deployment of the model in simulated environments underscores its potential to revolutionize real-time monitoring and control in modern smart grids, paving the way for a more reliable and sustainable energy future.
+\end{center}
+% SOURCE: paragraph_014
+\begin{center}
+Data Availability:
+The datasets analysed during the current study are available in the UCI Machine Learning Repository, \href{\url{\textit{https://archive.ics.uci.edu/dataset/471/electrical+grid+stability+simulated+data}}}{here}.
+\end{center}
 
+% SOURCE: table_001
 \begin{table}[htbp]
 \centering
-\caption{Table from page 3}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{ll}
-\toprule
-The proposed & AI-driven financial analyti \\
-\midrule
-{} structured methodology comprising &  \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-
-\begin{table}[htbp]
-\centering
-\caption{Table from page 3}
+\caption{Comparative Analysis of Smart Grid Methodologies}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{llll}
 \toprule
-dashboard integration & . The workflow is illustrated in &  & Figure 1 \\
+Reference & Methodology & Merits & Demerits \\
 \midrule
-{} (System Architecture), showing the end-to-end pipeline from raw &  &  &  \\
-{} transaction data to personalized recommendations. &  &  &  \\
+{} H. Park et el., [11] & GRU models for energy storage system (ESS) forecasting & Reduces surplus generation dependency (savings in Korean grid) & ESS hardware cost remains high \\
+{} J. Han et el., [12] & Bidirectional LSTM for electricity bill recovery risk assessment & High accuracy (98\%), better predictive power & High training time \\
+{} M. L. N Vital et el., [13] & XGBoost for grid stability prediction & Extremely high accuracy (99.9\%), reliable for stability monitoring & Model explainability issues \\
+{} K. Ananthi et el., [14] & ANN-based forecasting with sectoral energy consumption & Efficient demand-side management, resource optimization & Sensitive to input data quality \\
+{} X. Xue et el., [15] & Interactive system for linking buildings with grids & Load shifting (7.67\%), storage efficiency (71.27\%) & Limited applicability to coal-dependent grids \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
 
+% SOURCE: table_002
 \begin{table}[htbp]
 \centering
-\caption{Table from page 4}
+\caption{Key Modification}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Hidden Layer modification & Description \\
+\midrule
+{} Batch Normalization & Stabilizes training and accelerates convergence. \\
+{} Dropout Regularization & Prevents overfitting by randomly deactivating neurons. \\
+{} L2 Regularization & Penalizes large weights to reduce model complexity. \\
+{} Cosine Annealing Schedule & Dynamically adjusts learning rates for better optimization. \\
+{} Early Stopping & Prevents overfitting by halting training when validation loss plateaus. \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: table_003
+\begin{table}[htbp]
+\centering
+\caption{UCI Machine Learning Repository Dataset Details}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lll}
 \toprule
-§ & pdfplumber & extracts raw transactions. \\
+tau1to tau4 & Reaction time (in seconds) of each network participant & [0.5, 10] \\
 \midrule
-{} § Regex categorizes entries (date, amount, description). &  &  \\
+{} p1 & Nominal power produced by the supplier node & Positive value equal to -(p2+p3+p4) \\
+{} p2, p3, p4 & Nominal power consumed by consumer nodes & [-2.0, -0.5] \\
+{} g1to g4 & Price elasticity coefficient for each participant & [0.05, 1.00] \\
+{} stab & Maximum real part of the characteristic differential equation root & Continuous value; >0 $\rightarrow$ Unstable, $\leq$0 $\rightarrow$ Stable \\
+{} stabf & Categorical label derived from stab & {"stable", "unstable"} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
 
-\begin{table*}[htbp]
+% SOURCE: table_004
+\begin{table}[htbp]
 \centering
-\caption{Table from page 5}
+\caption{Performance Matrix of Proposed FNN}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{llllll}
+\begin{tabular}{ll}
 \toprule
-● 1. 2. 3. &  & ● & Components: &  &  \\
+Performance Metrics & Performance Metrics \\
 \midrule
-{}  &  & 1. & Financial Overview: Summary cards (Total Income/Expenses). &  &  \\
-{}  &  & 2. & Recommendations: AI-generated advice (e.g., "Increase savings &  &  \\
-{}  &  &  & rate"). &  &  \\
-{}  &  & 3. & Visualizations: Plotly charts for trends (like your "Monthly &  &  \\
-{}  &  &  & Trends" section). &  &  \\
-{}  & Figure 3 -- Analysis Modules &  &  &  &  \\
-{} Key Algorithms: &  &  &  &  &  \\
-{}  &  &  &  & Figure 5 -- Dashboard UI &  \\
+{} Accuracy & 97.73\% \\
+{} Precision & 98.2\% \\
+{} Recall & 97.5\% \\
+{} F1-Score & 97.8\% \\
+{} AUC-ROC & 0.992 \\
 \bottomrule
 \end{tabular}%
 }
-\end{table*}
+\end{table}
 
 
+% SOURCE: table_005
+\begin{table}[htbp]
+\centering
+\caption{Hyperparameter Search Ranges and Optimal Values}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Actual Stable & 2,934 (TN) & 54 (FP) \\
+\midrule
+{} Actual Unstable & 80 (FN) & 2,932 (TP) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: table_006
+\begin{table}[htbp]
+\centering
+\caption{Comparative Performance of Models with Confidence Intervals and Extended Baselines}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Hyperparameter & Search Range & Optimal Value \\
+\midrule
+{} Learning Rate & [0.0001, 0.001, 0.01] & 0.001 \\
+{} Batch Size & [16, 32, 64, 128] & 32 \\
+{} Dropout Rate & [0.1, 0.2, 0.3] & 0.2 \\
+{} L2 Regularization ($\lambda$) & [0.0001, 0.001, 0.01] & 0.001 \\
+{} Hidden Layer Sizes & Various combinations* & [64, 32, 16] \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: table_007
+\begin{table}[htbp]
+\centering
+\caption{presents the ablation study results, quantifying the contribution of each architectural component. Batch normalization provided the largest individual improvement (+1.61\% accuracy), highlighting its importance for stable training. Dropout and L2 regularization contributed +0.88\% and +1.28\% respectively, demonstrating their effectiveness in preventing overfitting. The full FNN architecture achieved 97.73\% accuracy, significantly higher than the vanilla FNN without modifications (94.20\%).}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llllllllll}
+\toprule
+Model & Accuracy (\%) $\pm$ 95\% CI & Precision (\%) $\pm$ CI & Recall (\%) $\pm$ CI & F1-Score (\%) $\pm$ CI & AUC-ROC $\pm$ CI & Training Time (s) & Latency (ms/sample) & Training Epochs & Parameters/Notes \\
+\midrule
+{} FNN (Proposed) & 97.73 $\pm$ 0.15 & 98.2 $\pm$ 0.12 & 97.5 $\pm$ 0.18 & 97.8 $\pm$ 0.14 & 0.992 $\pm$ 0.002 & 420 & 1.2 & 85 (early stop) & 5,776 weights \\
+{} Random Forest & 92.5 $\pm$ 0.30 & 93.1 $\pm$ 0.28 & 91.8 $\pm$ 0.35 & 92.4 $\pm$ 0.30 & 0.981 $\pm$ 0.003 & 120 & 2.5 & N/A & 100 trees \\
+{} SVM (RBF Kernel) & 89.7 $\pm$ 0.45 & 90.3 $\pm$ 0.40 & 88.9 $\pm$ 0.50 & 89.6 $\pm$ 0.42 & 0.963 $\pm$ 0.005 & 300 & 4.8 & N/A & C=1.0, $\gamma$=0.1 \\
+{} XGBoost & 94.2 $\pm$ 0.25 & 94.8 $\pm$ 0.22 & 93.5 $\pm$ 0.30 & 94.1 $\pm$ 0.24 & 0.986 $\pm$ 0.003 & 180 & 1.8 & N/A & n\_estimators=200 \\
+{} LightGBM & 93.8 $\pm$ 0.28 & 94.1 $\pm$ 0.25 & 93.5 $\pm$ 0.33 & 93.8 $\pm$ 0.27 & 0.984 $\pm$ 0.003 & 100 & 1.5 & N/A & n\_estimators=150 \\
+{} Shallow MLP (1 layer) & 90.2 $\pm$ 0.40 & 90.8 $\pm$ 0.38 & 89.5 $\pm$ 0.45 & 90.1 $\pm$ 0.40 & 0.958 $\pm$ 0.006 & 200 & 1.0 & 100 & 832 weights \\
+{} LSTM & 91.2 $\pm$ 0.38 & 91.8 $\pm$ 0.35 & 90.5 $\pm$ 0.42 & 91.1 $\pm$ 0.37 & 0.969 $\pm$ 0.005 & 600 & 85.0 & 100 & 18,113 weights \\
+{} CART & 80.1 $\pm$ 0.80 & 81.0 $\pm$ 0.75 & 79.5 $\pm$ 0.85 & 80.2 $\pm$ 0.78 & 0.872 $\pm$ 0.010 & 60 & 0.8 & N/A & max\_depth=10 \\
+{} XGBoost (Vital et al. [13]) & 99.9 $\pm$ 0.05* & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: table_008
+\begin{table}[htbp]
+\centering
+\caption{Ablation Study Results for the Proposed FNN Architecture}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Model Variant & Accuracy (\%) & Δ Accuracy vs. Full FNN (\%) \\
+\midrule
+{} Full FNN (Proposed) & 97.73 $\pm$ 0.15 & --- \\
+{} Without Batch Normalization & 96.12 $\pm$ 0.25 & -1.61 \\
+{} Without Dropout & 96.85 $\pm$ 0.20 & -0.88 \\
+{} Without L2 Regularization & 96.45 $\pm$ 0.22 & -1.28 \\
+{} Vanilla FNN (No Modifications) & 94.20 $\pm$ 0.35 & -3.53 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: figure_001
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{fig_p4_1.png}
-\caption{Login \& File Upload Interface}
-\label{fig:fig_p4_1}
+\includegraphics[width=\linewidth]{figure_001.png}
+\caption{Class Distribution}
+\label{fig:figure_001}
 \end{figure}
 
 
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{fig_p4_2.png}
-\caption{system architecture}
-\label{fig:fig_p4_2}
-\end{figure*}
-
-
+% SOURCE: figure_002
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{fig_p4_3.png}
-\caption{Login \& File Upload Interface}
-\label{fig:fig_p4_3}
+\includegraphics[width=\linewidth]{figure_002.png}
+\caption{Feature Distribution of all numerical features}
+\label{fig:figure_002}
 \end{figure}
 
 
+% SOURCE: figure_003
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{fig_p4_4.png}
-\caption{system architecture}
-\label{fig:fig_p4_4}
+\includegraphics[width=\linewidth]{figure_003.png}
+\caption{KDE plot For Selecting Feature}
+\label{fig:figure_003}
 \end{figure}
 
 
+% SOURCE: figure_004
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{fig_p4_5.png}
-\caption{system architecture}
-\label{fig:fig_p4_5}
+\includegraphics[width=\linewidth]{figure_004.png}
+\caption{Correlation Matrix}
+\label{fig:figure_004}
 \end{figure}
 
 
+% SOURCE: figure_005
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{fig_p5_1.png}
-\caption{-- Analysis Modules}
-\label{fig:fig_p5_1}
+\includegraphics[width=\linewidth]{figure_005.png}
+\caption{pair plot for Selecting Feature}
+\label{fig:figure_005}
 \end{figure}
 
 
+% SOURCE: figure_006
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{fig_p5_2.png}
-\caption{-- Health Score Breakdown}
-\label{fig:fig_p5_2}
+\includegraphics[width=\linewidth]{figure_006.png}
+\caption{Feature Importance}
+\label{fig:figure_006}
 \end{figure}
 
 
+% SOURCE: figure_007
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{fig_p5_3.png}
-\caption{-- Analysis Modules}
-\label{fig:fig_p5_3}
+\includegraphics[width=\linewidth]{figure_007.png}
+\caption{Threshold}
+\label{fig:figure_007}
 \end{figure}
 
 
+% SOURCE: figure_008
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_008.png}
+\caption{Box plot For Outlier Detection}
+\label{fig:figure_008}
+\end{figure}
+
+
+% SOURCE: figure_009
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_009.png}
+\caption{Scalability Analysis}
+\label{fig:figure_009}
+\end{figure}
+
+
+% SOURCE: figure_010
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_010.png}
+\caption{FNN architecture}
+\label{fig:figure_010}
+\end{figure}
+
+
+% SOURCE: figure_011
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_011.png}
+\caption{Confusion Matrix}
+\label{fig:figure_011}
+\end{figure}
+
+
+% SOURCE: figure_012
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_012.png}
+\caption{Accuracy Validation}
+\label{fig:figure_012}
+\end{figure}
+
+
+% SOURCE: figure_013
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_013.png}
+\caption{Validation Accuracy Comparison}
+\label{fig:figure_013}
+\end{figure}
+
+
+% SOURCE: figure_014
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_014.png}
+\caption{Efficiency Comparison}
+\label{fig:figure_014}
+\end{figure}
+
+
+% SOURCE: figure_015
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_015.png}
+\caption{Comparison graph}
+\label{fig:figure_015}
+\end{figure}
+
+
+% SOURCE: figure_016
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_016.png}
+\caption{. confusion matrix, precision, recall, F1-score, and ROC-AUC alongside accuracy for imbalanced evaluation.}
+\label{fig:figure_016}
+\end{figure}
+
+
+% SOURCE: figure_017
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_017.png}
+\caption{Extracted figure.}
+\label{fig:figure_017}
+\end{figure}
+
+
+% SOURCE: figure_018
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_018.png}
+\caption{Extracted figure.}
+\label{fig:figure_018}
+\end{figure}
+
+
+% SOURCE: equation_001
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-and the latest machine learning methods to provide a seamless
-enterprise-wide analysis of spending patterns, income reliability,
-and attainment of financial objectives and goals. Our architecture
-provides a shared pipeline that ingests and normalizes data from
-disparate financial sources, and extrapolates accountability around
-behavioral patterns using XGBoost and exploits NLP methods to
-assess transactions; we then lay out personalized financial advice:
-based on plans determined using what-if-based savings
-algorithms; creating investment portfolio reallocation plans; and
-help people develop a more secure basis for making salient
-financial decisions. We keep our data freshly client relevant with
-live API synchronization and maintain security of our back-end
-encryption. Our holistic perspective creates better financial
-decisions for individuals and opens substantial downstream
-opportunities for organizations - for assessments and projects on
-aspects such as credit scoring, and accurate financial planning;
-with ethical processes being a way to move us toward more
-financial connectedness to reduce the aspiration gap. We will go
-into detail in the next sections about how we worked, who, the
-technical implementation, our evaluation findings. However, the
-more pertinent issues are the wider implications of our approach
-to financial analytics moving forward.
-II.  Previous work
-The results show that Sukuk and Ijarah, are two of the most
-profitable Sharia compliant funding strategies, and these results
-support improved commercial ethics and viability in Islamic
-banking, which is founded on risk-sharing principles. One of the
-most compelling aspects of this research is the empirical nature in
-examining the Islamic banking business practices, useful
-comparisons with the conventional financial business systems, and
-documenting the profitability of Islamic financial instruments. The
-study, however, is limited in that it focuses on a single bank,
-limiting generalizability is a weak point, and also does not
-comprise an empirical detailed quantitative assessment of
-performance metrics .
+X=[tau1,tau2,tau3,tau4,p1,p2,p3,p4,g1,g2,g3,g4]
 $}
-\tag{1}
-\label{eq:eq_1}
+\label{eq:equation_001}
 \end{equation}
 
 
+% SOURCE: equation_002
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-variables that are associated with financial well-being, suggesting
-that it is exceptionally powerful in terms of risk prediction.
-Benefits of RF include that it is largely accurate and that it does
-not require normalization of data, as well as the fact that it can
-provide indications of the determinants for their stability of
-banks.However, limitations include that the study was done only
-on Turkish banks which may affect its applicability, and that RF
-requires a lot of data in order to work appropriately for smaller
-organizations.
+Y \in {"stable","unstable"}
 $}
-\tag{2}
-\label{eq:eq_2}
+\label{eq:equation_002}
 \end{equation}
 
 
+% SOURCE: equation_003
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-A Prompt-based Data-to-text Template (PDT) to enable
-classification for bank statements in settings with scarce resources,
-describing how to use the proposed Prompt-based Data-to-text
-Template (PDT). When structured financial data are transformed
-into context based text and pre-trained language models are
-utilized to undertake the classification task, classification accuracy
-increases significantly. The contributions of the proposed
-approach include: (1) multidisciplinarity and flexibility between
-domains, (2) its use of a natural language processing tool in a
-financial data modelling, and (3) contextually interpreted mapping
-was honed to classify financial transaction data. While the  PDT
-helps to facilitate and potentially enhance classification accuracy,
-the implementation of the PDT relies on detailed adjustments of
-domain-specific data/text contexts, also, the data-to-text
-processing performed in this study is limited to the classification
-of text-based data and is less applicable in use cases involving
-underlying complex, multi-format, detailed financial transaction
-data.
+f:X \rightarrow Y,
 $}
-\tag{3}
-\label{eq:eq_3}
+\label{eq:equation_003}
 \end{equation}
 
 
+% SOURCE: equation_004
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-It displays the effect of two serious financial crises (notably the
-2007 financial crisis which COVID-19 had indirect effects),
-demonstrates relatively greater resilience in the Bahraini Islamic
-banks during the 2007 financial crisis than observed from the
-financial impacts experienced during the COVID-19 pandemic, as
-a result of falling investment activity.It does present strengths,
-including a good comparison of crisis effects, an appropriate usage
-of accounting figures to support the conclusions. It did present
-weaknesses, including a small sample size, only three banks, and
-to focus on only Bahrain.
+Accuracy=Number of Correct PredictionsTotal Number of Samples
 $}
-\tag{4}
-\label{eq:eq_4}
+\label{eq:equation_004}
 \end{equation}
 
 
+% SOURCE: equation_005
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Sentiment analysis and topic modeling were applied to the rate of
-tone and assertiveness in speeches given by two governors of the
-Bank of Japan. There were clear trends with tone and assertiveness
-in this analysis. The use of positive framing in Kuroda's has a
-much more assertive implication for policy action than
-Shirakawa's neutral tone, which suggested a much more guarded
-policy action. The piece is innovative because it uses the idea of
-language analysis to think about monetary policy and explicitly
-demonstrates how tone can inform perceptions of economic
-decision making. But it is limited because it is based solely on
-Japan, and it analyzed only text, and did not consider any other
-non-verbal communication that can also be understood as
-'meaning-making' together with the text.
+H(l)= \sigma (W(l)H(l-1)+b(l))
 $}
-\tag{5}
-\label{eq:eq_5}
+\label{eq:equation_005}
 \end{equation}
 
 
+% SOURCE: equation_006
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Loan strategies are created using predictive modeling and
-financial analytics that help Indonesian banks to concentrate
-lending for sectors which are in fast growth stages. From an
-address alone, the additional income is nearly 11%, which is
-impressive. The most interesting facet of the approach is the actual
-usage of actual bank data rather than hypothetical data to connect
-the analysis of banking data to a usable financial strategy. The
-biggest advantage is the clear, usable advice for how banks may
-approach decision making . The limitations are the reliance on the
-data from Indonesian bank lending and the rationale that growth
-based loan decision-making will always follow a linear growth,
-which may not be the case when there is an economic
-slowdown.
+Hl=DropoutHl,p
 $}
-\tag{6}
-\label{eq:eq_6}
+\label{eq:equation_006}
 \end{equation}
 
 
+% SOURCE: equation_007
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-An assessment of customer perceptions of service quality at an
-Indonesian bank has been done, using the SERVQUAL model,
-and Importance-Performance Analysis (IPA). The analysis shows
-that top management needs to take action on the reliability,
-empathy, and quality of interaction dimensions of service quality,
-while there is positive feedback about the physical environment.
-The methodology is based on relatively easy-to-implement,
-customer-based findings and provides clear messages for how to
-improve service. As this was based on customer survey responses,
-the results are subjective.Furthermore, this study was limited to
-one bank that could affect the generalizability of the results to
-other institutions or regions.
+Y= \sigma WLHL-1+bL
 $}
-\tag{8}
-\label{eq:eq_7}
+\label{eq:equation_007}
 \end{equation}
 
 
+% SOURCE: equation_008
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Machine learning techniques are used to create strategies to
-improve profitability and financial inclusion in Indonesian Islamic
-banks. The study identifies MSME (Micro, Small and Medium
-Enterprises) and consumer financing as being the two more
-important growth areas, and promotes predictive analytics as an
-effective tool in developing strategic decision making. It has three
-primary strengths that should be articulated: the ability to provide
-data-driven recommendations; the ability to align social and
-financial objectives; and the possibility for scaling the technique
-across markets. The feedback loop which is embedded in this
-technique enables ongoing iteration of the strategy through
-financial performance benchmarks. On the downside, the model is
-dependent on both historical data and historical behaviour. The
-model limitations will likely be exposed by rapidly changing
-economic conditions. The lack of level of macroeconomic factors
-included in the model and a sophisticated level of data
-management systems and human resources may also limit its
-potential for implementation.
+Lerg=-1Ni=1NYilogYi+1-Yilog1-Yi+ \lambda l=1L|Wl|22
 $}
-\tag{10}
-\label{eq:eq_8}
+\label{eq:equation_008}
 \end{equation}
 
 
+% SOURCE: equation_009
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-A financial ratio analysis based Business Intelligence (BI) system
-is generated to monitor the performance of rural banks. The users
-of the system will be provided with interactive dashboards that
-facilitate and enable better information in the decision-making
-environment and in the identification of non-performing loans.The
-system is easy to implement, flexible (more financial indicators
-can be included), and saves time from one-off financial analysis.
-However, since it relies on constant weightings of financial
-indicators, financial indicators and analysis may be out of date as
-market conditions change. In addition, the system relies on the
-accuracy of quarterly reports and will require BI software and
-technical knowledge to implement.
+Lerg=L+ \lambda l=1L|Wl|22
 $}
-\tag{11}
-\label{eq:eq_9}
+\label{eq:equation_009}
 \end{equation}
 
 
+% SOURCE: equation_010
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Islamic banking in Indonesia to evaluate efficiency through Data
-Envelopment Analysis (DEA). The results suggest that most
-institutions are doing well in terms of efficiency which may
-increase investor confidence and ultimately support the long-term
-viability of Islamic Banks. The study is strong in its quantitative
-approach, leading to fruitful benchmarking and eventually policy
-development on Islamic finance. However, the study covers a
-short three year time frame which could miss long-term variations
-in performance.In addition to excluding external factors, such as
-changing regulations and increased market competition, the DEA
-model's restricted assumption of linearity may carry limitations on
-the complexity that may be found in the real world.
+ \theta t+1= \theta t-η⋅mtvt+ \epsilon 
 $}
-\tag{12}
-\label{eq:eq_10}
+\label{eq:equation_010}
 \end{equation}
 
 
+% SOURCE: equation_011
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-previously developed with traditional methods, and during the
-course of the model being developed, was able to pick up the
-complex nature of market dynamics with various other factors
-such as technical analysis, quantitative financial data and
-sentiment. Future work may include integration with LSTM
-Arima or other methods plus inclusion of macro economic factors
-for improved practicality.Overall, LSTM works effectively to
-assess sequential firm data, employs multidimensional inputs to
-increase accuracy, and provides traders with values for decision
-making. Furthermore, it is worthy to note that it should be handled
-by experts, is highly dependent on clean historical datasets, and is
-prone to overfitting in periods of market volatility. Finally, this
-approach makes LSTM dependent on historical data, and as such,
-may limit its responsiveness in the event of unexpected
-occurrences.[13]
-A prediction-based method of estimating rideshare fares has
-shown substantial promise in accuracy, based on primary trip
-information (distance, duration, GPS coordinates).Being able to
-use simulated data means the researcher can recreate multiple trip
-conditions, allowing for a more sturdy and generalizable model.
-However, the simulated method lacks sufficient regard for similar
-complexities of the real-world context, including road traffic,
-extreme weather conditions, similar condition overlaps, or special
-events that significantly affect price fares. Therefore, although the
-method achieves high prediction accuracy across typical rideshare
-fare considerations, it may pose difficulties in accounting for
-certain sudden spikes in surges or disruptions-for example,
-traveling during extreme weather events. As well, with the
-simplified generalized fare assumptions, the synthetic data model
-does not take into consideration responsiveness to fare plans that
-accommodate the fluctuation of fares in real-time. Future models
-may provide better opportunities in real-world contexts when
-localized immediate data sources such as updated traffic
-information and schedules of local events are included in the data
-driven analysis.
+ηt=ηmin+12ηmax-ηmin1+cosTtTmax \pi 
 $}
-\tag{14}
-\label{eq:eq_11}
+\label{eq:equation_011}
 \end{equation}
 
 
+% SOURCE: equation_012
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+O(N \times E \times PP= \sum l​(nl-1​ \times nl​) \approx 5,776
+$}
+\label{eq:equation_012}
+\end{equation}
 
-\begin{thebibliography}{99}
 
+\begin{thebibliography}{10}
+\bibitem{ref1} Alazab, M., Khan, S., Krishnan, S. S. R., Pham, Q. V., Reddy, M. P. K., and Gadekallu, T. R. (2020). A multidirectional LSTM model for predicting the stability of a smart grid. IEEE Access 8, 85454--85463. doi:10.1109/ACCESS.2020.2991067
+\bibitem{ref2} Almetwally, E. M., and Meraou, M. (2022). Application of environmental data with new extension of nadarajah-haghighi distribution. Comput. J. Math. Stat. Sci. 1, 26--41. doi:10.21608/cjmss.2022.271186
 \end{thebibliography}
+\bigskip
+\noindent This was produced by typing:
+\medskip
+\begin{verbatim}
+\begin{thebibliography}{10}
+\bibitem{ref1} Alazab, M., Khan, S., Krishnan, S. S. R., Pham, Q. V., Reddy, M. P. K., and Gadekallu, T. R. (2020). A multidirectional LSTM model for predicting the stability of a smart grid. IEEE Access 8, 85454--85463. doi:10.1109/ACCESS.2020.2991067
+\bibitem{ref2} Almetwally, E. M., and Meraou, M. (2022). Application of environmental data with new extension of nadarajah-haghighi distribution. Comput. J. Math. Stat. Sci. 1, 26--41. doi:10.21608/cjmss.2022.271186
+\end{thebibliography}
+\end{verbatim}
+\bigskip
+\noindent Each entry takes the form:
+\begin{verbatim}
+\bibitem{key}%n Bibliography entry
+\end{verbatim}
+where `\texttt{key}' is the tag that is to be used as an argument for the \verb"\cite{}" commands in the text of the article and `\texttt{Bibliography entry}' is the material that is to appear in the list of references, suitably formatted. The commands
+\begin{verbatim}
+\usepackage[numbers,sort&compress]{natbib}
+\bibpunct[, ]{[}{]}{,}{n}{,}{,}
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}
+\end{verbatim}
+need to be included in the preamble of your .tex file in order to generate the citations and bibliography as described above.
 
+Instead of typing the bibliography by hand, you may prefer to create the list of references using a \textsc{Bib}\TeX\ database. In order to do this, the \texttt{tfq.bst} file needs to be in your working folder or an appropriate directory, and the lines
+\begin{verbatim}
+\bibliographystyle{tfq}
+\bibliography{interacttfqsample}
+\end{verbatim}
+included where the list of references is to appear, where \texttt{tfq.bst} is the name of the \textsc{Bib}\TeX\ bibliography style file for Taylor \& Francis' Reference Style Q and \texttt{interacttfqsample.bib} is the bibliographic database included with the \textsf{Interact}-TFQ \LaTeX\ bundle (to be replaced with the name of your own .bib file). \LaTeX/\textsc{Bib}\TeX\ will extract from your .bib file only those references that are cited in your .tex file and list them in the References section.
+
+Please include a copy of your .bib file and/or the final generated .bbl file among your source files if your .tex file does not contain a reference list in a \texttt{thebibliography} environment.
+
+
+\section{Appendices}
+
+Any appendices should be placed after the list of references, beginning with the command \verb"\appendix" followed by the command \verb"\section" for each appendix title, e.g.
+\begin{verbatim}
+\appendix
+\section{This is the title of the first appendix}
+\section{This is the title of the second appendix}
+\end{verbatim}
+produces:\medskip
+
+\noindent\textbf{Appendix A. This is the title of the first appendix}\medskip
+
+\noindent\textbf{Appendix B. This is the title of the second appendix}\medskip
+
+\noindent Subsections, equations, figures, tables, etc.\ within appendices will then be automatically numbered as appropriate. Some theorem-like environments may need to have their counters reset manually (e.g.\ if they are not numbered within sections in the main text). You can achieve this by using \verb"\numberwithin{remark}{section}" (for example) just after the \verb"\appendix" command.
+
+Note that if the \verb"endfloat" package is used on a document containing any appendices, the \verb"\processdelayedfloats" command must be included immediately before the \verb"\appendix" command in order to ensure that the floats belonging to the main body of the text are numbered as such.
+
+%\processdelayedfloats %%% See above for an explanation of why this command might be needed here.
+
+\appendix
+
+\section{Troubleshooting}
+
+Authors may occasionally encounter problems with the preparation of a manuscript using \LaTeX. The appropriate action to take will depend on the nature of the problem:
+\begin{enumerate}
+\item[(i)] If the problem is with \LaTeX\ itself, rather than with the actual macros, please consult an appropriate \LaTeXe\ manual for initial advice. If the solution cannot be found, or if you suspect that the problem does lie with the macros, then please contact Taylor \& Francis for assistance (\texttt{latex.helpdesk@tandf.co.uk}), clearly stating the title of the journal to which you are submitting.
+\item[(ii)] Problems with page make-up (e.g.\ occasional overlong lines of text; figures or tables appearing out of order): please do not try to fix these using `hard' page make-up commands -- the typesetter will deal with such problems. (You may, if you wish, draw attention to particular problems when submitting the final version of your manuscript.)
+\item[(iii)] If a required font is not available on your system, allow \TeX\ to substitute the font and specify which font is required in a covering letter accompanying your files.
+\end{enumerate}
+
+
+\section{Obtaining the template and class file}
+
+\subsection{Via the Taylor \& Francis website}
+
+This article template and the \texttt{interact} class file may be obtained via the `Instructions for Authors' pages of selected Taylor \& Francis journals.
+
+Please note that the class file calls up the open-source \LaTeX\ packages booktabs.sty, epsfig.sty and rotating.sty, which will, for convenience, unpack with the downloaded template and class file. The template calls for natbib.sty and subfig.sty, which are also supplied for convenience.
+
+
+\subsection{Via e-mail}
+
+This article template, the \texttt{interact} class file and the associated open-source \LaTeX\ packages are also available via e-mail. Requests should be addressed to \texttt{latex.helpdesk@tandf.co.uk}, clearly stating for which journal you require the template and class file.
+
+
+\end{table}
 \end{document}

@@ -2,8 +2,10 @@
 
 import json
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Body, File, UploadFile, Form
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.db import get_db
 from app.api.deps import get_current_user
@@ -250,10 +252,31 @@ async def classify_document(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Classify document sections using local regex (zero AI, instant)."""
+    """Classify document sections using local regex (zero AI, instant).
+    
+    If the document was already parsed via DocumentIR (new pipeline), 
+    the classified data is already in project.sections_json and we return it directly.
+    """
     project = await project_service.get_project(db, project_id, current_user.id)
+    metadata = project.metadata_json or {}
 
-    # Gather all document text
+    # Check if the new DocumentIR pipeline already classified the document
+    existing_sections = project.sections_json
+    if existing_sections and existing_sections.get("title"):
+        # Already classified by DocumentIR pipeline — return directly
+        image_names = [img.original_filename for img in project.images] if project.images else []
+        
+        # Include audit info if available
+        audit = metadata.get("audit")
+        
+        return {
+            "message": "Classification complete (Document IR pipeline)",
+            "classified": existing_sections,
+            "images": image_names,
+            "audit": audit,
+        }
+
+    # Fallback: legacy text-based classification
     all_text = []
     for doc in project.documents:
         if doc.content_text:
@@ -269,7 +292,6 @@ async def classify_document(
     classified = classify_sections(combined_text)
 
     # Preserve tables, figures, and equations from document metadata
-    metadata = project.metadata_json or {}
     if "tables" in metadata:
         classified["tables"] = metadata["tables"]
     if "figures" in metadata:
@@ -279,6 +301,7 @@ async def classify_document(
 
     # Save to project
     project.sections_json = classified
+    flag_modified(project, "sections_json")
     await db.flush()
 
     # Get image filenames
@@ -288,6 +311,7 @@ async def classify_document(
         "message": "Classification complete (local, no AI)",
         "classified": classified,
         "images": image_names,
+        "audit": metadata.get("audit"),
     }
 
 
@@ -348,6 +372,7 @@ async def ai_classification(
 
     # Save to project
     project.sections_json = classified
+    flag_modified(project, "sections_json")
     await db.flush()
 
     return {
@@ -365,6 +390,7 @@ async def update_classification(
     """Save user-edited classification."""
     project = await project_service.get_project(db, data.project_id, current_user.id)
     project.sections_json = data.classified
+    flag_modified(project, "sections_json")
     await db.flush()
     return {"message": "Classification updated successfully"}
 
@@ -435,21 +461,42 @@ async def generate_latex(
     # Get image filenames
     image_names = [img.original_filename for img in project.images] if project.images else []
 
-    # Use the programmatic Template Filler (Document Preservation Engine)
-    # This guarantees 100% content preservation and no AI hallucinations
-    from app.services.template_filler import fill_template
-    
-    try:
-        latex_content = fill_template(
-            classified=project.sections_json,
-            template_type=template_type,
-            image_filenames=image_names,
-            custom_template_code=data.options.get("custom_template_code") if data.options else None,
-        )
-    except Exception as e:
-        import logging
-        logging.getLogger(__name__).error(f"Template fill error in /generate: {e}")
-        return MessageResponse(message=f"Generation failed: {e}", success=False)
+    # Use Model Router to determine generation path
+    from app.ai.model_router import model_router, PipelineMode
+    pipeline_mode = model_router.get_pipeline_mode(data.model_name)
+
+    if pipeline_mode == PipelineMode.REASONING:
+        # Generate via Reasoning Pipeline
+        from app.ai.pipeline import AIPipeline
+        ai_pipeline = AIPipeline()
+        try:
+            # We pass the template_config to allow the reasoning model to see constraints
+            latex_content = await ai_pipeline.generate_latex_reasoning(
+                sections_json=project.sections_json,
+                template_type=template_type,
+                template_config=template_config,
+                model_name=data.model_name
+            )
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Reasoning generation failed: {e}")
+            return MessageResponse(message=f"Generation failed: {e}", success=False)
+    else:
+        # Use the programmatic Template Filler (Document Preservation Engine)
+        # This guarantees 100% content preservation and no AI hallucinations for small models
+        from app.services.template_filler import fill_template
+        
+        try:
+            latex_content = fill_template(
+                classified=project.sections_json,
+                template_type=template_type,
+                image_filenames=image_names,
+                custom_template_code=data.options.get("custom_template_code") if data.options else None,
+            )
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Template fill error in /generate: {e}")
+            return MessageResponse(message=f"Generation failed: {e}", success=False)
 
     # Save generated LaTeX
     gen_latex = GeneratedLatex(
@@ -999,7 +1046,111 @@ async def get_pdf(path: str):
         headers={"Content-Disposition": "inline; filename=main.pdf"}
     )
 
-
+@router.get("/doc-preview")
+async def get_doc_preview(path: str):
+    """Serve a DOCX file as an HTML preview using mammoth."""
+    import os
+    import sys
+    from fastapi.responses import HTMLResponse
+    from fastapi import HTTPException
+    
+    # Resolve path relative to backend root if it starts with ./
+    if path.startswith("./"):
+        backend_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+        resolved_path = os.path.join(backend_root, path[2:])
+        if os.path.exists(resolved_path):
+            path = resolved_path
+            
+    if not path or not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="Document file not found.")
+        
+    ext = path.lower().split('.')[-1]
+    
+    if ext in ["docx", "doc"]:
+        try:
+            import mammoth
+            with open(path, "rb") as docx_file:
+                result = mammoth.convert_to_html(docx_file)
+                html_body = result.value
+                
+            styled_html = f"""
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <style>
+                    body {{
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                        line-height: 1.6;
+                        color: #1f2937;
+                        background: #ffffff;
+                        padding: 2rem 4rem;
+                        max-width: 900px;
+                        margin: 0 auto;
+                        box-shadow: 0 0 10px rgba(0,0,0,0.05);
+                    }}
+                    img {{ max-width: 100%; height: auto; display: block; margin: 1rem auto; }}
+                    table {{ border-collapse: collapse; width: 100%; margin: 1rem 0; }}
+                    th, td {{ border: 1px solid #e5e7eb; padding: 0.5rem; text-align: left; }}
+                    th {{ background: #f9fafb; }}
+                    h1, h2, h3, h4, h5, h6 {{ margin-top: 2rem; margin-bottom: 1rem; font-weight: 600; }}
+                    h1 {{ font-size: 2rem; }}
+                    h2 {{ font-size: 1.5rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; }}
+                    p {{ margin-bottom: 1rem; }}
+                    
+                    @media (prefers-color-scheme: dark) {{
+                        body {{
+                            background: #1f2937;
+                            color: #f3f4f6;
+                            box-shadow: none;
+                        }}
+                        th, td {{ border-color: #374151; }}
+                        th {{ background: #111827; }}
+                        h2 {{ border-color: #374151; }}
+                    }}
+                </style>
+            </head>
+            <body>
+                {html_body}
+            </body>
+            </html>
+            """
+            return HTMLResponse(content=styled_html)
+        except ImportError:
+            return HTMLResponse(content="<h3>Mammoth is not installed. Run <code>pip install mammoth</code> in backend.</h3>", status_code=500)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Failed to render DOCX: {str(e)}")
+            
+    elif ext in ["md", "txt", "tex"]:
+        with open(path, "r", encoding="utf-8", errors="ignore") as text_file:
+            content = text_file.read()
+        import html
+        escaped = html.escape(content)
+        
+        styled_html = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{
+                    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', Courier, monospace;
+                    line-height: 1.5;
+                    color: #d1d5db;
+                    background: #111827;
+                    padding: 2rem;
+                    margin: 0;
+                }}
+                pre {{ white-space: pre-wrap; word-wrap: break-word; }}
+            </style>
+        </head>
+        <body>
+            <pre>{escaped}</pre>
+        </body>
+        </html>
+        """
+        return HTMLResponse(content=styled_html)
+        
+    else:
+        raise HTTPException(status_code=400, detail="Preview format not supported")
 @router.get("/drafts/{project_id}", response_model=list[GeneratedLatexResponse])
 async def list_drafts(
     project_id: str,
@@ -1186,6 +1337,38 @@ async def detect_ollama_models(
             "vision_models": [],
             "all_models": [],
         }
+
+@router.get("/model-profiles")
+async def get_model_profiles():
+    """Retrieve capability profiles for all installed models."""
+    import httpx
+    from app.ai.model_router import model_router
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get("http://localhost:11434/api/tags")
+            response.raise_for_status()
+            data = response.json()
+            models = data.get("models", [])
+            
+            profiles = []
+            for m in models:
+                name = m.get("name", "")
+                profile = model_router.detect_profile(name)
+                # Attach parameter size dynamically from Ollama if not hardcoded
+                if profile.parameter_size == "unknown":
+                    size_gb = round(m.get("size", 0) / (1024**3), 1)
+                    if size_gb > 0:
+                        profile.parameter_size = f"~{size_gb}GB"
+                        
+                profiles.append(profile.model_dump())
+                
+            return {"available": True, "profiles": profiles}
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Failed to fetch model profiles: {e}")
+        return {"available": False, "profiles": []}
+
 
 
 # ============ Targeted AI Enhance ============

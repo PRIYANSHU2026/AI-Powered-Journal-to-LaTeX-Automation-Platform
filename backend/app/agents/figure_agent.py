@@ -30,7 +30,9 @@ class FigureAgent:
         latex_lines.append("\\centering")
         
         image_name = figure.get("id", "image")
-        latex_lines.append(f"\\includegraphics[width=\\linewidth]{{{image_name}.png}}")
+        ext = figure.get("ext", "png")
+        if ext.startswith("."): ext = ext[1:]
+        latex_lines.append(f"\\includegraphics[width=\\linewidth]{{{image_name}.{ext}}}")
         
         raw_caption = figure.get("caption", f"Extracted figure from page {figure.get('page', '?')}.")
         # Strip hallucinated prefixes to prevent double-numbering (e.g. "Fig. 1. Fig. 1.")

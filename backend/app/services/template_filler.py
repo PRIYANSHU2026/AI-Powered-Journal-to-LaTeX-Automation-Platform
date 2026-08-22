@@ -145,8 +145,8 @@ def _make_label(heading: str) -> str:
     return label.strip("_")
 
 
-def _parse_authors_for_ieee(raw_authors: str, sections: list = None) -> str:
-    """Parse raw author text or structured author blocks into IEEE \\IEEEauthorblockN format."""
+def _parse_authors_for_ieee(raw_authors: str, sections: list = None, author_elements: list = None) -> str:
+    """Parse raw authors block into IEEE author block format."""
     
     # If the user or AI provided raw LaTeX author block, use it directly
     if "\\IEEEauthorblockN" in raw_authors:
@@ -157,11 +157,31 @@ def _parse_authors_for_ieee(raw_authors: str, sections: list = None) -> str:
     emails = []
     orcids = []
     
-    # Try to extract from structured sections first if available
-    if sections:
+    # Check if the user manually edited the authors string in the UI
+    user_edited_authors = False
+    if author_elements:
+        original_authors = "\n".join(el.get("content", "").strip() for el in author_elements if el.get("content", "").strip())
+        if raw_authors.strip() != original_authors.strip():
+            user_edited_authors = True
+
+    # Try to extract from structured author_elements first if available and NOT manually edited
+    if author_elements and not user_edited_authors:
+        for el in author_elements:
+            t = el.get("type", "").lower()
+            content = el.get("content", "").strip()
+            if t == "name":
+                names.append(content)
+            elif t == "affiliation":
+                affiliations.append(content)
+            elif t == "email":
+                emails.append(content)
+            elif t == "orcid":
+                orcids.append(content)
+    # Fallback to legacy section extraction if they exist
+    elif sections and not user_edited_authors:
         for sec in sections:
             type_lower = sec.get("type", "").lower()
-            if type_lower == "author":
+            if type_lower in ["author", "name"]:
                 names.append(sec.get("content", "").strip())
             elif type_lower == "affiliation":
                 affiliations.append(sec.get("content", "").strip())
@@ -230,23 +250,40 @@ def _parse_authors_for_ieee(raw_authors: str, sections: list = None) -> str:
     return "\n\\and\n".join(author_blocks)
 
 
-def _parse_authors_generic(raw_authors: str, sections: list = None) -> str:
+def _parse_authors_generic(raw_authors: str, sections: list = None, author_elements: list = None) -> str:
     """Parse authors for generic templates like Springer sn-jnl."""
     # If the user or AI provided raw LaTeX author block, use it directly
     if "\\author" in raw_authors:
-        # Strip garbage characters before \author (like ¹, ², etc.)
         import re
         sanitized = re.sub(r'^[^\\]*\\author', r'\\author', raw_authors, flags=re.MULTILINE)
+        sanitized = re.sub(r'\n\s*\n', '\n', sanitized) # Prevent Paragraph ended before \author was complete
         return sanitized
         
     names = []
     affiliations = []
     emails = []
     
-    if sections:
+    # Check if the user manually edited the authors string in the UI
+    user_edited_authors = False
+    if author_elements:
+        original_authors = "\n".join(el.get("content", "").strip() for el in author_elements if el.get("content", "").strip())
+        if raw_authors.strip() != original_authors.strip():
+            user_edited_authors = True
+
+    if author_elements and not user_edited_authors:
+        for el in author_elements:
+            t = el.get("type", "").lower()
+            content = el.get("content", "").strip()
+            if t == "name":
+                names.append(content)
+            elif t == "affiliation":
+                affiliations.append(content)
+            elif t == "email":
+                emails.append(content)
+    elif sections and not user_edited_authors:
         for sec in sections:
             type_lower = sec.get("type", "").lower()
-            if type_lower == "author":
+            if type_lower in ["author", "name"]:
                 names.append(sec.get("content", "").strip())
             elif type_lower == "affiliation":
                 affiliations.append(sec.get("content", "").strip())
@@ -262,12 +299,51 @@ def _parse_authors_generic(raw_authors: str, sections: list = None) -> str:
         safe_name = _escape_latex(name)
         author_blocks.append(f"\\author*[{i+1}]{{\\fnm{{{safe_name}}}}}")
         if i < len(emails):
-            author_blocks[-1] += f"\\email{{{_escape_latex(emails[i])}}}"
-            
-        affil = affiliations[i] if i < len(affiliations) else (affiliations[0] if affiliations else "Affiliation")
-        author_blocks.append(f"\\affil[{i+1}]{{{_escape_latex(affil)}}}")
+            author_blocks.append(f"\\email{{{_escape_latex(emails[i])}}}")
+        if i < len(affiliations):
+            author_blocks.append(f"\\affil[{i+1}]{{\\orgname{{{_escape_latex(affiliations[i])}}}}}")
+
+    return "\n".join(author_blocks).replace('\n\n', '\n')
+
+
+def _parse_authors_standard(raw_authors: str, sections: list = None, author_elements: list = None) -> str:
+    """Parse authors for standard LaTeX templates (ACM, Elsevier, Nature)."""
+    if "\\author" in raw_authors:
+        import re
+        sanitized = re.sub(r'^[^\\]*\\author', r'\\author', raw_authors, flags=re.MULTILINE)
+        sanitized = re.sub(r'\n\s*\n', '\n', sanitized) # Prevent Paragraph ended before \author was complete
+        return sanitized
         
-    return "\n\n".join(author_blocks)
+    names = []
+    
+    user_edited_authors = False
+    if author_elements:
+        original_authors = "\n".join(el.get("content", "").strip() for el in author_elements if el.get("content", "").strip())
+        if raw_authors.strip() != original_authors.strip():
+            user_edited_authors = True
+
+    if author_elements and not user_edited_authors:
+        for el in author_elements:
+            t = el.get("type", "").lower()
+            if t == "name":
+                names.append(el.get("content", "").strip())
+    elif sections and not user_edited_authors:
+        for sec in sections:
+            type_lower = sec.get("type", "").lower()
+            if type_lower in ["author", "name"]:
+                names.append(sec.get("content", "").strip())
+                
+    if not names:
+        lines = [l.strip() for l in raw_authors.strip().split('\n') if l.strip()]
+        for line in lines:
+            if not re.search(r'department|email|university|orcid', line, re.IGNORECASE):
+                names.append(line)
+                
+    if not names:
+        names = ["Author Name"]
+        
+    safe_names = " \\and ".join(_escape_latex(n) for n in names)
+    return f"\\author{{{safe_names}}}"
 
 
 def _format_keywords_elsevier(keywords_text: str) -> str:
@@ -321,6 +397,7 @@ def fill_template(
     title = classified.get("title", "Untitled Paper")
     authors = classified.get("authors", "Author Name")
     sections = classified.get("sections", [])
+    author_elements = classified.get("author_elements", [])
 
     # Build sections lookup
     sections_by_type = {}
@@ -356,16 +433,16 @@ def fill_template(
     if custom_template_code:
         if "{{TITLE}}" in custom_template_code:
             return _fill_with_placeholders(
-                custom_template_code, title, authors, sections, sections_by_type, image_filenames, template_type
+                custom_template_code, title, authors, sections, sections_by_type, image_filenames, template_type, author_elements
             )
         else:
             return _fill_custom_template_naive(
-                custom_template_code, title, authors, sections, sections_by_type, image_filenames
+                custom_template_code, title, authors, sections, sections_by_type, image_filenames, author_elements
             )
 
     if template_code and "{{TITLE}}" in template_code:
         return _fill_with_placeholders(
-            template_code, title, authors, sections, sections_by_type, image_filenames, template_type
+            template_code, title, authors, sections, sections_by_type, image_filenames, template_type, author_elements
         )
 
     # Fallback: legacy per-template Python filler functions
@@ -377,7 +454,7 @@ def fill_template(
         "nature": _fill_nature,
     }
     filler = fillers.get(template_type, _fill_ieee)
-    return filler(title, authors, sections, sections_by_type, image_filenames)
+    return filler(title, authors, sections, sections_by_type, image_filenames, author_elements)
 
 
 def _fill_custom_template_naive(
@@ -387,6 +464,7 @@ def _fill_custom_template_naive(
     sections: list,
     sections_by_type: dict,
     image_filenames: list[str] | None,
+    author_elements: list = None,
 ) -> str:
     """Fallback naive substitution for custom templates lacking placeholders.
     Finds the \\begin{document}...\\end{document} and replaces contents, and manually swaps out \\title and \\author if present.
@@ -396,7 +474,7 @@ def _fill_custom_template_naive(
     
     safe_title = _escape_latex(title)
     # Generic author block
-    author_block = _parse_authors_generic(authors, sections)
+    author_block = _parse_authors_generic(authors, sections, author_elements)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
     abstract = _escape_latex(_strip_latex_wrappers(abstract_raw))
@@ -525,15 +603,16 @@ def _fill_with_placeholders(
     sections_by_type: dict,
     image_filenames: list[str] | None,
     template_type: str = "ieee",
+    author_elements: list = None,
 ) -> str:
     """Fill a template that uses {{PLACEHOLDER}} syntax."""
 
     safe_title = _escape_latex(title)
     
     if template_type == "ieee":
-        author_block = _parse_authors_for_ieee(authors, sections)
+        author_block = _parse_authors_for_ieee(authors, sections, author_elements)
     else:
-        author_block = _parse_authors_generic(authors, sections)
+        author_block = _parse_authors_generic(authors, sections, author_elements)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
     abstract = _escape_latex(_strip_latex_wrappers(abstract_raw))
@@ -586,6 +665,8 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
     
     Uses SPATIAL placement: media elements are placed at the end of the section
     whose page_range contains them, NOT based on text references.
+    
+    Adds SOURCE traceability comments for every element.
     """
     import re
     skip_types = {"abstract", "keywords", "references", "acknowledgments", "author", "affiliation", "email", "orcid"}
@@ -616,6 +697,8 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
         page_range = sec.get("page_range", [])
         body_sections.append((sec, set(page_range) if page_range else set()))
 
+    para_global_idx = 0  # Global paragraph counter for traceability
+
     for sec_idx, (sec, pages) in enumerate(body_sections):
         heading = SECTION_HEADING_MAP.get(sec["type"].lower(), sec.get("heading", "Section"))
         label = _make_label(heading)
@@ -623,19 +706,22 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
         content_stripped = _strip_latex_wrappers(content_raw)
         content = _escape_latex(content_stripped)
         
+        # SOURCE traceability for section
+        body_parts.append(f"% SOURCE: section_{sec['type']}")
         body_parts.append(f"\\section{star}{{{heading}}}")
         body_parts.append(f"\\label{{sec:{label}}}")
         
-        # Output paragraphs
+        # Output paragraphs with traceability
         paragraphs = re.split(r'\n{2,}', content)
         for para in paragraphs:
             para = para.strip()
             if not para:
                 continue
+            para_global_idx += 1
+            body_parts.append(f"% SOURCE: paragraph_{para_global_idx:03d}")
             body_parts.append(para)
         
-        # Spatial media placement: place media whose page falls within this section's page range
-        # If no page_range info, fall back to sequential placement for the last section
+        # Spatial media placement
         is_last_body = (sec_idx == len(body_sections) - 1)
         
         # Place tables that belong to this section's pages
@@ -645,7 +731,8 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                 continue
             tbl_page = tbl.get("page", 0)
             if (pages and tbl_page in pages) or (not pages and is_last_body):
-                body_parts.append("\n" + table_agent.process_all([tbl]) + "\n")
+                body_parts.append(f"\n% SOURCE: {tbl_id}")
+                body_parts.append(table_agent.process_all([tbl]) + "\n")
                 placed_media.add(tbl_id)
         
         # Place figures that belong to this section's pages
@@ -656,7 +743,8 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
             fig_page = fig.get("page", 0)
             if (pages and fig_page in pages) or (not pages and is_last_body):
                 fig = _get_actual_image_name(fig)
-                body_parts.append("\n" + figure_agent.process_all([fig]) + "\n")
+                body_parts.append(f"\n% SOURCE: {fig_id}")
+                body_parts.append(figure_agent.process_all([fig]) + "\n")
                 placed_media.add(fig_id)
         
         # Place equations that belong to this section's pages
@@ -666,7 +754,8 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                 continue
             eq_page = eq.get("page", 0)
             if (pages and eq_page in pages) or (not pages and is_last_body):
-                body_parts.append("\n" + equation_agent.process_all([eq]) + "\n")
+                body_parts.append(f"\n% SOURCE: {eq_id}")
+                body_parts.append(equation_agent.process_all([eq]) + "\n")
                 placed_media.add(eq_id)
         
         body_parts.append("")
@@ -677,18 +766,23 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
     remaining_equations = [e for e in equations if e.get("id", id(e)) not in placed_media]
     
     if remaining_tables:
+        for t in remaining_tables:
+            body_parts.append(f"% SOURCE: {t.get('id', 'table_unplaced')}")
         body_parts.append("\n" + table_agent.process_all(remaining_tables))
     if remaining_figures:
         for i, f in enumerate(remaining_figures):
             remaining_figures[i] = _get_actual_image_name(f)
+            body_parts.append(f"% SOURCE: {f.get('id', 'figure_unplaced')}")
         body_parts.append("\n" + figure_agent.process_all(remaining_figures))
     if remaining_equations:
+        for e in remaining_equations:
+            body_parts.append(f"% SOURCE: {e.get('id', 'equation_unplaced')}")
         body_parts.append("\n" + equation_agent.process_all(remaining_equations))
 
     return "\n".join(body_parts)
 
 
-def _fill_ieee(title, authors, sections, sections_by_type, image_filenames):
+def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
     abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
     keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
@@ -700,7 +794,7 @@ def _fill_ieee(title, authors, sections, sections_by_type, image_filenames):
     
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
     
-    author_block = _parse_authors_for_ieee(authors, sections)
+    author_block = _parse_authors_for_ieee(authors, sections, author_elements)
     ref_items = reference_agent.process_references(references) if references else ""
     safe_title = _escape_latex(title)
 
@@ -741,7 +835,7 @@ def _fill_ieee(title, authors, sections, sections_by_type, image_filenames):
 """
 
 
-def _fill_springer(title, authors, sections, sections_by_type, image_filenames):
+def _fill_springer(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
     abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
     keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
@@ -755,7 +849,7 @@ def _fill_springer(title, authors, sections, sections_by_type, image_filenames):
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
     ref_items = reference_agent.process_references(references) if references else ""
     safe_title = _escape_latex(title)
-    safe_authors = _escape_latex(authors.split('\n')[0]) if authors else "Author Name"
+    author_block = _parse_authors_generic(authors, sections, author_elements)
 
     ack_block = ""
     if acknowledgments:
@@ -778,7 +872,7 @@ def _fill_springer(title, authors, sections, sections_by_type, image_filenames):
 
 \\title{{{safe_title}}}
 
-\\author{{{safe_authors}}}
+{author_block}
 
 \\maketitle
 
@@ -799,7 +893,7 @@ def _fill_springer(title, authors, sections, sections_by_type, image_filenames):
 """
 
 
-def _fill_acm(title, authors, sections, sections_by_type, image_filenames):
+def _fill_acm(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
     abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
     keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
@@ -811,7 +905,7 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames):
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
     ref_items = reference_agent.process_references(references) if references else ""
     safe_title = _escape_latex(title)
-    safe_authors = _escape_latex(authors.split('\n')[0]) if authors else "Author Name"
+    author_block = _parse_authors_standard(authors, sections, author_elements)
 
     return f"""\\documentclass[sigconf]{{acmart}}
 
@@ -819,7 +913,7 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames):
 
 \\title{{{safe_title}}}
 
-\\author{{{safe_authors}}}
+{author_block}
 
 \\begin{{abstract}}
 {abstract}
@@ -839,7 +933,7 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames):
 """
 
 
-def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames):
+def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
     abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
     keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
@@ -853,7 +947,7 @@ def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames):
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
     ref_items = reference_agent.process_references(references) if references else ""
     safe_title = _escape_latex(title)
-    safe_authors = _escape_latex(authors.split('\n')[0]) if authors else "Author Name"
+    author_block = _parse_authors_standard(authors, sections, author_elements)
 
     ack_block = ""
     if acknowledgments:
@@ -877,7 +971,7 @@ def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames):
 
 \\title{{{safe_title}}}
 
-\\author{{{safe_authors}}}
+{author_block}
 
 \\begin{{abstract}}
 {abstract}
@@ -903,7 +997,7 @@ def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames):
 """
 
 
-def _fill_nature(title, authors, sections, sections_by_type, image_filenames):
+def _fill_nature(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
     abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
@@ -915,7 +1009,7 @@ def _fill_nature(title, authors, sections, sections_by_type, image_filenames):
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms, starred=True)
     ref_items = reference_agent.process_references(references) if references else ""
     safe_title = _escape_latex(title)
-    safe_authors = _escape_latex(authors.split('\n')[0]) if authors else "Author Name"
+    author_block = _parse_authors_standard(authors, sections, author_elements)
 
     ack_block = ""
     if acknowledgments:
@@ -938,7 +1032,7 @@ def _fill_nature(title, authors, sections, sections_by_type, image_filenames):
 \\begin{{document}}
 
 \\title{{{safe_title}}}
-\\author{{{safe_authors}}}
+{author_block}
 \\date{{}}
 \\maketitle
 
