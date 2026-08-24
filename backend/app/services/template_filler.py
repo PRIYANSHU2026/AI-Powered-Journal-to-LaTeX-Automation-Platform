@@ -697,6 +697,8 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
         page_range = sec.get("page_range", [])
         body_sections.append((sec, set(page_range) if page_range else set()))
 
+    has_any_pages = any(pages for sec, pages in body_sections)
+
     para_global_idx = 0  # Global paragraph counter for traceability
 
     for sec_idx, (sec, pages) in enumerate(body_sections):
@@ -724,36 +726,43 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
         # Spatial media placement
         is_last_body = (sec_idx == len(body_sections) - 1)
         
+        def _should_place_media(media_list, media_idx, media_page):
+            if pages and media_page in pages:
+                return True
+            if not has_any_pages and body_sections:
+                # Proportional fallback
+                expected_sec = int((media_idx / max(1, len(media_list))) * len(body_sections))
+                if sec_idx == expected_sec:
+                    return True
+            return is_last_body
+
         # Place tables that belong to this section's pages
-        for tbl in tables:
+        for t_idx, tbl in enumerate(tables):
             tbl_id = tbl.get("id", id(tbl))
             if tbl_id in placed_media:
                 continue
-            tbl_page = tbl.get("page", 0)
-            if (pages and tbl_page in pages) or (not pages and is_last_body):
+            if _should_place_media(tables, t_idx, tbl.get("page", 0)):
                 body_parts.append(f"\n% SOURCE: {tbl_id}")
                 body_parts.append(table_agent.process_all([tbl]) + "\n")
                 placed_media.add(tbl_id)
         
         # Place figures that belong to this section's pages
-        for fig in figures:
+        for f_idx, fig in enumerate(figures):
             fig_id = fig.get("id")
             if fig_id in placed_media:
                 continue
-            fig_page = fig.get("page", 0)
-            if (pages and fig_page in pages) or (not pages and is_last_body):
+            if _should_place_media(figures, f_idx, fig.get("page", 0)):
                 fig = _get_actual_image_name(fig)
                 body_parts.append(f"\n% SOURCE: {fig_id}")
                 body_parts.append(figure_agent.process_all([fig]) + "\n")
                 placed_media.add(fig_id)
         
         # Place equations that belong to this section's pages
-        for eq in equations:
+        for e_idx, eq in enumerate(equations):
             eq_id = eq.get("id", id(eq))
             if eq_id in placed_media:
                 continue
-            eq_page = eq.get("page", 0)
-            if (pages and eq_page in pages) or (not pages and is_last_body):
+            if _should_place_media(equations, e_idx, eq.get("page", 0)):
                 body_parts.append(f"\n% SOURCE: {eq_id}")
                 body_parts.append(equation_agent.process_all([eq]) + "\n")
                 placed_media.add(eq_id)
