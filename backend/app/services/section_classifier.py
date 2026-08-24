@@ -200,10 +200,12 @@ def _classify_from_elements(data: dict) -> dict:
             if e.get("type") == PARAGRAPH and e.get("text")
         ).strip()
         if remaining_text:
+            all_pages = sorted(list(set(e.get("page") for e in elements if e.get("page"))))
             sections.append({
                 "type": "other",
                 "heading": "Content",
                 "content": remaining_text,
+                "page_range": all_pages,
             })
 
     # Extract keywords from abstract if embedded

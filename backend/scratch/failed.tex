@@ -1,512 +1,188 @@
 % ✅ Validation passed.
 % DONE --- streaming LaTeX code below:
 
-% interacttfqsample.tex
-% v1.05 - August 2017
+%% 
+%% Copyright 2007-2024 Elsevier Ltd
+%% 
+%% This file is part of the 'Elsarticle Bundle'.
+%% ---------------------------------------------
+%% 
+%% It may be distributed under the conditions of the LaTeX Project Public
+%% License, either version 1.3 of this license or (at your option) any
+%% later version.  The latest version of this license is in
+%%    http://www.latex-project.org/lppl.txt
+%% and version 1.3 or later is part of all distributions of LaTeX
+%% version 1999/12/01 or later.
+%% 
+%% The list of all files belonging to the 'Elsarticle Bundle' is
+%% given in the file `manifest.txt'.
+%% 
+%% Template article for Elsevier's document class `elsarticle'
+%% with numbered style bibliographic references
+%% SP 2008/03/01
+%% $Id: elsarticle-template-num.tex 249 2024-04-06 10:51:24Z rishi $
+%%
+\documentclass[preprint,12pt]{elsarticle}
 
-\documentclass[]{interact}
+%% Use the option review to obtain double line spacing
+%% \documentclass[authoryear,preprint,review,12pt]{elsarticle}
 
-\usepackage{epstopdf}% To incorporate .eps illustrations using PDFLaTeX, etc.
-\usepackage[caption=false]{subfig}% Support for small, `sub' figures and tables
-%\usepackage[nolists,tablesfirst]{endfloat}% To `separate' figures and tables from text if required
+%% Use the options 1p,twocolumn; 3p; 3p,twocolumn; 5p; or 5p,twocolumn
+%% for a journal layout:
+%% \documentclass[final,1p,times]{elsarticle}
+%% \documentclass[final,1p,times,twocolumn]{elsarticle}
+%% \documentclass[final,3p,times]{elsarticle}
+%% \documentclass[final,3p,times,twocolumn]{elsarticle}
+%% \documentclass[final,5p,times]{elsarticle}
+%% \documentclass[final,5p,times,twocolumn]{elsarticle}
 
-%\usepackage[doublespacing]{setspace}% To produce a `double spaced' document if required
-%\setlength\parindent{24pt}% To increase paragraph indentation when line spacing is doubled
-%\setlength\bibindent{2em}% To increase hanging indent in bibliography when line spacing is doubled
+%% For including figures, graphicx.sty has been loaded in
+%% elsarticle.cls. If you prefer to use the old commands
+%% please give \usepackage{epsfig}
 
-\usepackage[numbers,sort&compress]{natbib}% Citation support using natbib.sty
-\bibpunct[, ]{[}{]}{,}{n}{,}{,}% Citation support using natbib.sty
-\renewcommand\bibfont{\fontsize{10}{12}\selectfont}% Bibliography support using natbib.sty
+%% The amssymb package provides various useful mathematical symbols
+\usepackage{amssymb}
+%% The amsmath package provides various useful equation environments.
+\usepackage{amsmath}
+%% The amsthm package provides extended theorem environments
+%% \usepackage{amsthm}
 
-\theoremstyle{plain}% Theorem-like structures provided by amsthm.sty
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
-\newtheorem{proposition}[theorem]{Proposition}
+%% The lineno packages adds line numbers. Start line numbering with
+%% \begin{linenumbers}, end it with \end{linenumbers}. Or switch it on
+%% for the whole article with \linenumbers.
+%% \usepackage{lineno}
 
-\theoremstyle{definition}
-\newtheorem{definition}[theorem]{Definition}
-\newtheorem{example}[theorem]{Example}
-
-\theoremstyle{remark}
-\newtheorem{remark}{Remark}
-\newtheorem{notation}{Notation}
+\journal{Nuclear Physics B}
 
 \makeatletter
 \@ifpackageloaded{natbib}{\setcitestyle{numbers}}{}
 \makeatother
 
-\title{Benchmarking Machine Learning Models for Smart Grid Stability: The Case for Custom FNNs}
-\author{Priyanshu Tiwari, Himanshu Tiwari, S. Ambareesh, Rishabh Raj}
-\affiliation{Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru}
-\email{techarena955@gmail.com}
-\affiliation{Department of Computer Science and Information Engineering, National Taiwan University of Science and Technology, Taiwan}
-\email{nomails1337@gmail.com}
-\affiliation{Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru}
-\email{ambihce@gmail.com}
-\affiliation{ORCID iD: https://orcid.org/0000-0001-5996-4865}
+\title{GIS-based urban traffic simulation By Mesa Framework}
+\author{Priyanshu Tiwari (AIML)}$ 
+\author{Asst. Prof. Trisha V.S (CSE)}$
+\author{Rishabh Raj (ISE)}$
 \begin{document}
 
 
-\articletype{ARTICLE TEMPLATE}% Specify the article type or omit as appropriate
+\begin{frontmatter}
+
+%% Title, authors and addresses
+
+%% use the tnoteref command within for footnotes;
+%% use the tnotetext command for theassociated footnote;
+%% use the fnref command within or \affiliation for footnotes;
+%% use the fntext command for theassociated footnote;
+%% use the corref command within for corresponding author footnotes;
+%% use the cortext command for theassociated footnote;
+%% use the ead command for the email address,
+%% and the form \ead[url] for the home page:
+%% 
+%% \tnotetext[label1]{}
+%% 
+%% \ead{email address}
+%% \ead[url]{home page}
+%% \fntext[label2]{}
+%% \cortext[cor1]{}
+%% \affiliation{organization={},
+%%             addressline={},
+%%             city={},
+%%             postcode={},
+%%             state={},
+%%             country={}}
+%% \fntext[label3]{}
 
 
 
+%% use optional labels to link authors explicitly to addresses:
+%% 
+%% \affiliation[label1]{organization={},
+%%             addressline={},
+%%             city={},
+%%             postcode={},
+%%             state={},
+%%             country={}}
+%%
+%% \affiliation[label2]{organization={},
+%%             addressline={},
+%%             city={},
+%%             postcode={},
+%%             state={},
+%%             country={}}
 
+ %% Author name
 
-\maketitle
+%% Author affiliation
+\affiliation{organization={},%Department and Organization
+            addressline={}, 
+            city={},
+            postcode={}, 
+            state={},
+            country={}}
 
+%% Abstract
 \begin{abstract}
-This template is for authors who are preparing a manuscript for a Taylor \& Francis journal using the \LaTeX\ document preparation system and the \texttt{interact} class file, which is available via selected journals' home pages on the Taylor \& Francis website.
+%% Text of abstract
+Abstract text.
 \end{abstract}
 
-\begin{keywords}
-Smart Grid Stability, Feedforward Neural Networks, Dynamic Stability Classification, Renewable Energy Integration, Power Flow Optimization, Deep Learning
-\end{keywords}
+%%Graphical abstract
+\begin{graphicalabstract}
+%\includegraphics{grabs}
+\end{graphicalabstract}
 
+%%Research highlights
+\begin{highlights}
+\item Research highlight 1
+\item Research highlight 2
+\end{highlights}
 
+%% Keywords
+\begin{keyword}
+%% keywords here, in the form: keyword \sep keyword
+
+%% PACS codes here, in the form: \PACS code \sep code
+
+%% MSC codes here, in the form: \MSC code \sep code
+%% or \MSC[2008] code \sep code (2000 is the default)
+
+\end{keyword}
+
+\end{frontmatter}
+
+%% Add \usepackage{lineno} before \begin{document} and uncomment 
+%% following line to enable line numbers
+%% \linenumbers
+
+%% main text
+%%
+
+%% Use \section commands to start a section
 
 % SOURCE: section_introduction
 \section{Introduction}
 \label{sec:introduction}
 % SOURCE: paragraph_001
-The rapid integration of renewable energy resources and the proliferation of prosumer-driven energy systems have revolutionized electricity generation and distribution, necessitating advanced solutions for maintaining dynamic stability in smart grids. A smart grid---a data-driven, fully integrated electric network---relies on real-time monitoring and predictive analytics to optimize resource allocation and ensure operational reliability. Central to this framework are smart meters, which collect granular consumption data to enable demand forecasting, a critical component for efficient grid management [1]. While existing methodologies, such as fuzzy clustering combined with Elman networks [2] and privacy-preserving recurrent neural networks (RNNs) using LSTM/GRU architectures, have improved short-term demand prediction, these approaches exhibit limitations in addressing dynamic stability classification under fluctuating grid conditions.
+At the start of 2023, international news outlets reported on the rising traffic jams in big cities, especially in fast-developing urban centers like Bangalore, India. With a growing number of vehicles exceeding the infrastructure's capacity, commute times have increased by more than two-fold in various regions. This results in irritated commuters, higher fuel costs, and elevated levels of air pollution. In February, a widely spread tale highlighted a man who was unable to attend an important medical appointment due to heavy traffic, sparking a larger conversation on the direction of urban transportation in developing cities.
 % SOURCE: paragraph_002
-Current methods often prioritize demand forecasting or privacy preservation but inadequately tackle the real-time classification of grid stability states, particularly in systems with high renewable energy penetration. For instance, traditional techniques like Classification and Regression Trees (CART) achieve modest accuracy (\textasciitilde{}80\%) and lack the capacity to model non-linear relationships inherent in dynamic grids. Similarly, while RNN-based models excel at temporal pattern recognition, their computational complexity and sensitivity to hyperparameters hinder real-time deployment. This gap underscores the need for a robust, efficient, and interpretable framework capable of classifying stability in dynamically evolving grids.
+Urban transportation systems are confronted with major obstacles as a result of traffic congestion. Effective organization can reduce monetary losses and improve safety. However, the challenge lies in accurately predicting due to the vast amount of traffic data and complex road networks. The primary challenge is identifying patterns in this complex data to improve traffic predictions and management. Improving efficiency overall by making informed decisions is crucial for easing traffic congestion and enhancing congestion management.
 % SOURCE: paragraph_003
-In this work, we propose a feedforward neural network (FNN) model specifically designed for dynamic stability classification in smart grids. Unlike prior approaches, our FNN architecture leverages twelve critical parameters - including response time, nominal power balance, and price elasticity coefficients - to achieve a classification accuracy of 97.73\%, significantly outperforming conventional methods. The novelty of our approach lies in three key contributions:
+As intelligent transportation systems have developed, there has been an increased focus on forecasting and managing traffic congestion more effectively. A conclusion centered on reducing congestion and improving traffic effectiveness through a series of deliberate decisions would be reached by examining theories pertaining to traffic flow and management. Deep learning models are commonly used for traffic situation prediction since these technologies are constantly improving. In order to forecast traffic trends, Luo and Zhao [2], [3], and [4] used RNNs---more precisely, LSTM networks---in their studies.
 % SOURCE: paragraph_004
-\begin{itemize}
-    \item Systematic Hyperparameter Optimization: By optimizing hidden layers, activation functions (ReLU/sigmoid), and training epochs, we demonstrate the FNN’s superior adaptability to dynamic grid conditions.
-    \item Real-Time Applicability: The model’s computational efficiency enables practical applications such as power flow optimization during outages and seamless integration of renewable energy sources.
-    \item Balanced Performance: The FNN bypasses the trade-off between accuracy and complexity seen in RNNs, offering a lightweight yet high-performing solution for stability prediction.
-\end{itemize}
+Fathianpour, Evans et al. (2023) highlighted how traffic flow impacts vehicle speed, but rarely discussed pedestrian speed on hilly streets. There is also insufficient literature discussion on rerouting vehicles in traffic congestion scenarios. Please rephrase the text while keeping the original language and word count intact.
 % SOURCE: paragraph_005
-This work bridges the gap between theoretical deep learning advancements and practical grid management needs, providing a scalable tool for modern energy systems. By focusing on dynamic stability classification---a less explored yet critical aspect of smart grids---our approach lays the groundwork for resilient, sustainable grid infrastructures in the era of renewable energy dominance.
-
-% SOURCE: section_other
-\section{PREVIOUS WORK}
-\label{sec:previous_work}
-% SOURCE: paragraph_006
-Akin et al. [3] explored the application of differential privacy techniques in predicting electricity consumption in smart grids while preserving user data confidentiality. Their research leveraged advanced deep learning architectures, specifically Long Short-Term Memory (LSTM) and Gated Recurrent Unit (GRU) networks, to model residential power consumption patterns. The study demonstrated that these models effectively balance privacy, utility, and prediction accuracy, providing robust solutions for energy demand estimation. By integrating differential privacy with recurrent neural networks, the proposed method ensured that data retention did not compromise system stability while allowing for precise load forecasting.
-Ren et al. [4] investigated the use of deep neural networks with sigmoid activation functions for sequence recognition and prediction in smart grid applications. Their work focused on optimizing the operational efficiency of power grids by enhancing fault detection and service coordination. Using real-world data from the North American power grid, the study demonstrated the cost-effectiveness of deep learning methods for local monitoring and wireless communication reliability. Additionally, the research proposed integrating deep autoencoder-based fault location techniques to improve grid optimization accuracy, paving the way for intelligent service governance in modern power networks.
-Kalboussi et al. [5] examined the role of multilayer perceptron (MLP) neural networks in predicting energy consumption for electricity distribution networks. Their experimental results indicated that MLP-based models significantly outperformed traditional forecasting methods, achieving R-squared values as high as 0.9989 and a root mean square error (RMSE) of 44.23. The study also highlighted the importance of strategic distribution planning and collaboration among electric distribution centers to enhance energy flow optimization and minimize power losses. By employing advanced machine learning approaches, the proposed methodology contributed to improving efficiency in energy distribution networks.
-Mishra et al. [6] introduced a novel Smart Grid+ framework utilizing Dynamic Bayesian Networks (DBN) for real-time load forecasting and grid stability enhancement. Unlike conventional prediction models with fixed parameters, the DBN approach allowed dynamic expansion and real-time updates of posterior probability distributions, making it highly adaptable to fluctuating grid conditions. The study emphasized the importance of Smart Grid+ in handling outages, disruptions, and failures efficiently, demonstrating its potential as a next-generation solution for smart grid optimization. This work underscored the scalability and robustness of DBN-based models in addressing the evolving demands of modern power grids.
-Liu et al. [7] emphasized the critical role of big data analytics in optimizing smart grid operations, particularly in asset management and decision-making processes. Their research applied decision tree models to analyse vast volumes of structured and unstructured electricity consumption data, achieving a training accuracy of 94.4\% and a testing accuracy of 92.7\%. With an execution latency of only 4.3 seconds, the decision tree model demonstrated efficiency and suitability for real-time smart grid applications. This study reinforced the significance of leveraging big data methodologies to enhance pattern recognition and improve asset intelligence in digital power systems.
-Jittanon et al. [8] conducted a comparative analysis of forecasting models for smart grid demand prediction, evaluating the performance of Transformer, N-BEATS, and N-HiTS models. The findings revealed that the Transformer model exhibited superior accuracy, achieving the lowest mean absolute percentage error (MAPE) of 4.598\%, while N-BEATS and N-HiTS obtained MAPE values of 5.0266\% and 7.9865\%, respectively. The study validated the efficacy of Transformer-based architectures in electricity demand forecasting, highlighting their potential in enhancing the predictive capabilities of smart grid systems. These results further emphasized the need for high-accuracy forecasting models to maintain supply-demand balance and grid reliability.
-Bhandarkar et al. [9] proposed an AI-based framework for electricity consumption and billing prediction using historical smart meter data. The study assessed multiple machine learning models, including K-Nearest Neighbor (KNN), Support Vector Machines (SVM), and Artificial Neural Networks (ANN), to determine the most effective approach. The results indicated that the models achieved high predictive accuracy, enabling better energy consumption monitoring and cost estimation. By providing accurate demand forecasts, the proposed system benefited both utility suppliers and consumers, facilitating improved energy management and efficient billing processes.
-Al-Jowder et al. [10] explored the application of deep clustering techniques for load profile forecasting based on time-series smart meter data. Their research introduced a dynamic autoencoder model that outperformed traditional deep clustering approaches, such as Deep Embedded Clustering (DEC) and Improved Deep Embedded Clustering (IDEC). The dynamic autoencoder achieved a significantly higher silhouette score of 0.9931, compared to 0.6128 for DEC and 0.8829 for IDEC, indicating superior clustering performance and feature stability. By mitigating feature drift and variability, the proposed model offered a robust solution for energy consumption analysis and load profiling in smart grid environments.
-Comparative analysis of smart grid methodologies is shown in table 1.
-III. PROBLEM SETTING AND DATASET FORMULATION
-3.1.  Problem Background
-The increasing integration of renewable energy resources and the rise of prosumer-driven energy systems have introduced significant challenges in maintaining dynamic stability within smart grids [16]. Dynamic stability refers to the ability of a power grid to return to its equilibrium state after disturbances or fluctuations in load, generation, or other external factors. In modern smart grids, this stability is influenced by multiple parameters such as reaction times, power balances, and price elasticity coefficients of network participants [17].
-Traditional methods for classifying grid stability, such as Classification and Regression Trees (CART), often fail to capture the non-linear relationships inherent in dynamically evolving grids . Additionally, these methods lack computational efficiency for real-time applications. To address these limitations, we propose a feedforward neural network (FNN)-based model that leverages twelve critical predictive features to classify grid stability into binary states: "stable" or "unstable."
-3.2. Dataset Description
-The UCI Machine Learning Repository dataset used in this study consists of 60,000 synthetic samples, each representing a unique configuration of a four-node star-configured smart grid. The dataset includes 14 columns: 12 predictive features and 2 dependent variables. Below is a detailed breakdown of the dataset:
-3.3. Predictive Features
-These are the independent variables used to predict grid stability [18]. They represent key characteristics of the grid participants (supplier and consumers) and their interactions.
-3.3.1. Reaction Times (tau1 to tau4)
-3.3.2. Nominal Power (p1 to p4)
-3.3.3. Price Elasticity Coefficients (g1 to g4)
-3.4. Dependent Variables
-These are the target variables used to evaluate the stability of the grid.
-3.4.1. stab:
-3.4.2. stabf
-3.5. Dataset Structure
-The dataset is structured as a Pandas Data Frame with the following properties:
-3.6. Formulation of the Problem
-The goal of this study is to develop a robust classification model capable of predicting the binary stability state (stabf) of a smart grid based on the 12 predictive features [19]. This problem can be formulated as follows:
-3.6.1. Input Space :
-Each sample is represented as a feature vector X$\in$R12, in expression (3) where:
-3.6.2. Output Space :
-The target variable Y is binary in expression (4):
-3.6.4. Evaluation Metric:
-The primary metric for evaluating model performance is classification accuracy in Equation (5), defined as:
-3.7. Challenges Addressed
-3.8. Next Steps
-By addressing these steps, the proposed FNN model aims to provide a scalable and efficient solution for dynamic stability classification  in smart grids.
-4.1. Overview of the FNN Model
-The proposed feedforward neural network (FNN) is a supervised learning model designed to classify the dynamic stability of a smart grid into binary states: "stable" or "unstable." The model takes as input a feature vector X$\in$R12, representing the 12 predictive features (tau1 to tau4, p1 to p4, and g1 to g4), and outputs a binary classification label Y$\in${"stable", "unstable"}.
-To address the challenges of non-linearity, computational efficiency, and scalability, we introduce modifications in the architecture and mathematical formulation of the FNN.
-4.2. Mathematical Formulation of the FNN
-The FNN consists of multiple layers, each performing a specific transformation on the input data. Let us define the key components of the model:
-4.2.1. Input Layer:
-The input layer accepts a feature vector X$\in$R12 in Expression (6) where:
-The hidden layers are fully connected layers that apply a series of affine transformations followed by non-linear activation functions. For a single hidden layer l, the output H(l) in Equation (7) is computed as[20]:
-where:
-where $\mu$ and $\sigma$2 are the mean and variance of the mini-batch, and ϵ is a small constant to avoid division by zero.
-where p is the dropout probability.
-where:
-(11)
-where N is the number of samples in the training set.
-In Equation (13) where $\lambda$ is the regularization strength.
-4.2.3. Architectural Modifications
-To optimize the FNN for dynamic stability classification, we propose the following architectural modifications:
-Layer Depth and Width:
-The FNN consists of 3 hidden layers with varying widths to capture hierarchical feature representations. Hidden layer sizes: [64,32,16], reducing dimensionality while preserving critical information.
-are bias-corrected estimates of the first and second moments of gradients in equation (14).
-In equation where Tt​ is the current epoch, and Tmax​ is the total number of epochs.
-Early Stopping:
-Monitor validation loss and stop training if it does not improve for a predefined number of epochs to prevent overfitting.
-Summary of Key Modifications is shown in table 2.
-V. FINAL MODEL ARCHITECTURE
-The final FNN architecture can be summarized as follows:
-The proposed FNN model incorporates advanced modifications such as batch normalization, dropout, L2 regularization, and cosine annealing scheduling to achieve high accuracy and computational efficiency. These enhancements enable the model to effectively classify dynamic stability in smart grids, outperforming traditional methods like CART and addressing the challenges of real-time deployment.
-5.1. Pseudocode for the Proposed Feedforward Neural Network (FNN):
-Below is a detailed pseudocode representation of the proposed FNN model, including all steps from data preprocessing to model evaluation. Each step is explained in detail to ensure clarity.
-Algorithm: Dynamic Stability Classification Using FNN
-Input :
-Output :
-Trained FNN model capable of classifying grid stability into "stable" or "unstable".
-5.1.1. Steps:
-Key Functions Used in Pseudocode
-
-% SOURCE: section_other
-\section{Section 5.1.1: Experimental Setup}
-\label{sec:section_5_1_1_experimental_setup}
-% SOURCE: paragraph_007
-The pseudocode outlines a complete pipeline for training and evaluating the proposed FNN model. By following these steps, the model achieves high accuracy in classifying dynamic stability states in smart grids.
-5.2. Methodology with Integrated EDA
-This section outlines the methodology for developing and evaluating the proposed Feedforward Neural Network (FNN) model for dynamic stability classification in smart grids [27]. The methodology is divided into four key stages: Dataset Description, Exploratory Data Analysis (EDA), Model Architecture, and Model Evaluation. Each step includes visualizations labelled as figures (e.g., Fig. 1, Fig. 2) for clarity.
-5.2.1. Dataset Description
-The UCI Machine Learning Repository dataset used in this study consists of 60,000 synthetic samples in table 3, each representing a unique configuration of a four-node star-configured smart grid. Below is a detailed description of the dataset in tabular form:
-Key Characteristics of the Dataset
-Size: 60,000 rows $\times$ 14 columns
-Features: 12 predictive features (tau1 to g4)
-Target Variable: Binary (stabf)
-Class Distribution: Balanced (50\% stable, 50\% unstable)
-Memory Usage: \textasciitilde{}6.4 MB
-5.2.2. Exploratory Data Analysis (EDA)
-a. Class Distribution
-The class distribution of the target variable stabf is visualized in Fig. 1 to confirm class balance.
-Findings:
-b. Feature Distributions
-Histograms of all numerical features are plotted in Fig. 2 to analyse their distributions.
-Findings:
-c. Feature Distributions by Stability State
-KDE plots for selected features (tau1, p1, g1) are shown in Fig. 3 to compare distributions between stable and unstable states.
-Findings:
-d. Correlation Matrix
-A heatmap of the correlation matrix is plotted in Fig. 4 to identify relationships between features.
-Findings:
-e. Pairwise Relationships
-Pairplots for selected features (tau1, p1, g1, stabf) are shown in Fig. 5 to explore interactions.
-Findings:
-Non-linear relationships and separability between stable and unstable states are evident.
-f. Feature Importance
-Feature importance scores are visualized in Fig. 6 using a Random Forest model.
-Findings:
-g. Threshold Analysis
-The distribution of stab with a threshold line at stab = 0 is shown in Fig. 7.
-Findings:
-h. Outlier Detection
-Boxplots for selected features (tau1, p1, g1) are shown in Fig. 8 to detect outliers.
-Findings:
-i. Scalability Analysis
-Training time vs. dataset size is plotted in Fig. 9 to evaluate scalability.
-Findings:
-
-% SOURCE: section_other
-\section{5.3 Feedforward Neural Network Design}
-\label{sec:5_3_feedforward_neural_network_design}
-% SOURCE: paragraph_008
-The FNN architecture was designed to balance complexity and performance in Fig 10:
-Input Layer:
-12 neurons corresponding to the 12 input features (e.g., tau1, p1, g1).
-Hidden Layers:
-Three hidden layers with 64, 32, and 16 neurons, respectively.
-ReLU activation was used to introduce non-linearity while mitigating vanishing gradients.
-Output Layer:
-A single neuron with sigmoid activation for binary classification (0: unstable, 1: stable).
-Optimization and Loss Function:
-Adam optimizer (learning rate = 0.001) was chosen for its adaptive learning capabilities.
-Binary cross-entropy loss was used to penalize misclassifications.
-Regularization:
-Dropout (rate = 0.2) was applied to the first hidden layer to prevent overfitting.
-
-% SOURCE: section_results
-\section{Results}
-\label{sec:results}
-% SOURCE: paragraph_009
-\begin{table}[htbp]
-\tabularnewline
-\caption{Confusion Matrix (Fig. 11)} \label{tab:confmat}
-\begin{array}{|c|c|c|}
-\hline
-\textbf{Predicted} \& \textbf{Actual} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
-\hline
-\text{Correct} \& \text{Incorrect} \& 0\textbackslash{}\textbackslash{}
-\hline
-\text{Incorrect} \& \text{Correct} \& 0\textbackslash{}\textbackslash{}
-\hline
-\end{array}
-\tabularnewline
-\caption{Accuracy Validation (Fig. 12)} \label{tab:accval}
-\begin{array}{|c|c|c|}
-\hline
-\textbf{Predicted} \& \textbf{Actual} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
-\hline
-\text{Correct} \& \text{Incorrect} \& 0\textbackslash{}\textbackslash{}
-\hline
-\text{Incorrect} \& \text{Correct} \& 0\textbackslash{}\textbackslash{}
-\hline
-\end{array}
-\tabularnewline
-\caption{Table 4: Test Set Evaluation} \label{tab:eval}
-\begin{array}{|c|c|c|}
-\hline
-\textbf{Model} \& \textbf{Accuracy (\%)} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
-\hline
-\text{FNN (Proposed)} \& 95.0\% \& 5\textbackslash{}\textbackslash{}
-\hline
-\end{array}
-\tabularnewline
-\caption{Table 7: Hyperparameter Tuning Results} \label{tab:hyptune}
-\begin{array}{|c|c|c|}
-\hline
-\textbf{Hyperparameter} \& \textbf{Value} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
-\hline
-\text{Learning Rate} \& 0.01 \& 2\textbackslash{}\textbackslash{}
-\hline
-\text{Number of Hidden Layers} \& 3 \& 1\textbackslash{}\textbackslash{}
-\hline
-\end{array}
-\tabularnewline
-\caption{Table 5: Comparative Performance Comparison} \label{tab:comparative}
-\begin{array}{|c|c|c|}
-\hline
-\textbf{Model} \& \textbf{Accuracy (\%)} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
-\hline
-\text{FNN (Proposed)} \& 95.0\% \& 5\textbackslash{}\textbackslash{}
-\hline
-\end{array}
-\tabularnewline
-\caption{Table 6: Key Insights} \label{tab:keyins}
-\begin{array}{|c|c|c|}
-\hline
-\textbf{Insight} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
-\hline
-\text{Superior Accuracy} \& 0\textbackslash{}\textbackslash{}
-\hline
-\text{Real-Time Efficiency} \& 1\textbackslash{}\textbackslash{}
-\hline
-\text{Robustness} \& 2\textbackslash{}\textbackslash{}
-\hline
-\end{array}
-\tabularnewline
-\caption{Table 7: Limitations and Future Work} \label{tab:limfutw}
-\begin{array}{|c|c|c|}
-\hline
-\textbf{Limitation} \& \text{\# of Non-Matching}\textbackslash{}\textbackslash{}
-\hline
-\text{Renewable Energy Integration} \& 1\textbackslash{}\textbackslash{}
-\hline
-\text{Outage Mitigation} \& 2\textbackslash{}\textbackslash{}
-\hline
-\text{Fault Detection and Classification} \& 3\textbackslash{}\textbackslash{}
-\hline
-\end{array}
-\tabularnewline
-
-% SOURCE: section_future_work
-\section{Future Work}
-\label{sec:future_work}
-% SOURCE: paragraph_010
-6.8 Algorithmic Stability and Robustness Analysis
-The proposed FNN’s stability is analyzed via Rademacher complexity bounds. The Lipschitz constant is estimated to be $< 2.5$, indicating low sensitivity to input perturbations. Under $\pm$10\% Gaussian noise, accuracy remains $>96\%$.While the proposed model is a classifier and not a control scheme, its algorithmic stability can be accessed via generalization error bounds and sensitivity analysis. The model's robustness is quantified through its performance under noisy inputs and its Lipschitz constant, estimated via gradient norm analysis. The integration of L2 regularization and dropout explicitly minimizes empirical risk and enhances generalization, as formalized by Rademacher complexity bounds for neural networks [Citable Reference, e.g., Bartlett \& Mendelson, 2002]. Furthermore, the model maintains $>96\%$ accuracy under simulated sensor noise ($\pm$10\%), demonstrating practical robustness to input perturbations common in grid measurements.
-6.9 Computational Complexity and Scalability Analysis
-The computational cost of the proposed FNN is analyzed for both training and inference.
-Inference Complexity: Per-sample inference is O(P), requiring only forward-pass matrix multiplications.
-Empirical Scalability: Figure 9 (Training Time vs. Dataset Size) demonstrates linear scaling O(N)O(N). Compared to tree-based models (e.g., RandomForest O(M⋅NlogN) for Mtrees) and LSTM O(T⋅P) for sequence length TT, the FNN offers superior scaling for inference, making it suitable for real-time deployment in larger grids.
-
-% SOURCE: section_conclusion
-\section{Conclusion}
-\label{sec:conclusion}
-% SOURCE: paragraph_011
-\begin{center}
-The integration of renewable energy resources and the rise of prosumer-driven systems have introduced significant challenges in maintaining dynamic stability within modern smart grids. To address this, we proposed a Feedforward Neural Network (FNN) model for binary classification of grid stability states ("stable" or "unstable") in a four-node star-configured smart grid. Through systematic exploration of the dataset, rigorous hyperparameter tuning, and comprehensive evaluation, the proposed FNN demonstrated superior performance compared to traditional machine learning models.
-\end{center}
-% SOURCE: paragraph_012
-\begin{center}
-Key findings from this study include:
-Additionally, the model's adaptability was showcased through its extension to fault detection and classification tasks, further emphasizing its versatility in addressing critical challenges in smart grid management.
-While the proposed FNN achieves remarkable results, certain limitations remain. These include the need for validation on larger and more complex grid topologies, as well as enhancements in interpretability to better understand the model's decision-making process. Future work will focus on integrating reinforcement learning for adaptive hyperparameter tuning, extending the model to multi-node grids, and improving explainability using techniques like SHAP or LIME.
-\end{center}
-% SOURCE: paragraph_013
-\begin{center}
-In conclusion, the proposed FNN provides a robust, efficient, and scalable solution for dynamic stability classification in smart grids. By bridging the gap between theoretical advancements in deep learning and practical grid management needs, this work lays the foundation for resilient and sustainable energy infrastructures in the era of renewable energy dominance. The successful deployment of the model in simulated environments underscores its potential to revolutionize real-time monitoring and control in modern smart grids, paving the way for a more reliable and sustainable energy future.
-\end{center}
-% SOURCE: paragraph_014
-\begin{center}
-Data Availability:
-The datasets analysed during the current study are available in the UCI Machine Learning Repository, \href{\url{\textit{https://archive.ics.uci.edu/dataset/471/electrical+grid+stability+simulated+data}}}{here}.
-\end{center}
-
-% SOURCE: table_001
-\begin{table}[htbp]
-\centering
-\caption{Comparative Analysis of Smart Grid Methodologies}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llll}
-\toprule
-Reference & Methodology & Merits & Demerits \\
-\midrule
-{} H. Park et el., [11] & GRU models for energy storage system (ESS) forecasting & Reduces surplus generation dependency (savings in Korean grid) & ESS hardware cost remains high \\
-{} J. Han et el., [12] & Bidirectional LSTM for electricity bill recovery risk assessment & High accuracy (98\%), better predictive power & High training time \\
-{} M. L. N Vital et el., [13] & XGBoost for grid stability prediction & Extremely high accuracy (99.9\%), reliable for stability monitoring & Model explainability issues \\
-{} K. Ananthi et el., [14] & ANN-based forecasting with sectoral energy consumption & Efficient demand-side management, resource optimization & Sensitive to input data quality \\
-{} X. Xue et el., [15] & Interactive system for linking buildings with grids & Load shifting (7.67\%), storage efficiency (71.27\%) & Limited applicability to coal-dependent grids \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-
-% SOURCE: table_002
-\begin{table}[htbp]
-\centering
-\caption{Key Modification}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{ll}
-\toprule
-Hidden Layer modification & Description \\
-\midrule
-{} Batch Normalization & Stabilizes training and accelerates convergence. \\
-{} Dropout Regularization & Prevents overfitting by randomly deactivating neurons. \\
-{} L2 Regularization & Penalizes large weights to reduce model complexity. \\
-{} Cosine Annealing Schedule & Dynamically adjusts learning rates for better optimization. \\
-{} Early Stopping & Prevents overfitting by halting training when validation loss plateaus. \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-
-% SOURCE: table_003
-\begin{table}[htbp]
-\centering
-\caption{UCI Machine Learning Repository Dataset Details}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lll}
-\toprule
-tau1to tau4 & Reaction time (in seconds) of each network participant & [0.5, 10] \\
-\midrule
-{} p1 & Nominal power produced by the supplier node & Positive value equal to -(p2+p3+p4) \\
-{} p2, p3, p4 & Nominal power consumed by consumer nodes & [-2.0, -0.5] \\
-{} g1to g4 & Price elasticity coefficient for each participant & [0.05, 1.00] \\
-{} stab & Maximum real part of the characteristic differential equation root & Continuous value; >0 $\rightarrow$ Unstable, $\leq$0 $\rightarrow$ Stable \\
-{} stabf & Categorical label derived from stab & {"stable", "unstable"} \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-
-% SOURCE: table_004
-\begin{table}[htbp]
-\centering
-\caption{Performance Matrix of Proposed FNN}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{ll}
-\toprule
-Performance Metrics & Performance Metrics \\
-\midrule
-{} Accuracy & 97.73\% \\
-{} Precision & 98.2\% \\
-{} Recall & 97.5\% \\
-{} F1-Score & 97.8\% \\
-{} AUC-ROC & 0.992 \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-
-% SOURCE: table_005
-\begin{table}[htbp]
-\centering
-\caption{Hyperparameter Search Ranges and Optimal Values}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lll}
-\toprule
-Actual Stable & 2,934 (TN) & 54 (FP) \\
-\midrule
-{} Actual Unstable & 80 (FN) & 2,932 (TP) \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-
-% SOURCE: table_006
-\begin{table}[htbp]
-\centering
-\caption{Comparative Performance of Models with Confidence Intervals and Extended Baselines}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lll}
-\toprule
-Hyperparameter & Search Range & Optimal Value \\
-\midrule
-{} Learning Rate & [0.0001, 0.001, 0.01] & 0.001 \\
-{} Batch Size & [16, 32, 64, 128] & 32 \\
-{} Dropout Rate & [0.1, 0.2, 0.3] & 0.2 \\
-{} L2 Regularization ($\lambda$) & [0.0001, 0.001, 0.01] & 0.001 \\
-{} Hidden Layer Sizes & Various combinations* & [64, 32, 16] \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-
-% SOURCE: table_007
-\begin{table}[htbp]
-\centering
-\caption{presents the ablation study results, quantifying the contribution of each architectural component. Batch normalization provided the largest individual improvement (+1.61\% accuracy), highlighting its importance for stable training. Dropout and L2 regularization contributed +0.88\% and +1.28\% respectively, demonstrating their effectiveness in preventing overfitting. The full FNN architecture achieved 97.73\% accuracy, significantly higher than the vanilla FNN without modifications (94.20\%).}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llllllllll}
-\toprule
-Model & Accuracy (\%) $\pm$ 95\% CI & Precision (\%) $\pm$ CI & Recall (\%) $\pm$ CI & F1-Score (\%) $\pm$ CI & AUC-ROC $\pm$ CI & Training Time (s) & Latency (ms/sample) & Training Epochs & Parameters/Notes \\
-\midrule
-{} FNN (Proposed) & 97.73 $\pm$ 0.15 & 98.2 $\pm$ 0.12 & 97.5 $\pm$ 0.18 & 97.8 $\pm$ 0.14 & 0.992 $\pm$ 0.002 & 420 & 1.2 & 85 (early stop) & 5,776 weights \\
-{} Random Forest & 92.5 $\pm$ 0.30 & 93.1 $\pm$ 0.28 & 91.8 $\pm$ 0.35 & 92.4 $\pm$ 0.30 & 0.981 $\pm$ 0.003 & 120 & 2.5 & N/A & 100 trees \\
-{} SVM (RBF Kernel) & 89.7 $\pm$ 0.45 & 90.3 $\pm$ 0.40 & 88.9 $\pm$ 0.50 & 89.6 $\pm$ 0.42 & 0.963 $\pm$ 0.005 & 300 & 4.8 & N/A & C=1.0, $\gamma$=0.1 \\
-{} XGBoost & 94.2 $\pm$ 0.25 & 94.8 $\pm$ 0.22 & 93.5 $\pm$ 0.30 & 94.1 $\pm$ 0.24 & 0.986 $\pm$ 0.003 & 180 & 1.8 & N/A & n\_estimators=200 \\
-{} LightGBM & 93.8 $\pm$ 0.28 & 94.1 $\pm$ 0.25 & 93.5 $\pm$ 0.33 & 93.8 $\pm$ 0.27 & 0.984 $\pm$ 0.003 & 100 & 1.5 & N/A & n\_estimators=150 \\
-{} Shallow MLP (1 layer) & 90.2 $\pm$ 0.40 & 90.8 $\pm$ 0.38 & 89.5 $\pm$ 0.45 & 90.1 $\pm$ 0.40 & 0.958 $\pm$ 0.006 & 200 & 1.0 & 100 & 832 weights \\
-{} LSTM & 91.2 $\pm$ 0.38 & 91.8 $\pm$ 0.35 & 90.5 $\pm$ 0.42 & 91.1 $\pm$ 0.37 & 0.969 $\pm$ 0.005 & 600 & 85.0 & 100 & 18,113 weights \\
-{} CART & 80.1 $\pm$ 0.80 & 81.0 $\pm$ 0.75 & 79.5 $\pm$ 0.85 & 80.2 $\pm$ 0.78 & 0.872 $\pm$ 0.010 & 60 & 0.8 & N/A & max\_depth=10 \\
-{} XGBoost (Vital et al. [13]) & 99.9 $\pm$ 0.05* & N/A & N/A & N/A & N/A & N/A & N/A & N/A & N/A \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-
-% SOURCE: table_008
-\begin{table}[htbp]
-\centering
-\caption{Ablation Study Results for the Proposed FNN Architecture}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lll}
-\toprule
-Model Variant & Accuracy (\%) & Δ Accuracy vs. Full FNN (\%) \\
-\midrule
-{} Full FNN (Proposed) & 97.73 $\pm$ 0.15 & --- \\
-{} Without Batch Normalization & 96.12 $\pm$ 0.25 & -1.61 \\
-{} Without Dropout & 96.85 $\pm$ 0.20 & -0.88 \\
-{} Without L2 Regularization & 96.45 $\pm$ 0.22 & -1.28 \\
-{} Vanilla FNN (No Modifications) & 94.20 $\pm$ 0.35 & -3.53 \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
+\begin{enumerate}
+    \item Accurate traffic simulations are crucial for reliable outcomes, especially when designing and improving Intelligent Transportation Systems (ITS).
+    \item Studies have shown that the way vehicles move greatly affects vehicular networks, influencing how they are set up and how protocols operate.
+    \item Producing accurate traffic simulations that replicate real-world movement patterns at both general and detailed scales is essential for the effective development and evaluation of Vehicle-to-Everything (V2X) networks.
+    \item Obtaining precise road models and validating them with real-world data can be difficult, limiting the availability of essential mobility data for improving connected and automated driving systems.
+\end{enumerate}
 
 % SOURCE: figure_001
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_001.png}
-\caption{Class Distribution}
+\caption{Extracted figure.}
 \label{fig:figure_001}
 \end{figure}
 
@@ -515,160 +191,17 @@ Model Variant & Accuracy (\%) & Δ Accuracy vs. Full FNN (\%) \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_002.png}
-\caption{Feature Distribution of all numerical features}
+\caption{Extracted figure.}
 \label{fig:figure_002}
-\end{figure}
-
-
-% SOURCE: figure_003
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_003.png}
-\caption{KDE plot For Selecting Feature}
-\label{fig:figure_003}
-\end{figure}
-
-
-% SOURCE: figure_004
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_004.png}
-\caption{Correlation Matrix}
-\label{fig:figure_004}
-\end{figure}
-
-
-% SOURCE: figure_005
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_005.png}
-\caption{pair plot for Selecting Feature}
-\label{fig:figure_005}
-\end{figure}
-
-
-% SOURCE: figure_006
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_006.png}
-\caption{Feature Importance}
-\label{fig:figure_006}
-\end{figure}
-
-
-% SOURCE: figure_007
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_007.png}
-\caption{Threshold}
-\label{fig:figure_007}
-\end{figure}
-
-
-% SOURCE: figure_008
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_008.png}
-\caption{Box plot For Outlier Detection}
-\label{fig:figure_008}
-\end{figure}
-
-
-% SOURCE: figure_009
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_009.png}
-\caption{Scalability Analysis}
-\label{fig:figure_009}
-\end{figure}
-
-
-% SOURCE: figure_010
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_010.png}
-\caption{FNN architecture}
-\label{fig:figure_010}
-\end{figure}
-
-
-% SOURCE: figure_011
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_011.png}
-\caption{Confusion Matrix}
-\label{fig:figure_011}
-\end{figure}
-
-
-% SOURCE: figure_012
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_012.png}
-\caption{Accuracy Validation}
-\label{fig:figure_012}
-\end{figure}
-
-
-% SOURCE: figure_013
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_013.png}
-\caption{Validation Accuracy Comparison}
-\label{fig:figure_013}
-\end{figure}
-
-
-% SOURCE: figure_014
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_014.png}
-\caption{Efficiency Comparison}
-\label{fig:figure_014}
-\end{figure}
-
-
-% SOURCE: figure_015
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_015.png}
-\caption{Comparison graph}
-\label{fig:figure_015}
-\end{figure}
-
-
-% SOURCE: figure_016
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_016.png}
-\caption{. confusion matrix, precision, recall, F1-score, and ROC-AUC alongside accuracy for imbalanced evaluation.}
-\label{fig:figure_016}
-\end{figure}
-
-
-% SOURCE: figure_017
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_017.png}
-\caption{Extracted figure.}
-\label{fig:figure_017}
-\end{figure}
-
-
-% SOURCE: figure_018
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_018.png}
-\caption{Extracted figure.}
-\label{fig:figure_018}
 \end{figure}
 
 
 % SOURCE: equation_001
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-X=[tau1,tau2,tau3,tau4,p1,p2,p3,p4,g1,g2,g3,g4]
+Mesa has the ability to provide precise and dependable analysis in intricate urban environments. This is because the intricacy of urban traffic dynamics necessitates precise and dependable traffic models. Mesa, then, provides a structured organization of the underlying issues in the traffic simulation challenge. Researchers have the ability to examine different methods within a well-organized and repeatable framework. The driver's behavior, traffic flow, and environmental impacts are the three main elements of traffic simulation. Mesa can help to enhance the comprehension of these factors, assist in designing simulations, direct data collection, and fine-tune and confirm models. When working with GIS-based urban traffic simulations, Mesa's assessment criteria are always important to me as they guarantee the reliability and relevance of the traffic models for real-world application.
 $}
+\tag{10}
 \label{eq:equation_001}
 \end{equation}
 
@@ -676,183 +209,134 @@ $}
 % SOURCE: equation_002
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Y \in {"stable","unstable"}
+NetworkX is the main Python library used for handling, generating, and examining intricate networks. It is highly beneficial for researching traffic simulations. Its flexibility enables the precise simulation of relationships among roads, intersections, vehicles, and traffic signals- the key elements in urban traffic systems. The increasing vehicle flow in modern transportation networks necessitates more sophisticated tools beyond NetworkX due to the rising complexity trend. By utilizing live data, researchers are able to create different traffic scenarios that involve flow, optimizing routes, and patterns of congestion, among other factors. Afterwards, NetworkX plays a vital role in enhancing traffic management and infrastructure planning through dynamic traffic simulation.
 $}
+\tag{11}
 \label{eq:equation_002}
 \end{equation}
+
+
+% SOURCE: section_methodology
+\section{Methodology}
+\label{sec:methodology}
+% SOURCE: paragraph_006
+\subsection{Data Gathering}
+This research suggests a city traffic simulation model using the Mesa framework for agent-based modeling, enhanced by the 'OSMnx' library to include actual road network data from Open-Street-Map.
+% SOURCE: paragraph_007
+\subsection{Agent-Based Modeling (Mesa)}
+Different types of vehicles are simulated as agents exhibiting distinct movement patterns and engagements. Every agent stands for one specific vehicle moving through the road system.
+% SOURCE: paragraph_008
+\subsection{Simulation of Traffic}
+Accurate replication of traffic dynamics, including vehicle movements, congestion patterns, and intersections. The simulation models traffic flow, capturing real-time congestion points and movement trends.
+% SOURCE: paragraph_009
+\subsection{Visualization}
+Simulation outcomes are shown on lively traffic maps, allowing for the visual observation of vehicle actions, congestion development, and changes in flow over time.
+% SOURCE: paragraph_010
+\subsection{Performance Metrics}
+Assess the influence of the traffic model by analyzing travel times, fuel consumption, and emissions as essential performance indicators. It assists in evaluating the efficiency of various traffic management strategies.
+% SOURCE: paragraph_011
+\subsection{Verification and Examination of the Model}
+The model is checked with actual traffic data and the output is examined for potential improvements, helping urban planners and decision-makers in creating flexible traffic management strategies.
+% SOURCE: paragraph_012
+\subsection{Overview of the Traffic Simulation Model}
+% SOURCE: paragraph_013
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.4\textwidth]{Figure-2 Working Prototype}
+  \caption{First, the conceptual world of geographic data is transformed into a graph model that represents the road network. Vehicles are defined as autonomous agents within the system, each driving on a specific predefined route over the road network. Vehicle agents are programmed to have distinct movement behaviors, that is, dynamic adjustment of speed and rerouting based on the presence of traffic lights and congestion. Traffic lights are also implemented as agents regulating junctions and changes in the flow of the vehicle, as per predefined light cycles.}
+\end{figure}
+% SOURCE: paragraph_014
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.4\textwidth]{Figure-3 Road Network}
+  \caption{To simulate congestion, we introduce random delays and bottlenecks within the road network, allowing for realistic traffic behavior in urban scenarios. The simulation runs through multiple steps, during which vehicles navigate their routes, interact with traffic lights, and encounter congestion, mirroring real-world traffic dynamics.}
+\end{figure}
+% SOURCE: paragraph_015
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.4\textwidth]{Figure-4 GUI Of The Model}
+  \caption{This simulation output provides travel times, congestion hotspots, fuel consumption, and levels of pollution to urban planners, policymakers, and transportation authorities. It investigates a number of traffic management strategies designed to enhance urban mobility and reduce traffic-related problems in fast-growing cities by changing parameters like the number of vehicles, the timing of traffic lights, and road network characteristics.}
+\end{figure}
+
+% SOURCE: figure_003
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_003.png}
+\caption{Extracted figure.}
+\label{fig:figure_003}
+\end{figure}
 
 
 % SOURCE: equation_003
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-f:X \rightarrow Y,
+The SUMO simulator and real traffic data are taken into consideration in order to investigate the effects of self-driving automobiles in a variety of on-road vehicles. This shift to fully autonomous vehicles is supported by the daily variances, including flow and speed records in Gothenburg for the years 2002 and 2019. Various ratios of human-operated versus self-driving cars are simulated in this research's studies to identify potential problem areas during this shift. Road safety and traffic flow efficiency are taken into consideration while evaluating important metrics like lane changes and traffic conflicts. Results: The benefits of totally autonomous traffic are different from those of mixed traffic, underscoring the necessity of modifying fully automated vehicle behavior in actual traffic scenarios.
 $}
+\tag{17}
 \label{eq:equation_003}
 \end{equation}
+
+
+% SOURCE: section_conclusion
+\section{Conclusion}
+\label{sec:conclusion}
+% SOURCE: paragraph_016
+This study introduces a sophisticated urban traffic simulation model that incorporates real road network data from Open-Street-Map using ‘OSMnx’ within the Mesa framework for agent-based modeling. The suggested model effectively replicated the authentic characteristics of traffic flow in urban road networks, including behavior, movements, and congestions. The outcomes will also be displayed visually, enabling the tracking of vehicle flow, detection of traffic bottlenecks, and comprehension of the development of interactions among traffic signals, cars, and road conditions as time progresses.
+Through the simulation of multiple vehicle kinds and traffic management techniques, this model offers valuable insights into urban traffic systems. The model is a vital tool for city planners, decision-makers, and transportation officials since it analyzes patterns in traffic congestion and vehicle behavior. Making well-informed decisions helps to enhance traffic control, lessen congestion, and maximize the effectiveness of urban road networks.
+Overall, this model offers a scalable and adaptable structure for simulating traffic flow in various urban settings. This model, which combines real-world relevance with agent-based simulation capabilities, is a crucial tool for addressing the growing challenges of traffic congestion in modern cities. It is essential for improving planning, sustainability, and transportation systems.
+
+% SOURCE: figure_004
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_004.png}
+\caption{Extracted figure.}
+\label{fig:figure_004}
+\end{figure}
 
 
 % SOURCE: equation_004
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Accuracy=Number of Correct PredictionsTotal Number of Samples
+Techniques for adjusting traffic signals to improve the efficiency of traffic flow are presented. The essay highlights the importance of adaptable traffic management systems in lowering traffic by optimizing traffic signal layouts. This method makes use of reinforcement learning, in which a policy function is created by experimenting with the environment in order to maximize rewards. For crowded metropolitan networks, a Deep Q-Networks based control architecture is suggested. The learning process is improved by integrating different state data from upstream and downstream traffic situations. Large-scale traffic signal management research is made possible through the use of the open-source SUMO traffic simulator in experimentation..
 $}
+\tag{18}
 \label{eq:equation_004}
 \end{equation}
 
 
-% SOURCE: equation_005
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-H(l)= \sigma (W(l)H(l-1)+b(l))
-$}
-\label{eq:equation_005}
-\end{equation}
+\bibliographystyle{elsarticle-num} 
+%%  \bibliography{<your bibdatabase>}
 
+%% else use the following coding to input the bibitems directly in the
+%% TeX file.
 
-% SOURCE: equation_006
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-Hl=DropoutHl,p
-$}
-\label{eq:equation_006}
-\end{equation}
-
-
-% SOURCE: equation_007
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-Y= \sigma WLHL-1+bL
-$}
-\label{eq:equation_007}
-\end{equation}
-
-
-% SOURCE: equation_008
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-Lerg=-1Ni=1NYilogYi+1-Yilog1-Yi+ \lambda l=1L|Wl|22
-$}
-\label{eq:equation_008}
-\end{equation}
-
-
-% SOURCE: equation_009
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-Lerg=L+ \lambda l=1L|Wl|22
-$}
-\label{eq:equation_009}
-\end{equation}
-
-
-% SOURCE: equation_010
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
- \theta t+1= \theta t-η⋅mtvt+ \epsilon 
-$}
-\label{eq:equation_010}
-\end{equation}
-
-
-% SOURCE: equation_011
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-ηt=ηmin+12ηmax-ηmin1+cosTtTmax \pi 
-$}
-\label{eq:equation_011}
-\end{equation}
-
-
-% SOURCE: equation_012
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-O(N \times E \times PP= \sum l​(nl-1​ \times nl​) \approx 5,776
-$}
-\label{eq:equation_012}
-\end{equation}
-
+%% Refer following link for more details about bibliography and citations.
+%% https://en.wikibooks.org/wiki/LaTeX/Bibliography_Management
 
 \begin{thebibliography}{10}
-\bibitem{ref1} Alazab, M., Khan, S., Krishnan, S. S. R., Pham, Q. V., Reddy, M. P. K., and Gadekallu, T. R. (2020). A multidirectional LSTM model for predicting the stability of a smart grid. IEEE Access 8, 85454--85463. doi:10.1109/ACCESS.2020.2991067
-\bibitem{ref2} Almetwally, E. M., and Meraou, M. (2022). Application of environmental data with new extension of nadarajah-haghighi distribution. Comput. J. Math. Stat. Sci. 1, 26--41. doi:10.21608/cjmss.2022.271186
+\bibitem{ref1} Tianrui Zhang, Jianan Xu, Sirui Cong, Chuansheng Qu, Weibo Zhao,”A Hybrid Method of Traffic Congestion Prediction and Control”, vol.2023, pp.36471 - 36491,11 April 2023.
+\bibitem{ref2} X. Luo, D. Li, Y. Yang, and S. Zhang, ‘‘Spatiotemporal traffic flow prediction with KNN and LSTM,’’ J. Adv. Transp., vol. 2019, pp. 1--10, Feb. 2019.
+\bibitem{ref3} F.Zhao,G.-Q.Zeng,andK.-D.Lu,‘‘EnLSTM-WPEO:Short-termtraffic flow prediction by ensemble LSTM, NNCT weight integration, and pop- ulation extremal optimization,’’ IEEE Trans. Veh. Technol., vol. 69, no. 1, pp. 101--113, Jan. 2020.
+\bibitem{ref4} V. Osipov, V. Nikiforov, N. Zhukova, and D. Miloserdov, ‘‘Urban traffic flows forecasting by recurrent neural networks with spiral structures of layers,’’ Neural Comput. Appl., vol. 32, no. 18, pp. 14885--14897, 2020.
+\bibitem{ref5} P. He, G. Jiang, S.-K. Lam, and Y. Sun, ‘‘Learning heterogeneous traffic patterns for travel time prediction of bus journeys,’’ Inf. Sci., vol. 512, pp. 1394--1406, Feb. 2020.
+\bibitem{ref6} Fathianpour, A., Evans, B., Babaeian Jelodar, M. et al. Environmental factors in tsunami evacuation simulation: topography, traffic jam, human behaviour. Nat Hazards (2024). https://doi.org/10.1007/s11069-024-06714-x
+\bibitem{ref7} J. Harri, F. Filali and C. Bonnet, "Mobility models for vehicular ad hoc networks: A survey and taxonomy", IEEE Commun. Surveys Tuts., vol. 11, no. 4, pp. 19-41, 4th Quart. 2009.
+\bibitem{ref8} S. Uppoor, O. Trullols-Cruces, M. Fiore and J. M. Barcelo-Ordinas, "Generation and analysis of a large-scale urban vehicular mobility dataset", IEEE Trans. Mobile Comput., vol. 13, no. 5, pp. 1061-1075, May 2014.
+\bibitem{ref9} Juan Jesús Gonzalez-Delicado, Javier Gozalvez, Jesús Mena-Oreja, Miguel Sepulcre, Baldomero Coll-Perales,”Alicante-Murcia Freeway Scenario: A High-Accuracy and Large-Scale Traffic Simulation Scenario Generated Using a Novel Traffic Demand Calibration Method in SUMO”vol 9,pp154423 - 154434,08 November 2021.
+\bibitem{ref10} Thomas D. Pike "Computational tools to support analysis and decision making", Proc. SPIE 11006, Artificial Intelligence and Machine Learning for Multi-Domain Operations Applications, 110060O (10 May 2019);https://doi.org/10.1117/12.2518693
+\bibitem{ref11} Jacob P. Cherian, Jubilant J. Kizhakkethottam , Aneena Ann Alexander ,’’A Comparative Review on Different Social Network Analytical Tools”11 November 2020, Springer, Cham.
+\bibitem{ref12} G. Boeing, "OSMnx: A Python package to work with graph-theoretic OpenStreetMap street networks", J. Open Source Softw., vol. 2, no. 12, pp. 215, Apr. 2017.
+\bibitem{ref13} G. Boeing, "OSMNX: New methods for acquiring constructing analyzing and visualizing complex street networks", Comput. Environ. Urban Syst., vol. 65, pp. 126-139, 2017, [online] Available: https://doi.org/10.1016/
+\bibitem{ref14} M. Haklay and P. Weber, "OpenStreetMap: User-generated street maps", IEEE Pervasive Comput., vol. 7, no. 4, pp. 12-18, Oct. 2008.
+\bibitem{ref15} Balázs Varga, Tamás Ormándi,Tamás_Tettamanti’’EGO-Centric, Multi-Scale Co-Simulation to Tackle Large Urban Traffic Scenarios’’,vol 11,08 June 2023.pp. 57437 - 57447
+\bibitem{ref16} Zuping Cao; Lili Lu; Chen Chen; Xu Chen,’’Modeling and Simulating Urban Traffic Flow Mixed With Regular and Connected Vehicles”,pp10392 - 10399,08 January 2021
+\bibitem{ref17} Eleonora Andreotti, Selpi, Pinar Boyraz,”Potential impact of autonomous vehicles in mixed traffic from simulation using real traffic flow”pp.1 - 15,Vol 6,March 2023.
+\bibitem{ref18} Ei Ei Mon, Hideya Ochiai, Chaodit Aswakul”Application of Traffic Light Control in Oversaturated Urban Network Using Multi-Agent Deep Reinforcement Learning”pp.82384 - 82395,vol.12, 06 May 2024
 \end{thebibliography}
-\bigskip
-\noindent This was produced by typing:
-\medskip
-\begin{verbatim}
-\begin{thebibliography}{10}
-\bibitem{ref1} Alazab, M., Khan, S., Krishnan, S. S. R., Pham, Q. V., Reddy, M. P. K., and Gadekallu, T. R. (2020). A multidirectional LSTM model for predicting the stability of a smart grid. IEEE Access 8, 85454--85463. doi:10.1109/ACCESS.2020.2991067
-\bibitem{ref2} Almetwally, E. M., and Meraou, M. (2022). Application of environmental data with new extension of nadarajah-haghighi distribution. Comput. J. Math. Stat. Sci. 1, 26--41. doi:10.21608/cjmss.2022.271186
-\end{thebibliography}
-\end{verbatim}
-\bigskip
-\noindent Each entry takes the form:
-\begin{verbatim}
-\bibitem{key}%n Bibliography entry
-\end{verbatim}
-where `\texttt{key}' is the tag that is to be used as an argument for the \verb"\cite{}" commands in the text of the article and `\texttt{Bibliography entry}' is the material that is to appear in the list of references, suitably formatted. The commands
-\begin{verbatim}
-\usepackage[numbers,sort&compress]{natbib}
-\bibpunct[, ]{[}{]}{,}{n}{,}{,}
-\renewcommand\bibfont{\fontsize{10}{12}\selectfont}
-\end{verbatim}
-need to be included in the preamble of your .tex file in order to generate the citations and bibliography as described above.
 
-Instead of typing the bibliography by hand, you may prefer to create the list of references using a \textsc{Bib}\TeX\ database. In order to do this, the \texttt{tfq.bst} file needs to be in your working folder or an appropriate directory, and the lines
-\begin{verbatim}
-\bibliographystyle{tfq}
-\bibliography{interacttfqsample}
-\end{verbatim}
-included where the list of references is to appear, where \texttt{tfq.bst} is the name of the \textsc{Bib}\TeX\ bibliography style file for Taylor \& Francis' Reference Style Q and \texttt{interacttfqsample.bib} is the bibliographic database included with the \textsf{Interact}-TFQ \LaTeX\ bundle (to be replaced with the name of your own .bib file). \LaTeX/\textsc{Bib}\TeX\ will extract from your .bib file only those references that are cited in your .tex file and list them in the References section.
-
-Please include a copy of your .bib file and/or the final generated .bbl file among your source files if your .tex file does not contain a reference list in a \texttt{thebibliography} environment.
-
-
-\section{Appendices}
-
-Any appendices should be placed after the list of references, beginning with the command \verb"\appendix" followed by the command \verb"\section" for each appendix title, e.g.
-\begin{verbatim}
-\appendix
-\section{This is the title of the first appendix}
-\section{This is the title of the second appendix}
-\end{verbatim}
-produces:\medskip
-
-\noindent\textbf{Appendix A. This is the title of the first appendix}\medskip
-
-\noindent\textbf{Appendix B. This is the title of the second appendix}\medskip
-
-\noindent Subsections, equations, figures, tables, etc.\ within appendices will then be automatically numbered as appropriate. Some theorem-like environments may need to have their counters reset manually (e.g.\ if they are not numbered within sections in the main text). You can achieve this by using \verb"\numberwithin{remark}{section}" (for example) just after the \verb"\appendix" command.
-
-Note that if the \verb"endfloat" package is used on a document containing any appendices, the \verb"\processdelayedfloats" command must be included immediately before the \verb"\appendix" command in order to ensure that the floats belonging to the main body of the text are numbered as such.
-
-%\processdelayedfloats %%% See above for an explanation of why this command might be needed here.
-
-\appendix
-
-\section{Troubleshooting}
-
-Authors may occasionally encounter problems with the preparation of a manuscript using \LaTeX. The appropriate action to take will depend on the nature of the problem:
-\begin{enumerate}
-\item[(i)] If the problem is with \LaTeX\ itself, rather than with the actual macros, please consult an appropriate \LaTeXe\ manual for initial advice. If the solution cannot be found, or if you suspect that the problem does lie with the macros, then please contact Taylor \& Francis for assistance (\texttt{latex.helpdesk@tandf.co.uk}), clearly stating the title of the journal to which you are submitting.
-\item[(ii)] Problems with page make-up (e.g.\ occasional overlong lines of text; figures or tables appearing out of order): please do not try to fix these using `hard' page make-up commands -- the typesetter will deal with such problems. (You may, if you wish, draw attention to particular problems when submitting the final version of your manuscript.)
-\item[(iii)] If a required font is not available on your system, allow \TeX\ to substitute the font and specify which font is required in a covering letter accompanying your files.
-\end{enumerate}
-
-
-\section{Obtaining the template and class file}
-
-\subsection{Via the Taylor \& Francis website}
-
-This article template and the \texttt{interact} class file may be obtained via the `Instructions for Authors' pages of selected Taylor \& Francis journals.
-
-Please note that the class file calls up the open-source \LaTeX\ packages booktabs.sty, epsfig.sty and rotating.sty, which will, for convenience, unpack with the downloaded template and class file. The template calls for natbib.sty and subfig.sty, which are also supplied for convenience.
-
-
-\subsection{Via e-mail}
-
-This article template, the \texttt{interact} class file and the associated open-source \LaTeX\ packages are also available via e-mail. Requests should be addressed to \texttt{latex.helpdesk@tandf.co.uk}, clearly stating for which journal you require the template and class file.
-
-
-\end{table}
 \end{document}
+\end{document}
+
+\endinput
+%%
+%% End of file `elsarticle-template-num.tex'.

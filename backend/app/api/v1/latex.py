@@ -164,6 +164,24 @@ def _sanitize_final_latex(content: str) -> str:
     # 2.5 Strip hallucinated python LaTeX commands that cause crash
     content = _re.sub(r'\\(if|else|fi|load|print|new|predicted|fault)\b', r'\1', content)
     
+    # 2.6 Fix AI hallucinated array/tabular environments in text mode
+    content = content.replace(r"\begin{array}", r"\begin{tabular}")
+    content = content.replace(r"\end{array}", r"\end{tabular}")
+    
+    # Strip stray \tabularnewline outside of tabulars which cause infinite loops in some classes
+    content = _re.sub(r'\\begin\{table\}\[.*?\]\s*\\tabularnewline', r'\\begin{table}[htbp]', content)
+    content = _re.sub(r'\\begin\{table\*?\}\[.*?\]\s*\\tabularnewline', r'\\begin{table}[htbp]', content)
+    content = content.replace(r"\begin{table}[htbp]\n\tabularnewline", r"\begin{table}[htbp]")
+    
+    # Unescape \& and \textbackslash{}\textbackslash{} inside hallucinated tables
+    def unescape_tabular(match):
+        tabular_content = match.group(0)
+        tabular_content = tabular_content.replace(r"\&", "&")
+        tabular_content = tabular_content.replace(r"\textbackslash{}\textbackslash{}", r"\\")
+        return tabular_content
+    
+    content = _re.sub(r'\\begin\{tabular\}.*?\\end\{tabular\}', unescape_tabular, content, flags=_re.DOTALL)
+    
     # 3. Fix mismatched environments: find unclosed \begin{X} without \end{X}
     env_pattern = _re.compile(r'\\begin\{(\w+\*?)\}')
     end_pattern_template = r'\\end\{%s\}'
@@ -289,7 +307,11 @@ async def classify_document(
     combined_text = "\n\n".join(all_text)
 
     # Classify using local regex — instant, no AI
-    classified = classify_sections(combined_text)
+    elements = metadata.get("elements", [])
+    if elements:
+        classified = classify_sections({"elements": elements})
+    else:
+        classified = classify_sections(combined_text)
 
     # Preserve tables, figures, and equations from document metadata
     if "tables" in metadata:
@@ -355,6 +377,20 @@ async def ai_classification(
             "content": item.get("content", ""),
         })
         
+    metadata = project.metadata_json or {}
+    elements = metadata.get("elements", [])
+    
+    # Reconstruct page_range by matching AI section content back to original spatial elements
+    for sec in sections:
+        content = sec["content"]
+        pages = set()
+        for el in elements:
+            text = el.get("text", "")
+            if text and len(text) > 15 and text in content:
+                pages.add(el.get("page", 1))
+        # Fallback if exact matching fails (rare, but possible if AI heavily reformatted text)
+        sec["page_range"] = sorted(list(pages)) if pages else []
+
     classified = {
         "title": "AI Extracted",
         "authors": "AI Extracted",

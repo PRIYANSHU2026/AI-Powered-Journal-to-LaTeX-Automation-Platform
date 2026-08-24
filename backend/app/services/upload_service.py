@@ -207,6 +207,17 @@ class UploadService:
                 current_metadata["figures"] = current_metadata.get("figures", []) + extracted_figures
                 current_metadata["equations"] = current_metadata.get("equations", []) + equations_meta
                 current_metadata["audit"] = document_ir.audit.model_dump()
+                
+                # We must save legacy_elements (with page mappings) so AI classification can rebuild page_range
+                legacy_elements = []
+                for el in document_ir.get_all_elements_sorted():
+                    legacy_elements.append({
+                        "type": el.type.upper(),
+                        "page": el.page,
+                        "text": getattr(el, 'content', getattr(el, 'heading', getattr(el, 'raw_text', ''))),
+                    })
+                current_metadata["elements"] = current_metadata.get("elements", []) + legacy_elements
+                
                 project.metadata_json = current_metadata
 
                 # Convert IR to classified sections for template_filler compatibility
