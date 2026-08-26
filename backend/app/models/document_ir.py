@@ -262,27 +262,40 @@ class DocumentIR(BaseModel):
         sections_list = []
         for sec in self.sections:
             child_texts = []
+            page_set = set()
+            # (page -> [min_y, max_y]) of this section's content on that page —
+            # lets template_filler place media on the correct side of a section
+            # boundary when two sections share a page, instead of always
+            # bucketing shared-page media into whichever section comes first.
+            page_y_ranges: dict[int, list[float]] = {}
+            if sec.page:
+                page_set.add(sec.page)
+                if sec.bbox:
+                    page_y_ranges[sec.page] = [sec.bbox.y0, sec.bbox.y1]
             for pid in sec.content_ids:
                 for p in self.paragraphs:
                     if p.id == pid:
                         child_texts.append(p.content)
+                        if p.page:
+                            page_set.add(p.page)
+                            if p.bbox:
+                                rng = page_y_ranges.setdefault(p.page, [p.bbox.y0, p.bbox.y1])
+                                rng[0] = min(rng[0], p.bbox.y0)
+                                rng[1] = max(rng[1], p.bbox.y1)
                         break
 
-            content = "\n".join(child_texts)
-            page_set = set()
-            if sec.page:
-                page_set.add(sec.page)
-            for pid in sec.content_ids:
-                for p in self.paragraphs:
-                    if p.id == pid and p.page:
-                        page_set.add(p.page)
-                        break
+            # NOTE: paragraphs must be joined with a blank line, not a single
+            # newline — template_filler splits sections back into individual
+            # paragraphs on "\n{2,}". Joining with "\n" silently merges every
+            # paragraph in a section into one block downstream.
+            content = "\n\n".join(child_texts)
 
             sections_list.append({
                 "type": sec.section_type,
                 "heading": sec.heading,
                 "content": content,
                 "page_range": sorted(page_set) if page_set else [],
+                "page_y_ranges": {str(k): v for k, v in page_y_ranges.items()},
             })
 
         # Inject references back into sections_list for template_filler

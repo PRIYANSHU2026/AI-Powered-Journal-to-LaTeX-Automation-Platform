@@ -714,6 +714,39 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
 
     has_any_pages = any(pages for sec, pages in body_sections)
 
+    # When a page is shared by two sections (e.g. Introduction ends and
+    # Methodology begins on the same physical page), page-membership alone
+    # can't tell which section a media item on that page belongs to — it
+    # would always resolve to whichever section is checked first. Use the
+    # section's Y-extent on that page (from page_y_ranges) to pick whichever
+    # section's content had actually started, by that vertical position, on
+    # that page — i.e. the section actively being read where the media sits.
+    def _best_section_for_media(media_page, media_y0) -> Optional[int]:
+        candidates = [idx for idx, (sec, pages) in enumerate(body_sections) if media_page in pages]
+        if len(candidates) <= 1:
+            return candidates[0] if candidates else None
+        best_idx, best_y0 = None, None
+        for idx in candidates:
+            y_range = (body_sections[idx][0].get("page_y_ranges") or {}).get(str(media_page))
+            if not y_range:
+                continue
+            sec_y0 = y_range[0]
+            if sec_y0 <= media_y0 and (best_y0 is None or sec_y0 > best_y0):
+                best_y0, best_idx = sec_y0, idx
+        return best_idx if best_idx is not None else candidates[0]
+
+    def _media_y0(item: dict) -> float:
+        bbox = item.get("bbox")
+        return bbox[1] if bbox and len(bbox) == 4 else 0
+
+    media_section_idx: dict = {}
+    for tbl in tables:
+        media_section_idx[tbl.get("id", id(tbl))] = _best_section_for_media(tbl.get("page", 0), _media_y0(tbl))
+    for fig in figures:
+        media_section_idx[fig.get("id")] = _best_section_for_media(fig.get("page", 0), _media_y0(fig))
+    for eq in equations:
+        media_section_idx[eq.get("id", id(eq))] = _best_section_for_media(eq.get("page", 0), _media_y0(eq))
+
     para_global_idx = 0  # Global paragraph counter for traceability
 
     for sec_idx, (sec, pages) in enumerate(body_sections):
@@ -821,15 +854,20 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                         continue
                     eq_text = (eq.get("latex") or "")
                     if f"({eq_num})" in eq_text or str(e_idx + 1) == eq_num:
-                        body_parts.append(f"\n% SOURCE: {eq_id} (inline)")
-                        body_parts.append(equation_agent.process_all([eq]) + "\n")
+                        eq_block = equation_agent.process_all([eq])
+                        if eq_block:
+                            body_parts.append(f"\n% SOURCE: {eq_id} (inline)")
+                            body_parts.append(eq_block + "\n")
                         placed_media.add(eq_id)
                         break
         
         # Spatial media placement (Fallback for unreferenced media)
         is_last_body = (sec_idx == len(body_sections) - 1)
         
-        def _should_place_media(media_list, media_idx, media_page):
+        def _should_place_media(media_list, media_idx, media_page, media_id=None):
+            resolved = media_section_idx.get(media_id)
+            if resolved is not None:
+                return resolved == sec_idx
             if pages and media_page in pages:
                 return True
             if not has_any_pages and body_sections:
@@ -844,30 +882,32 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
             tbl_id = tbl.get("id", id(tbl))
             if tbl_id in placed_media:
                 continue
-            if _should_place_media(tables, t_idx, tbl.get("page", 0)):
+            if _should_place_media(tables, t_idx, tbl.get("page", 0), tbl_id):
                 body_parts.append(f"\n% SOURCE: {tbl_id}")
                 body_parts.append(table_agent.process_all([tbl]) + "\n")
                 placed_media.add(tbl_id)
-        
+
         # Place figures that belong to this section's pages
         for f_idx, fig in enumerate(figures):
             fig_id = fig.get("id")
             if fig_id in placed_media:
                 continue
-            if _should_place_media(figures, f_idx, fig.get("page", 0)):
+            if _should_place_media(figures, f_idx, fig.get("page", 0), fig_id):
                 fig = _get_actual_image_name(fig)
                 body_parts.append(f"\n% SOURCE: {fig_id}")
                 body_parts.append(figure_agent.process_all([fig]) + "\n")
                 placed_media.add(fig_id)
-        
+
         # Place equations that belong to this section's pages
         for e_idx, eq in enumerate(equations):
             eq_id = eq.get("id", id(eq))
             if eq_id in placed_media:
                 continue
-            if _should_place_media(equations, e_idx, eq.get("page", 0)):
-                body_parts.append(f"\n% SOURCE: {eq_id}")
-                body_parts.append(equation_agent.process_all([eq]) + "\n")
+            if _should_place_media(equations, e_idx, eq.get("page", 0), eq_id):
+                eq_block = equation_agent.process_all([eq])
+                if eq_block:
+                    body_parts.append(f"\n% SOURCE: {eq_id}")
+                    body_parts.append(eq_block + "\n")
                 placed_media.add(eq_id)
         
         body_parts.append("")
