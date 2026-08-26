@@ -146,8 +146,23 @@ def _is_table_caption(text: str) -> bool:
 def _is_equation_block(text: str) -> bool:
     """Detect if a text block is a display equation."""
     stripped = text.strip()
-    has_number = bool(re.search(r'\(\d+\)$|\[\d+\]$', stripped))
-    has_math = bool(re.search(r'[=+\-*/∑∏∫∞<>]', stripped))
+    if not stripped:
+        return False
+
+    # Equations are short expressions, not paragraphs of prose. Reject
+    # anything that reads like normal sentences before checking math cues —
+    # otherwise a body paragraph that happens to end in a citation like
+    # "...in their studies (3)" gets misread as an equation.
+    word_count = len(stripped.split())
+    sentence_enders = len(re.findall(r'[.!?](?:\s|$)', stripped))
+    if word_count > 20 or sentence_enders > 1:
+        return False
+
+    has_number = bool(re.search(r'\(\d+[a-zA-Z]?\)$|\[\d+[a-zA-Z]?\]$', stripped))
+    # A bare hyphen is deliberately excluded here — hyphenated words
+    # ("state-of-the-art", "well-known") are common in prose and would
+    # otherwise trip this on their own. Require an actual math operator/symbol.
+    has_math = bool(re.search(r'[=+*/∑∏∫∞≤≥≠≈±×÷<>]', stripped))
     has_commands = bool(re.search(r'\\[a-zA-Z]+', stripped))
     math_density = sum(not c.isalnum() and not c.isspace() for c in stripped) / max(len(stripped), 1)
 

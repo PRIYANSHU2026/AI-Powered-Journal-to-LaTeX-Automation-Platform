@@ -145,6 +145,26 @@ def _make_label(heading: str) -> str:
     return label.strip("_")
 
 
+# Strict Roman numeral pattern (1-3999, well-formed only) — IEEE-style papers
+# conventionally number tables "TABLE I", "TABLE II", etc. instead of digits.
+_ROMAN_NUMERAL_RE = r"M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})"
+
+
+def _roman_to_int(s: str) -> Optional[int]:
+    """Convert a Roman numeral string to an int, or None if invalid/empty."""
+    values = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+    s = s.upper()
+    if not s or not all(c in values for c in s):
+        return None
+    total = 0
+    prev = 0
+    for ch in reversed(s):
+        val = values[ch]
+        total = total - val if val < prev else total + val
+        prev = max(prev, val)
+    return total
+
+
 def _parse_authors_for_ieee(raw_authors: str, sections: list = None, author_elements: list = None) -> str:
     """Parse raw authors block into IEEE author block format."""
     
@@ -254,7 +274,6 @@ def _parse_authors_generic(raw_authors: str, sections: list = None, author_eleme
     """Parse authors for generic templates like Springer sn-jnl."""
     # If the user or AI provided raw LaTeX author block, use it directly
     if "\\author" in raw_authors:
-        import re
         sanitized = re.sub(r'^[^\\]*\\author', r'\\author', raw_authors, flags=re.MULTILINE)
         sanitized = re.sub(r'\n\s*\n', '\n', sanitized) # Prevent Paragraph ended before \author was complete
         return sanitized
@@ -309,7 +328,6 @@ def _parse_authors_generic(raw_authors: str, sections: list = None, author_eleme
 def _parse_authors_standard(raw_authors: str, sections: list = None, author_elements: list = None) -> str:
     """Parse authors for standard LaTeX templates (ACM, Elsevier, Nature)."""
     if "\\author" in raw_authors:
-        import re
         sanitized = re.sub(r'^[^\\]*\\author', r'\\author', raw_authors, flags=re.MULTILINE)
         sanitized = re.sub(r'\n\s*\n', '\n', sanitized) # Prevent Paragraph ended before \author was complete
         return sanitized
@@ -469,7 +487,6 @@ def _fill_custom_template_naive(
     """Fallback naive substitution for custom templates lacking placeholders.
     Finds the \\begin{document}...\\end{document} and replaces contents, and manually swaps out \\title and \\author if present.
     """
-    import re
     from app.agents.reference_agent import reference_agent
     
     safe_title = _escape_latex(title)
@@ -651,7 +668,6 @@ def _fill_with_placeholders(
     
     if not ref_items:
         # If no references found, remove the empty bibliography block to prevent "missing \item" LaTeX errors
-        import re
         result = re.sub(r'\\begin\{thebibliography\}\{.*?\}\s*\{\{REFERENCES\}\}\s*\\end\{thebibliography\}', '', result)
         result = result.replace("{{REFERENCES}}", "")
     else:
@@ -668,7 +684,6 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
     
     Adds SOURCE traceability comments for every element.
     """
-    import re
     skip_types = {"abstract", "keywords", "references", "acknowledgments", "author", "affiliation", "email", "orcid"}
     body_parts = []
     
@@ -721,9 +736,97 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                 continue
             para_global_idx += 1
             body_parts.append(f"% SOURCE: paragraph_{para_global_idx:03d}")
+            
+            # 1. Format bullet points
+            # If any line in the paragraph starts with a bullet point character, wrap it in itemize
+            if re.search(r'^\s*(?:[-*•]|\d+\.)\s+', para, flags=re.MULTILINE):
+                lines = para.split('\n')
+                list_lines = []
+                in_list = False
+                for line in lines:
+                    line_strip = line.strip()
+                    # Check if line starts with bullet marker
+                    if re.match(r'^(?:[-*•]|\d+\.)\s+', line_strip):
+                        if not in_list:
+                            list_lines.append("\\begin{itemize}")
+                            in_list = True
+                        # Replace bullet marker with \item
+                        cleaned_line = re.sub(r'^(?:[-*•]|\d+\.)\s+', '', line_strip)
+                        list_lines.append(f"\\item {cleaned_line}")
+                    else:
+                        if in_list:
+                            list_lines.append("\\end{itemize}")
+                            in_list = False
+                        list_lines.append(line_strip)
+                if in_list:
+                    list_lines.append("\\end{itemize}")
+                para = "\n".join(list_lines)
+            
             body_parts.append(para)
+            
+            # 2. Inline Media Placement
+            # Check for figure mentions in this paragraph
+            fig_matches = re.finditer(r'(?i)(?:fig\.?|figure)\s*(?:~)?\s*(\d+)', para)
+            for match in fig_matches:
+                fig_num = match.group(1)
+                for f_idx, fig in enumerate(figures):
+                    fig_id = fig.get("id")
+                    if fig_id in placed_media:
+                        continue
+                    caption = (fig.get("caption") or "").lower()
+                    if f"fig. {fig_num}" in caption or f"figure {fig_num}" in caption or str(f_idx + 1) == fig_num:
+                        actual_fig = _get_actual_image_name(fig)
+                        body_parts.append(f"\n% SOURCE: {fig_id} (inline)")
+                        body_parts.append(figure_agent.process_all([actual_fig]) + "\n")
+                        placed_media.add(fig_id)
+                        break
+
+            # Check for table mentions in this paragraph (Arabic or Roman numerals,
+            # e.g. "Table 2" or the IEEE-style "TABLE II")
+            tbl_matches = re.finditer(
+                r'(?i)\btable\s*(?:~)?\s*(\d+|' + _ROMAN_NUMERAL_RE + r')\b', para
+            )
+            for match in tbl_matches:
+                raw_num = match.group(1)
+                if not raw_num:
+                    continue
+                tbl_num_int = int(raw_num) if raw_num.isdigit() else _roman_to_int(raw_num)
+                if tbl_num_int is None:
+                    continue
+                for t_idx, tbl in enumerate(tables):
+                    tbl_id = tbl.get("id", id(tbl))
+                    if tbl_id in placed_media:
+                        continue
+                    caption = (tbl.get("caption") or "")
+                    caption_match = re.search(
+                        r'(?i)^table\s*(\d+|' + _ROMAN_NUMERAL_RE + r')\b', caption.strip()
+                    )
+                    caption_num = None
+                    if caption_match:
+                        cap_raw = caption_match.group(1)
+                        caption_num = int(cap_raw) if cap_raw.isdigit() else _roman_to_int(cap_raw)
+                    if caption_num == tbl_num_int or (caption_num is None and t_idx + 1 == tbl_num_int):
+                        body_parts.append(f"\n% SOURCE: {tbl_id} (inline)")
+                        body_parts.append(table_agent.process_all([tbl]) + "\n")
+                        placed_media.add(tbl_id)
+                        break
+
+            # Check for equation mentions in this paragraph
+            eq_matches = re.finditer(r'(?i)(?:eq\.?|equation)\s*(?:~)?\s*\(?(\d+)\)?', para)
+            for match in eq_matches:
+                eq_num = match.group(1)
+                for e_idx, eq in enumerate(equations):
+                    eq_id = eq.get("id", id(eq))
+                    if eq_id in placed_media:
+                        continue
+                    eq_text = (eq.get("latex") or "")
+                    if f"({eq_num})" in eq_text or str(e_idx + 1) == eq_num:
+                        body_parts.append(f"\n% SOURCE: {eq_id} (inline)")
+                        body_parts.append(equation_agent.process_all([eq]) + "\n")
+                        placed_media.add(eq_id)
+                        break
         
-        # Spatial media placement
+        # Spatial media placement (Fallback for unreferenced media)
         is_last_body = (sec_idx == len(body_sections) - 1)
         
         def _should_place_media(media_list, media_idx, media_page):

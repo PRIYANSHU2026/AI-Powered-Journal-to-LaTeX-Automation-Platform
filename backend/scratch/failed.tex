@@ -1,188 +1,63 @@
-% ✅ Validation passed.
+✅
+% Assembling document into template...
 % DONE --- streaming LaTeX code below:
 
-%% 
-%% Copyright 2007-2024 Elsevier Ltd
-%% 
-%% This file is part of the 'Elsarticle Bundle'.
-%% ---------------------------------------------
-%% 
-%% It may be distributed under the conditions of the LaTeX Project Public
-%% License, either version 1.3 of this license or (at your option) any
-%% later version.  The latest version of this license is in
-%%    http://www.latex-project.org/lppl.txt
-%% and version 1.3 or later is part of all distributions of LaTeX
-%% version 1999/12/01 or later.
-%% 
-%% The list of all files belonging to the 'Elsarticle Bundle' is
-%% given in the file `manifest.txt'.
-%% 
-%% Template article for Elsevier's document class `elsarticle'
-%% with numbered style bibliographic references
-%% SP 2008/03/01
-%% $Id: elsarticle-template-num.tex 249 2024-04-06 10:51:24Z rishi $
-%%
-\documentclass[preprint,12pt]{elsarticle}
-
-%% Use the option review to obtain double line spacing
-%% \documentclass[authoryear,preprint,review,12pt]{elsarticle}
-
-%% Use the options 1p,twocolumn; 3p; 3p,twocolumn; 5p; or 5p,twocolumn
-%% for a journal layout:
-%% \documentclass[final,1p,times]{elsarticle}
-%% \documentclass[final,1p,times,twocolumn]{elsarticle}
-%% \documentclass[final,3p,times]{elsarticle}
-%% \documentclass[final,3p,times,twocolumn]{elsarticle}
-%% \documentclass[final,5p,times]{elsarticle}
-%% \documentclass[final,5p,times,twocolumn]{elsarticle}
-
-%% For including figures, graphicx.sty has been loaded in
-%% elsarticle.cls. If you prefer to use the old commands
-%% please give \usepackage{epsfig}
-
-%% The amssymb package provides various useful mathematical symbols
-\usepackage{amssymb}
-%% The amsmath package provides various useful equation environments.
-\usepackage{amsmath}
-%% The amsthm package provides extended theorem environments
-%% \usepackage{amsthm}
-
-%% The lineno packages adds line numbers. Start line numbering with
-%% \begin{linenumbers}, end it with \end{linenumbers}. Or switch it on
-%% for the whole article with \linenumbers.
-%% \usepackage{lineno}
-
-\journal{Nuclear Physics B}
-
-\makeatletter
-\@ifpackageloaded{natbib}{\setcitestyle{numbers}}{}
-\makeatother
-
-\title{GIS-based urban traffic simulation By Mesa Framework}
-\author{Priyanshu Tiwari (AIML)}$ 
-\author{Asst. Prof. Trisha V.S (CSE)}$
-\author{Rishabh Raj (ISE)}$
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
+\title{Predicting Enzyme Property Alterations: A Machine Learning        Approach to Analyzing Single Mutations*\\
+{\footnotesize \textsuperscript{*}Note: Sub-titles are not captured in Xplore and
+should not be used}
+\thanks{Identify applicable funding agency here. If none, delete this.}
+}
 
-\begin{frontmatter}
+\author{\IEEEauthorblockN{​​}}
 
-%% Title, authors and addresses
+\maketitle
 
-%% use the tnoteref command within for footnotes;
-%% use the tnotetext command for theassociated footnote;
-%% use the fnref command within or \affiliation for footnotes;
-%% use the fntext command for theassociated footnote;
-%% use the corref command within for corresponding author footnotes;
-%% use the cortext command for theassociated footnote;
-%% use the ead command for the email address,
-%% and the form \ead[url] for the home page:
-%% 
-%% \tnotetext[label1]{}
-%% 
-%% \ead{email address}
-%% \ead[url]{home page}
-%% \fntext[label2]{}
-%% \cortext[cor1]{}
-%% \affiliation{organization={},
-%%             addressline={},
-%%             city={},
-%%             postcode={},
-%%             state={},
-%%             country={}}
-%% \fntext[label3]{}
-
-
-
-%% use optional labels to link authors explicitly to addresses:
-%% 
-%% \affiliation[label1]{organization={},
-%%             addressline={},
-%%             city={},
-%%             postcode={},
-%%             state={},
-%%             country={}}
-%%
-%% \affiliation[label2]{organization={},
-%%             addressline={},
-%%             city={},
-%%             postcode={},
-%%             state={},
-%%             country={}}
-
- %% Author name
-
-%% Author affiliation
-\affiliation{organization={},%Department and Organization
-            addressline={}, 
-            city={},
-            postcode={}, 
-            state={},
-            country={}}
-
-%% Abstract
 \begin{abstract}
-%% Text of abstract
-Abstract text.
+Predicting how single amino acid mutations affect enzyme properties remains a significant challenge in biochemistry with profound implications for drug development, industrial biotechnology, and protein engineering. This study presents a machine learning framework that analyzes mutation-induced changes in enzyme physical properties by integrating engineered datasets of enzyme variants with comprehensive structural and biochemical descriptors. Our approach employs advanced feature engineering techniques including Levenshtein distance metrics, amino acid physicochemical properties, and BLOSUM substitution scores to systematically examine the relationships between specific mutations and their functional consequences. Through innovative architectural designs and optimization methodologies, we reveal subtle yet critical structure-function relationships in enzymes. The implemented ensemble and deep learning strategies demonstrate superior accuracy and generalizability compared to conventional methods, achieving 89.23\% prediction accuracy for thermal stability changes. Our open-design analytical tools provide clear visualization of characteristic features, offering valuable insights into fundamental biochemical processes and enabling more precise enzyme engineering
 \end{abstract}
 
-%%Graphical abstract
-\begin{graphicalabstract}
-%\includegraphics{grabs}
-\end{graphicalabstract}
-
-%%Research highlights
-\begin{highlights}
-\item Research highlight 1
-\item Research highlight 2
-\end{highlights}
-
-%% Keywords
-\begin{keyword}
-%% keywords here, in the form: keyword \sep keyword
-
-%% PACS codes here, in the form: \PACS code \sep code
-
-%% MSC codes here, in the form: \MSC code \sep code
-%% or \MSC[2008] code \sep code (2000 is the default)
-
-\end{keyword}
-
-\end{frontmatter}
-
-%% Add \usepackage{lineno} before \begin{document} and uncomment 
-%% following line to enable line numbers
-%% \linenumbers
-
-%% main text
-%%
-
-%% Use \section commands to start a section
+\begin{IEEEkeywords}
+Enzyme Mutation Prediction, Machine Learning in Biochemistry, Sequence Analysis, Levenshtein Distance, Feature Engineering in Biochemistry, Blosum Scoring Matrix
+\end{IEEEkeywords}
 
 % SOURCE: section_introduction
 \section{Introduction}
 \label{sec:introduction}
 % SOURCE: paragraph_001
-At the start of 2023, international news outlets reported on the rising traffic jams in big cities, especially in fast-developing urban centers like Bangalore, India. With a growing number of vehicles exceeding the infrastructure's capacity, commute times have increased by more than two-fold in various regions. This results in irritated commuters, higher fuel costs, and elevated levels of air pollution. In February, a widely spread tale highlighted a man who was unable to attend an important medical appointment due to heavy traffic, sparking a larger conversation on the direction of urban transportation in developing cities.
+Recent advancements in artificial intelligence, specifically relating to complicated algorithms and neural networks, have tangibly influenced the domain of biosystems data analysis concerned with prediction and transformative diagnostics. Enzyme mutation prediction necessitates broad knowledge of the complex relationships with their amino acid change and its effects on various physical properties in biotechnology and protein engineering. This work builds upon established theories based on literature relevance and integrates advanced computation algorithms designed to improve the accuracy and efficacy of predicting enzyme mutation effects.
 % SOURCE: paragraph_002
-Urban transportation systems are confronted with major obstacles as a result of traffic congestion. Effective organization can reduce monetary losses and improve safety. However, the challenge lies in accurately predicting due to the vast amount of traffic data and complex road networks. The primary challenge is identifying patterns in this complex data to improve traffic predictions and management. Improving efficiency overall by making informed decisions is crucial for easing traffic congestion and enhancing congestion management.
+Previous research has highlighted the potential of such methods in resolving various complex biological phenomena. This technique uses advanced hybrid-feature neural architectures for future glucose measurements in blood, utilizing infrared pulsed sensing (IPS) to obtain photoplethysmography (PPG) signals. These models have successfully extracted temporal and spatial features, achieving high accuracy by describing the non-linearities between signals and outputs like blood glucose concentration.
 % SOURCE: paragraph_003
-As intelligent transportation systems have developed, there has been an increased focus on forecasting and managing traffic congestion more effectively. A conclusion centered on reducing congestion and improving traffic effectiveness through a series of deliberate decisions would be reached by examining theories pertaining to traffic flow and management. Deep learning models are commonly used for traffic situation prediction since these technologies are constantly improving. In order to forecast traffic trends, Luo and Zhao [2], [3], and [4] used RNNs---more precisely, LSTM networks---in their studies.
+Regularized numerical differentiation has allowed better transient state feature extraction in electronic noses, leading to increased accuracy and robustness even amidst noise and sensor drift in multimodal data fusion in neuroimaging research. On this basis, such techniques as graph neural networks have proved their capability of overcoming single-modality limitations by leveraging complementary information from diverse data sources, achieving improved classification performance.
 % SOURCE: paragraph_004
-Fathianpour, Evans et al. (2023) highlighted how traffic flow impacts vehicle speed, but rarely discussed pedestrian speed on hilly streets. There is also insufficient literature discussion on rerouting vehicles in traffic congestion scenarios. Please rephrase the text while keeping the original language and word count intact.
+The above-mentioned advances are the basis of our study to integrate feature extraction techniques, dimensionality reduction, and build the predictive modeling of single enzyme mutation effects. The aim of this study is to develop a robust computational framework to predict enzyme mutation impact using high-octane libraries for sequence analysis, feature extraction, and visualization.
 % SOURCE: paragraph_005
-\begin{enumerate}
-    \item Accurate traffic simulations are crucial for reliable outcomes, especially when designing and improving Intelligent Transportation Systems (ITS).
-    \item Studies have shown that the way vehicles move greatly affects vehicular networks, influencing how they are set up and how protocols operate.
-    \item Producing accurate traffic simulations that replicate real-world movement patterns at both general and detailed scales is essential for the effective development and evaluation of Vehicle-to-Everything (V2X) networks.
-    \item Obtaining precise road models and validating them with real-world data can be difficult, limiting the availability of essential mobility data for improving connected and automated driving systems.
-\end{enumerate}
+Previous works have seen growing use in prediction of drug bioactivity, with several data modalities introduced to predict bioactivity accurately. However, traditional approaches applied on a single data source restrict the overall effectiveness of bioactivity predictions. A novel method was introduced which combined chemical fingerprint models with cell morphology data using deep neural networks, providing notable advantages in predicting bioactivity.
+% SOURCE: paragraph_006
+The methodology provides various perspectives from data gathering to processing, to model development and assessment, all falling on the line of deep learning practice. This combined method shows notable advantages in predicting bioactivity, pointing towards a possible avenue for less investment of money, time, and resources in drug discovery. The research opens avenues of further multimodal explorations in pharmaceutical modeling that can eventually allow for rigor in predictive models and broaden their applicability in drug discovery efforts.
+% SOURCE: paragraph_007
+The allergy is a rapid immune response to allergens such as chemicals, proteins, and peptides. Over the years, various methods have been developed to detect this end, but no established methodology exists for predicting the allergenic potential of chemicals. Conventional methods for food allergen detection generally depend on in vitro analysis.
 
 % SOURCE: figure_001
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_001.png}
-\caption{Extracted figure.}
+\caption{Flow chart}
 \label{fig:figure_001}
 \end{figure}
 
@@ -191,17 +66,35 @@ Fathianpour, Evans et al. (2023) highlighted how traffic flow impacts vehicle sp
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_002.png}
-\caption{Extracted figure.}
+\caption{change in protein, same pH and pH not too far of 7}
 \label{fig:figure_002}
+\end{figure}
+
+
+% SOURCE: figure_003
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_003.png}
+\caption{protein changes, independently of emplacement}
+\label{fig:figure_003}
+\end{figure}
+
+
+% SOURCE: figure_004
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_004.jpg}
+\caption{Group by of 'WT','MUT'}
+\label{fig:figure_004}
 \end{figure}
 
 
 % SOURCE: equation_001
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Mesa has the ability to provide precise and dependable analysis in intricate urban environments. This is because the intricacy of urban traffic dynamics necessitates precise and dependable traffic models. Mesa, then, provides a structured organization of the underlying issues in the traffic simulation challenge. Researchers have the ability to examine different methods within a well-organized and repeatable framework. The driver's behavior, traffic flow, and environmental impacts are the three main elements of traffic simulation. Mesa can help to enhance the comprehension of these factors, assist in designing simulations, direct data collection, and fine-tune and confirm models. When working with GIS-based urban traffic simulations, Mesa's assessment criteria are always important to me as they guarantee the reliability and relevance of the traffic models for real-world application.
+These recent years have witnessed significant advancement of machine learning methods in biological data analysis. Based in blood glucose detection, IPS combined with deep hybrid feature neural networks was used to capture PPG signals. This medical technology achieved astounding classification accuracy of 92%. It represents an improvement over a set of previously developed shallow machine-learning models by capturing complex temporal and spatial dynamics in the PPG signals, thereby providing a non-invasive solution for real-time blood glucose monitoring.
 $}
-\tag{10}
+\tag{1}
 \label{eq:equation_001}
 \end{equation}
 
@@ -209,9 +102,9 @@ $}
 % SOURCE: equation_002
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-NetworkX is the main Python library used for handling, generating, and examining intricate networks. It is highly beneficial for researching traffic simulations. Its flexibility enables the precise simulation of relationships among roads, intersections, vehicles, and traffic signals- the key elements in urban traffic systems. The increasing vehicle flow in modern transportation networks necessitates more sophisticated tools beyond NetworkX due to the rising complexity trend. By utilizing live data, researchers are able to create different traffic scenarios that involve flow, optimizing routes, and patterns of congestion, among other factors. Afterwards, NetworkX plays a vital role in enhancing traffic management and infrastructure planning through dynamic traffic simulation.
+It is known in the electronic noses (e-noses) that odor detection is often based on hand-crafted transient-state features. However, the noise influence generated from numerical differentiation has brought instability to these features. A novel algorithm using kernel-based regularizations has been proposed to overcome this problem, leading to improvements in accuracy, with classification performance increasing from 71.90% to 86.36% in the identification process of odors, all the while accommodating for sensor drift and nontarget odors.
 $}
-\tag{11}
+\tag{2}
 \label{eq:equation_002}
 \end{equation}
 
@@ -219,124 +112,145 @@ $}
 % SOURCE: section_methodology
 \section{Methodology}
 \label{sec:methodology}
-% SOURCE: paragraph_006
-\subsection{Data Gathering}
-This research suggests a city traffic simulation model using the Mesa framework for agent-based modeling, enhanced by the 'OSMnx' library to include actual road network data from Open-Street-Map.
-% SOURCE: paragraph_007
-\subsection{Agent-Based Modeling (Mesa)}
-Different types of vehicles are simulated as agents exhibiting distinct movement patterns and engagements. Every agent stands for one specific vehicle moving through the road system.
 % SOURCE: paragraph_008
-\subsection{Simulation of Traffic}
-Accurate replication of traffic dynamics, including vehicle movements, congestion patterns, and intersections. The simulation models traffic flow, capturing real-time congestion points and movement trends.
+The methodology for predicting the effect of protein mutations on melting temperatures (Tm) involves several key steps:
 % SOURCE: paragraph_009
-\subsection{Visualization}
-Simulation outcomes are shown on lively traffic maps, allowing for the visual observation of vehicle actions, congestion development, and changes in flow over time.
+Collect data from protein sequences, melting temperatures (Tm), pH, and other relevant properties. The collected data will be cleaned by filtering it based on match conditions, namely matching data sources, consistent pH range (6 to 8), and valid protein sequence positions.
 % SOURCE: paragraph_010
-\subsection{Performance Metrics}
-Assess the influence of the traffic model by analyzing travel times, fuel consumption, and emissions as essential performance indicators. It assists in evaluating the efficiency of various traffic management strategies.
+Create and visualize a new feature: "target," which signifies the Tm differences between the two proteins. Levenshtein distance will be calculated between protein sequences to obtain mutations (insertions, deletions, replacements). Amino acid properties, such as chemical and physical properties of the amino acids, will also be involved in the mutations.
 % SOURCE: paragraph_011
-\subsection{Verification and Examination of the Model}
-The model is checked with actual traffic data and the output is examined for potential improvements, helping urban planners and decision-makers in creating flexible traffic management strategies.
+Aggregate extracted features into a global dataset. The collected features contain sequence changes-Amino acid properties-Blosum score. These features were employed to train models: Mutations + Structure.
 % SOURCE: paragraph_012
-\subsection{Overview of the Traffic Simulation Model}
+Cross-validation was used with evaluation metrics such as mean squared errors (MSEs) and the R² statistic to assess the performance of the different predictors in the model.
 % SOURCE: paragraph_013
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.4\textwidth]{Figure-2 Working Prototype}
-  \caption{First, the conceptual world of geographic data is transformed into a graph model that represents the road network. Vehicles are defined as autonomous agents within the system, each driving on a specific predefined route over the road network. Vehicle agents are programmed to have distinct movement behaviors, that is, dynamic adjustment of speed and rerouting based on the presence of traffic lights and congestion. Traffic lights are also implemented as agents regulating junctions and changes in the flow of the vehicle, as per predefined light cycles.}
-\end{figure}
+The results would constitute a report on the performance of the hard and soft models. Visualize the results using heatmaps, scatter plots, and histograms to show relationships between protein mutations and stability.
 % SOURCE: paragraph_014
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.4\textwidth]{Figure-3 Road Network}
-  \caption{To simulate congestion, we introduce random delays and bottlenecks within the road network, allowing for realistic traffic behavior in urban scenarios. The simulation runs through multiple steps, during which vehicles navigate their routes, interact with traffic lights, and encounter congestion, mirroring real-world traffic dynamics.}
-\end{figure}
+The proposed model integrates multiple computational techniques, including sequence analysis, feature extraction, and machine learning, to predict the effects of mutations on protein stability.
 % SOURCE: paragraph_015
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.4\textwidth]{Figure-4 GUI Of The Model}
-  \caption{This simulation output provides travel times, congestion hotspots, fuel consumption, and levels of pollution to urban planners, policymakers, and transportation authorities. It investigates a number of traffic management strategies designed to enhance urban mobility and reduce traffic-related problems in fast-growing cities by changing parameters like the number of vehicles, the timing of traffic lights, and road network characteristics.}
-\end{figure}
+Data Integration: The model starts by combining data on protein sequences, structural information, and biochemical properties of amino acids.
+% SOURCE: paragraph_016
+Levenshtein Edit Distance: By calculating the edit distance between protein sequences, the model identifies the specific mutations that occur between sequence pairs, which could potentially affect protein stability.
+% SOURCE: paragraph_017
+Feature Extraction: The model further incorporates relevant amino acid properties, such as residue weight, pKa values, and other characteristics, which provide insight into how these properties change due to mutations.
+% SOURCE: paragraph_018
+Machine Learning Models: The extracted features are used to train machine learning algorithms, such as linear regression and random forest, to predict the difference in melting temperature (Tm) between protein variants.
 
-% SOURCE: figure_003
+% SOURCE: figure_005
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figure_003.png}
-\caption{Extracted figure.}
-\label{fig:figure_003}
+\includegraphics[width=\linewidth]{figure_005.png}
+\caption{Feature Extraction}
+\label{fig:figure_005}
+\end{figure}
+
+
+% SOURCE: figure_006
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_006.png}
+\caption{Model Designing and Training}
+\label{fig:figure_006}
+\end{figure}
+
+
+% SOURCE: figure_007
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_007.png}
+\caption{3D Visualization amino-acids C, H, M are not used as}
+\label{fig:figure_007}
 \end{figure}
 
 
 % SOURCE: equation_003
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-The SUMO simulator and real traffic data are taken into consideration in order to investigate the effects of self-driving automobiles in a variety of on-road vehicles. This shift to fully autonomous vehicles is supported by the daily variances, including flow and speed records in Gothenburg for the years 2002 and 2019. Various ratios of human-operated versus self-driving cars are simulated in this research's studies to identify potential problem areas during this shift. Road safety and traffic flow efficiency are taken into consideration while evaluating important metrics like lane changes and traffic conflicts. Results: The benefits of totally autonomous traffic are different from those of mixed traffic, underscoring the necessity of modifying fully automated vehicle behavior in actual traffic scenarios.
+In neuroimaging, the deficiencies seen with single-modality data have been approached by multimodal data fusion. A model that integrates structural MRI (sMRI) and positron emission tomography (PET) data using graph neural networks (GNNs) attained classification accuracy of 98.17% for brain disorder diagnosis. This method improves on the previous models by allowing the fusion of features from multiple sources of data while overcoming technical problems arising from such reasons as signal-to-noise ratio and resolution limitations.
 $}
-\tag{17}
+\tag{3}
 \label{eq:equation_003}
+\end{equation}
+
+
+% SOURCE: equation_004
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+The COVID-19 pandemic undoubtedly pointed to the urgent need to understand not only the mechanism of viral transmission but also the impact of variations on pathogenicity. A notable change occurs in spike protein mutations of the 2019-nCoV virus, influencing its binding to the human ACE2 receptor, ultimately modulating the virus's ability to infect human cells. These mutations may promote alterations in the binding affinities between the spike protein and ACE2 receptor, being identified through a range of techniques that have included, to date, the use of the SIFT server and bubble identification mechanism. These involved optimizing 171 mutant systems and evaluating 14 mutations that could promote binding augmentation of the S and ACE2 proteins through molecular dynamics simulations. Simulations indicated that G446R, Y449R, F486Y, and S494R mutations could increase binding affinity as much as 38.98%. These results are needed in design interventions for treatment, specifically vaccines and antiviral drugs, to target possible mutations that can increase the capacity of the virus to infect human cells.
+$}
+\tag{4}
+\label{eq:equation_004}
 \end{equation}
 
 
 % SOURCE: section_conclusion
 \section{Conclusion}
 \label{sec:conclusion}
-% SOURCE: paragraph_016
-This study introduces a sophisticated urban traffic simulation model that incorporates real road network data from Open-Street-Map using ‘OSMnx’ within the Mesa framework for agent-based modeling. The suggested model effectively replicated the authentic characteristics of traffic flow in urban road networks, including behavior, movements, and congestions. The outcomes will also be displayed visually, enabling the tracking of vehicle flow, detection of traffic bottlenecks, and comprehension of the development of interactions among traffic signals, cars, and road conditions as time progresses.
-Through the simulation of multiple vehicle kinds and traffic management techniques, this model offers valuable insights into urban traffic systems. The model is a vital tool for city planners, decision-makers, and transportation officials since it analyzes patterns in traffic congestion and vehicle behavior. Making well-informed decisions helps to enhance traffic control, lessen congestion, and maximize the effectiveness of urban road networks.
-Overall, this model offers a scalable and adaptable structure for simulating traffic flow in various urban settings. This model, which combines real-world relevance with agent-based simulation capabilities, is a crucial tool for addressing the growing challenges of traffic congestion in modern cities. It is essential for improving planning, sustainability, and transportation systems.
+% SOURCE: paragraph_019
+In this study, we developed a model to predict the impact of protein mutations on their thermal stability (Tm) using a combination of sequence analysis, feature engineering, and machine-learning techniques.
+% SOURCE: paragraph_020
+After the data preprocessing step and extraction of relevant features, levenshtein distance, amino acid properties, and Blosum scores, we trained an artificial neural network model, which predicts the difference in Tm of mutated protein sequences. The ANN power model was established to have very strong performance and, hence, an accuracy of $89.23\%$. This results in a deeper understanding of the complex relationships captured by the model with respect to proteins, proteins that mutations can affect thermal stability, and the intrinsic properties of the proteins.
+% SOURCE: paragraph_021
+The model's success could be applied to protein engineering, drug design, and biotechnology, where the effects of mutations on protein function are of critical importance. Furthermore, this approach integrates the might of machine learning with biochemical insights to give a pretty solid approach towards predicting protein stability, making it an important tool for researchers in this particular field.
 
-% SOURCE: figure_004
+% SOURCE: figure_008
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figure_004.png}
-\caption{Extracted figure.}
-\label{fig:figure_004}
+\includegraphics[width=\linewidth]{figure_008.png}
+\caption{Residue number and b factor}
+\label{fig:figure_008}
 \end{figure}
 
 
-% SOURCE: equation_004
+% SOURCE: figure_009
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_009.png}
+\caption{Validation Graph}
+\label{fig:figure_009}
+\end{figure}
+
+
+% SOURCE: figure_010
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_010.png}
+\caption{Feature prediction}
+\label{fig:figure_010}
+\end{figure}
+
+
+% SOURCE: equation_005
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Techniques for adjusting traffic signals to improve the efficiency of traffic flow are presented. The essay highlights the importance of adaptable traffic management systems in lowering traffic by optimizing traffic signal layouts. This method makes use of reinforcement learning, in which a policy function is created by experimenting with the environment in order to maximize rewards. For crowded metropolitan networks, a Deep Q-Networks based control architecture is suggested. The learning process is improved by integrating different state data from upstream and downstream traffic situations. Large-scale traffic signal management research is made possible through the use of the open-source SUMO traffic simulator in experimentation..
+Recent endeavors in the realm of chemical structure prediction have explored executing molecular feature identification techniques by means of infrared spectra. The determination of structure based on the IR spectrum has been tried from a number of different approaches; yet its greatest weakness, throughout all modes, seems to be the reliance and heavy dependence on spectral reference libraries and the lack of algorithms that can perform in regard to predicting the complete chemical structure of compound classes from the IR spectrum. Recently, double-deep Q-learning has developed a new approach of predicting the full chemical structure of organic compounds directly from their IR spectra. Starting with a single carbon atom, this incremental method built the molecule step by step, with each possible bond addition and any appended atom receiving a score from a Q-value. The method introduces new metrics: the atom-bond count and substructure count metrics, each of which performed better than certain established structural similarity markers, notably the Jaccard index of the extended-connectivity fingerprints. Hence, the system can make more accurate predictions about chemical structure, which correlate very strongly to actual molecular features, such as molecular weight and structural features. The work opens up for more advanced future research and development in deep learning methodologies to predict chemical structures from IR spectra.
 $}
-\tag{18}
-\label{eq:equation_004}
+\tag{6}
+\label{eq:equation_005}
 \end{equation}
 
 
-\bibliographystyle{elsarticle-num} 
-%%  \bibliography{<your bibdatabase>}
 
-%% else use the following coding to input the bibitems directly in the
-%% TeX file.
-
-%% Refer following link for more details about bibliography and citations.
-%% https://en.wikibooks.org/wiki/LaTeX/Bibliography_Management
-
-\begin{thebibliography}{10}
-\bibitem{ref1} Tianrui Zhang, Jianan Xu, Sirui Cong, Chuansheng Qu, Weibo Zhao,”A Hybrid Method of Traffic Congestion Prediction and Control”, vol.2023, pp.36471 - 36491,11 April 2023.
-\bibitem{ref2} X. Luo, D. Li, Y. Yang, and S. Zhang, ‘‘Spatiotemporal traffic flow prediction with KNN and LSTM,’’ J. Adv. Transp., vol. 2019, pp. 1--10, Feb. 2019.
-\bibitem{ref3} F.Zhao,G.-Q.Zeng,andK.-D.Lu,‘‘EnLSTM-WPEO:Short-termtraffic flow prediction by ensemble LSTM, NNCT weight integration, and pop- ulation extremal optimization,’’ IEEE Trans. Veh. Technol., vol. 69, no. 1, pp. 101--113, Jan. 2020.
-\bibitem{ref4} V. Osipov, V. Nikiforov, N. Zhukova, and D. Miloserdov, ‘‘Urban traffic flows forecasting by recurrent neural networks with spiral structures of layers,’’ Neural Comput. Appl., vol. 32, no. 18, pp. 14885--14897, 2020.
-\bibitem{ref5} P. He, G. Jiang, S.-K. Lam, and Y. Sun, ‘‘Learning heterogeneous traffic patterns for travel time prediction of bus journeys,’’ Inf. Sci., vol. 512, pp. 1394--1406, Feb. 2020.
-\bibitem{ref6} Fathianpour, A., Evans, B., Babaeian Jelodar, M. et al. Environmental factors in tsunami evacuation simulation: topography, traffic jam, human behaviour. Nat Hazards (2024). https://doi.org/10.1007/s11069-024-06714-x
-\bibitem{ref7} J. Harri, F. Filali and C. Bonnet, "Mobility models for vehicular ad hoc networks: A survey and taxonomy", IEEE Commun. Surveys Tuts., vol. 11, no. 4, pp. 19-41, 4th Quart. 2009.
-\bibitem{ref8} S. Uppoor, O. Trullols-Cruces, M. Fiore and J. M. Barcelo-Ordinas, "Generation and analysis of a large-scale urban vehicular mobility dataset", IEEE Trans. Mobile Comput., vol. 13, no. 5, pp. 1061-1075, May 2014.
-\bibitem{ref9} Juan Jesús Gonzalez-Delicado, Javier Gozalvez, Jesús Mena-Oreja, Miguel Sepulcre, Baldomero Coll-Perales,”Alicante-Murcia Freeway Scenario: A High-Accuracy and Large-Scale Traffic Simulation Scenario Generated Using a Novel Traffic Demand Calibration Method in SUMO”vol 9,pp154423 - 154434,08 November 2021.
-\bibitem{ref10} Thomas D. Pike "Computational tools to support analysis and decision making", Proc. SPIE 11006, Artificial Intelligence and Machine Learning for Multi-Domain Operations Applications, 110060O (10 May 2019);https://doi.org/10.1117/12.2518693
-\bibitem{ref11} Jacob P. Cherian, Jubilant J. Kizhakkethottam , Aneena Ann Alexander ,’’A Comparative Review on Different Social Network Analytical Tools”11 November 2020, Springer, Cham.
-\bibitem{ref12} G. Boeing, "OSMnx: A Python package to work with graph-theoretic OpenStreetMap street networks", J. Open Source Softw., vol. 2, no. 12, pp. 215, Apr. 2017.
-\bibitem{ref13} G. Boeing, "OSMNX: New methods for acquiring constructing analyzing and visualizing complex street networks", Comput. Environ. Urban Syst., vol. 65, pp. 126-139, 2017, [online] Available: https://doi.org/10.1016/
-\bibitem{ref14} M. Haklay and P. Weber, "OpenStreetMap: User-generated street maps", IEEE Pervasive Comput., vol. 7, no. 4, pp. 12-18, Oct. 2008.
-\bibitem{ref15} Balázs Varga, Tamás Ormándi,Tamás_Tettamanti’’EGO-Centric, Multi-Scale Co-Simulation to Tackle Large Urban Traffic Scenarios’’,vol 11,08 June 2023.pp. 57437 - 57447
-\bibitem{ref16} Zuping Cao; Lili Lu; Chen Chen; Xu Chen,’’Modeling and Simulating Urban Traffic Flow Mixed With Regular and Connected Vehicles”,pp10392 - 10399,08 January 2021
-\bibitem{ref17} Eleonora Andreotti, Selpi, Pinar Boyraz,”Potential impact of autonomous vehicles in mixed traffic from simulation using real traffic flow”pp.1 - 15,Vol 6,March 2023.
-\bibitem{ref18} Ei Ei Mon, Hideya Ochiai, Chaodit Aswakul”Application of Traffic Light Control in Oversaturated Urban Network Using Multi-Agent Deep Reinforcement Learning”pp.82384 - 82395,vol.12, 06 May 2024
+\begin{thebibliography}{00}
+\bibitem{ref1} 2)T. Liu et al., "Numerical Differentiation From Noisy Signals: A Kernel Regularization Method to Improve Transient-State Features for the Electronic Nose," in IEEE Transactions on Systems, Man, and Cybernetics: Systems, vol. 54, no. 6, pp. 3497-3511, June 2024, doi: 10.1109/TSMC.2024.3362067.
+\bibitem{ref2} 3)X. Wang, X. Yang, X. Zhang and Y. Chen, "ROI-Based Multimodal Neuroimaging Feature Fusion Method and Its Graph Neural Network Diagnostic Model," in IEEE Access, doi: 10.1109/ACCESS.2024.3435433.
+\bibitem{ref3} 4)S. Fang, R. Zheng, C. Lei, J. Wang, R. Zhou and M. Li, "In Silico Prediction of New Mutations That Can Improve the Binding Abilities Between 2019-nCoV Coronavirus and Human ACE2," in IEEE/ACM Transactions on Computational Biology and Bioinformatics, vol. 19, no. 3, pp. 1694-1702, 1 May-June 2022, doi: 10.1109/TCBB.2021.3058265.
+\bibitem{ref4} 5)J. Joseph, S. M. Crasta, S. E. Dsouza, E. Lobo, S. H. S and S. Rego, "Predicting Bioactivity Using Chemical Fingerprint Models & Cell Morphology with Deep Neural Networks," 2024 IEEE International Conference on Distributed Computing, VLSI, Electrical Circuits and Robotics (DISCOVER), Mangalore, India, 2024, pp. 309-315, doi: 10.1109/DISCOVER62353.2024.10750662
+\bibitem{ref5} 6)J. D. Ellis, R. Iqbal and K. Yoshimatsu, "Deep Q-Learning-Based Molecular Graph Generation for Chemical Structure Prediction From Infrared Spectra," in IEEE Transactions on Artificial Intelligence, vol. 5, no. 2, pp. 634-646, Feb. 2024, doi: 10.1109/TAI.2023.3287947.
+\bibitem{ref6} 7)T. Padmavathy, M. Thenmozhi and T. Madhavan, "An Efficient Dilated DTCN with Residual LSTM-based Allergenicity Prediction for Chemical Compounds using Optimal Weighted Feature Selection and Improved Optimization Mechanism," 2024 2nd International Conference on Networking and Communications (ICNWC), Chennai, India, 2024, pp. 1-17, doi: 10.1109/ICNWC60771.2024.10537543.
+\bibitem{ref7} 8)H. Jiang, W. Yang, Z. Sun, S. Zhang and J. Liu, "Reinforcement Aided Latent Temporal Feature Transfer Learning: Time Series Prediction With Insufficient Labeled Data for Industrial Chemical Process," in IEEE Access, vol. 12, pp. 165094-165104, 2024, doi: 10.1109/ACCESS.2024.3492707.
+\bibitem{ref8} 9)N. Wang et al., "Dynamic Personalized Graph Neural Ordinary Differential Equation Network for Multivariate Time Series Prediction of Chemical Processes," 2024 IEEE 13th Data Driven Control and Learning Systems Conference (DDCLS), Kaifeng, China, 2024, pp. 2044-2049, doi: 10.1109/DDCLS61622.2024.10606557.
+\bibitem{ref9} 10)A. K. Mishra and O. P. Patri, "A structure-motivated hybrid machine for prediction of biological activity of chemical compounds," 2010 Annual IEEE India Conference (INDICON), Kolkata, India, 2010, pp. 1-4, doi: 10.1109/INDCON.2010.5712599.
+\bibitem{ref10} 11)E. Merzlikina, P. Lozbicheva and A. Sydykov, "Improvement of Corrective Agents Dispensing Control Systems for Thermal Power Plants," 2024 International Ural Conference on Electrical Power Engineering (UralCon), Magnitogorsk, Russian Federation, 2024, pp. 515-519, doi: 10.1109/UralCon62137.2024.10718898.
+\bibitem{ref11} 12)M. Zhang, "Research on Molecular Property Prediction Model Base on Random Forest and LSTM Network," 2024 IEEE 2nd International Conference on Sensors, Electronics and Computer Engineering (ICSECE), Jinzhou, China, 2024, pp. 291-294, doi: 10.1109/ICSECE61636.2024.10729454.
+\bibitem{ref12} 13)Z. Zhao, M. Li and J. Deng, "Compositional Study of Ancient Glassware Based on K-Mean Cluster Analysis and Logistic Regression Algorithm," 2024 IEEE 2nd International Conference on Image Processing and Computer Applications (ICIPCA), Shenyang, China, 2024, pp. 1504-1509, doi: 10.1109/ICIPCA61593.2024.10709137.
+\bibitem{ref13} 14)R. Y. Sadovnikov, T. A. Barbasova and D. A. Shnaider, "Prediction of the Degree of Metallization of Hot Briquetted Iron," 2024 International Russian Smart Industry Conference (SmartIndustryCon), Sochi, Russian Federation, 2024, pp. 311-315, doi: 10.1109/SmartIndustryCon61328.2024.10516033.
+\bibitem{ref14} 15)J. K. Nøland and S. Thorvaldsen, "The Exact Stochastic Process of the Haploid Multi-Allelic Wright-Fisher Mutation Model," in IEEE/ACM Transactions on Computational Biology and Bioinformatics, vol. 21, no. 1, pp. 69-83, Jan.-Feb. 2024, doi: 10.1109/TCBB.2023.3336850.
+\bibitem{ref15} 16)W. Zhao, M. Yang and J. Mao, "Research on Composite Material Strength Prediction based on Deep Learning," 2024 5th International Conference on Computer Vision, Image and Deep Learning (CVIDL), Zhuhai, China, 2024, pp. 1307-1310, doi: 10.1109/CVIDL62147.2024.10603646.
+\bibitem{ref16} 17)G. Li, M. Shi, T. Hao, P. Wang, Y. Ma and Y. Han, "A Hybrid Framework for Ancient Glass Classification and Recognition: Combining Binary Nutcracker Optimization Algorithm with KNN Method," 2024 9th International Conference on Control and Robotics Engineering (ICCRE), Osaka, Japan, 2024, pp. 345-351, doi: 10.1109/ICCRE61448.2024.10589876.
+\bibitem{ref17} 18)M. Vimaladevi, T. R, D. K, K. G and A. S, "FertiForecast: Identification of Fertilizer Based on NPK Levels using Machine Learning Algorithms," 2024 International Conference on Computing and Data Science (ICCDS), Chennai, India, 2024, pp. 1-6, doi: 10.1109/ICCDS60734.2024.10560386.
 \end{thebibliography}
+\vspace{12pt}
+\color{red}
+IEEE conference templates contain guidance text for composing and formatting conference papers. Please ensure that all template text is removed from your conference paper prior to submission to the conference. Failure to remove the template text from your paper may result in your paper not being published.
 
 \end{document}
-\end{document}
-
-\endinput
-%%
-%% End of file `elsarticle-template-num.tex'.
