@@ -40,6 +40,7 @@ TABLE = "TABLE"
 TABLE_CAPTION = "TABLE_CAPTION"
 EQUATION = "EQUATION"
 REFERENCE = "REFERENCE"
+_CAPTION_CONTINUATION = "_CAPTION_CONTINUATION"  # internal: block merged into a caption, drop it
 
 # ─── Section heading patterns ───────────────────────────────────────────────
 _PREFIX = r"(?:(?:[IVXivx]+\.?)|(?:\d+(?:\.\d+)*\.?))?\s*"
@@ -136,18 +137,68 @@ def _block_text(block: dict) -> str:
 
 
 def _is_figure_caption(text: str) -> bool:
-    return bool(re.search(r'(?i)^(?:fig(?:ure)?\.?\s*\d+)', text.strip()))
+    return bool(re.search(r'(?i)^fig(?:ure)?[\s.:\-]*\d+', text.strip()))
 
 
 def _is_table_caption(text: str) -> bool:
-    return bool(re.search(r'(?i)^(?:table\s+[IVX\d]+)', text.strip()))
+    return bool(re.search(r'(?i)^table[\s.:\-]*[IVXLCDM\d]+', text.strip()))
+
+
+def _merge_caption_continuation(
+    elements_for_class: list, start_idx: int, page: int, first_text: str, first_bbox: list
+) -> tuple[str, list]:
+    """Merge immediately-following blocks that continue a caption split across
+    multiple PyMuPDF text blocks (common for long figure/table captions), so
+    the full caption is captured instead of just its first line/block —
+    otherwise the rest silently reappears elsewhere as a stray paragraph.
+    """
+    merged_text = first_text
+    bbox = list(first_bbox)
+    idx = start_idx + 1
+    while idx < len(elements_for_class):
+        nxt = elements_for_class[idx]
+        if nxt["page"] != page or nxt["type"] != PARAGRAPH:
+            break
+        nxt_text = nxt.get("text", "").strip()
+        if not nxt_text:
+            idx += 1
+            continue
+        if _is_figure_caption(nxt_text) or _is_table_caption(nxt_text) or _match_heading(nxt_text):
+            break
+        nxt_bbox = nxt["bbox"]
+        gap = nxt_bbox[1] - bbox[3]
+        horiz_overlap = not (nxt_bbox[2] < bbox[0] or nxt_bbox[0] > bbox[2])
+        if gap < -2 or gap > 18 or not horiz_overlap:
+            break
+        merged_text += " " + nxt_text
+        bbox[0] = min(bbox[0], nxt_bbox[0])
+        bbox[2] = max(bbox[2], nxt_bbox[2])
+        bbox[3] = max(bbox[3], nxt_bbox[3])
+        nxt["type"] = _CAPTION_CONTINUATION
+        idx += 1
+    return merged_text, bbox
 
 
 def _is_equation_block(text: str) -> bool:
     """Detect if a text block is a display equation."""
     stripped = text.strip()
-    has_number = bool(re.search(r'\(\d+\)$|\[\d+\]$', stripped))
-    has_math = bool(re.search(r'[=+\-*/∑∏∫∞<>]', stripped))
+    if not stripped:
+        return False
+
+    # Equations are short expressions, not paragraphs of prose. Reject
+    # anything that reads like normal sentences before checking math cues —
+    # otherwise a body paragraph that happens to end in a citation like
+    # "...in their studies (3)" gets misread as an equation.
+    word_count = len(stripped.split())
+    sentence_enders = len(re.findall(r'[.!?](?:\s|$)', stripped))
+    if word_count > 20 or sentence_enders > 1:
+        return False
+
+    has_number = bool(re.search(r'\(\d+[a-zA-Z]?\)$|\[\d+[a-zA-Z]?\]$', stripped))
+    # A bare hyphen is deliberately excluded here — hyphenated words
+    # ("state-of-the-art", "well-known") are common in prose and would
+    # otherwise trip this on their own. Require an actual math operator/symbol.
+    has_math = bool(re.search(r'[=+*/∑∏∫∞≤≥≠≈±×÷<>]', stripped))
     has_commands = bool(re.search(r'\\[a-zA-Z]+', stripped))
     math_density = sum(not c.isalnum() and not c.isspace() for c in stripped) / max(len(stripped), 1)
 
@@ -468,7 +519,7 @@ class DocumentParser:
         first_heading_found = False
         in_references = False
 
-        for el in elements_for_class:
+        for class_idx, el in enumerate(elements_for_class):
             if el["type"] != PARAGRAPH:
                 continue
 
@@ -545,26 +596,19 @@ class DocumentParser:
                 continue
 
             # ── Figure/Table caption detection ──
-            if _is_figure_caption(text):
-                el["type"] = FIGURE_CAPTION
+            if _is_figure_caption(text) or _is_table_caption(text):
+                is_fig_caption = _is_figure_caption(text)
+                el["type"] = FIGURE_CAPTION if is_fig_caption else TABLE_CAPTION
                 counters["caption"] += 1
+                merged_text, merged_bbox = _merge_caption_continuation(
+                    elements_for_class, class_idx, page, text, el["bbox"]
+                )
                 ir.captions.append(CaptionElement(
                     id=f"caption_{counters['caption']:03d}",
-                    content=text,
-                    caption_type="figure",
+                    content=merged_text,
+                    caption_type="figure" if is_fig_caption else "table",
                     page=page,
-                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
-                ))
-                continue
-            if _is_table_caption(text):
-                el["type"] = TABLE_CAPTION
-                counters["caption"] += 1
-                ir.captions.append(CaptionElement(
-                    id=f"caption_{counters['caption']:03d}",
-                    content=text,
-                    caption_type="table",
-                    page=page,
-                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                    bbox=BoundingBox(x0=merged_bbox[0], y0=merged_bbox[1], x1=merged_bbox[2], y1=merged_bbox[3]),
                 ))
                 continue
 
@@ -600,8 +644,13 @@ class DocumentParser:
             el["type"] = PARAGRAPH
 
         # ─── Step 2: Finalize list of elements ───
-        # Filter out empty paragraphs. Sorting is already handled in Step 1.5.
-        elements = [e for e in elements if e["type"] != PARAGRAPH or (e["type"] == PARAGRAPH and e.get("text", "").strip())]
+        # Filter out empty paragraphs and blocks merged into a caption above.
+        # Sorting is already handled in Step 1.5.
+        elements = [
+            e for e in elements
+            if e["type"] != _CAPTION_CONTINUATION
+            and (e["type"] != PARAGRAPH or e.get("text", "").strip())
+        ]
 
         # ─── Step 3: Build relationships ───
         # 3a: Figure ↔ Figure Caption (geometric proximity)

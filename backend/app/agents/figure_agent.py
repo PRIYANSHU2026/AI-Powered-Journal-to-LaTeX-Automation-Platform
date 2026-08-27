@@ -37,7 +37,7 @@ class FigureAgent:
         raw_caption = figure.get("caption", f"Extracted figure from page {figure.get('page', '?')}.")
         # Strip hallucinated prefixes to prevent double-numbering (e.g. "Fig. 1. Fig. 1.")
         import re
-        clean_caption = re.sub(r'^(?:(?i)fig(?:ure)?\.?\s*\d+[\.\:]?\s*)+', '', raw_caption).strip()
+        clean_caption = re.sub(r'^(?:(?i)fig(?:ure)?[\s.:\-]*\d+[\.\:\-]?\s*)+', '', raw_caption).strip()
         if not clean_caption:
             clean_caption = "Extracted figure."
             
