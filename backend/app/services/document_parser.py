@@ -20,6 +20,7 @@ from app.models.document_ir import (
     FigureElement, TableElement, EquationElement,
     ReferenceElement, CaptionElement,
 )
+from app.services import heading_hierarchy
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,18 @@ _HEADING_PATTERNS = [
     ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("references", [rf"(?i)^\s*{_PREFIX}(?:references|bibliography)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
 ]
+
+
+def _extract_numbering(text: str) -> str:
+    """Extract a leading digit-dotted numbering prefix ("5", "5.7", "5.7.1")
+    from a heading's raw text, for hierarchy-level computation (see
+    app.services.heading_hierarchy). Roman numerals aren't captured — papers
+    essentially never nest roman-numeral subsections further (digit schemes
+    like "5.1" are used for that), so an un-numbered or roman-numbered
+    heading correctly defaults to top level.
+    """
+    m = re.match(r'^(\d+(?:\.\d+)*)\.?\s+\S', text.strip())
+    return m.group(1) if m else ""
 
 
 def _match_heading(text: str) -> tuple[str, str] | None:
@@ -507,12 +520,48 @@ class DocumentParser:
         # regardless of column interleaving.
         page1_elements = [e for e in elements if e["page"] == 1 and e.get("text")]
         page1_elements.sort(key=lambda e: (e["bbox"][1], e["bbox"][0]))
+
+        # The flat Y-then-X sort above is deliberate for the title/author zone
+        # (an N-column author grid would get scrambled by a naive 2-column
+        # key). But many journal templates (e.g. Elsevier's elsarticle) follow
+        # that zone with a genuine side-by-side "ARTICLE INFO" / "ABSTRACT"
+        # box — a flat Y-sort interleaves those two columns row-by-row,
+        # truncating the abstract as soon as the shorter neighboring column
+        # ends. From the Abstract heading onward, re-sort using proper
+        # column-aware order, scoped to just that region.
+        abstract_cutoff_y = None
+        for e in page1_elements:
+            hm = _match_heading(e["text"])
+            if hm and hm[0] == "abstract":
+                abstract_cutoff_y = e["bbox"][1]
+                break
+        if abstract_cutoff_y is not None:
+            head_zone = [e for e in page1_elements if e["bbox"][1] < abstract_cutoff_y]
+            rest_zone = [e for e in page1_elements if e["bbox"][1] >= abstract_cutoff_y]
+            # Split into the narrow (columnar) front-matter box itself and
+            # whatever full-width content follows it (e.g. the next section
+            # heading). _reading_order_key always sorts full-width items
+            # first regardless of Y — correct for a figure spanning both
+            # columns mid-flow, wrong here since it would otherwise yank a
+            # later heading like "1. Introduction" in front of the abstract.
+            box_items = [e for e in rest_zone if (e["bbox"][2] - e["bbox"][0]) <= avg_page_width * 0.6]
+            wide_items = [e for e in rest_zone if (e["bbox"][2] - e["bbox"][0]) > avg_page_width * 0.6]
+            is_two_col_p1 = _detect_two_column(box_items, avg_page_width)
+            box_items.sort(key=lambda e: _reading_order_key(e, avg_page_width, is_two_col_p1))
+            wide_items.sort(key=lambda e: e["bbox"][1])
+            page1_elements = head_zone + box_items + wide_items
+
         other_elements = [e for e in elements if e["page"] > 1 and e.get("text")]
         
         elements_for_class = page1_elements + other_elements
         
         font_sizes_p1 = [e.get("font_size", 10) for e in page1_elements]
         max_font_p1 = max(font_sizes_p1) if font_sizes_p1 else 14
+
+        # Median body-text font size, used as the baseline for detecting headings
+        # that aren't in the known taxonomy (they're visually larger/bolder than this).
+        _body_sizes = sorted(e.get("font_size", 10) for e in other_elements) or sorted(e.get("font_size", 10) for e in page1_elements)
+        body_font_size = _body_sizes[len(_body_sizes) // 2] if _body_sizes else 10.0
 
         title_found = False
         in_author_zone = False
@@ -543,6 +592,7 @@ class DocumentParser:
                 el["type"] = SECTION
                 el["section_type"] = section_type
                 el["remainder_text"] = remainder
+                el["numbering"] = _extract_numbering(text)
                 first_heading_found = True
                 if section_type == "references":
                     in_references = True
@@ -552,12 +602,12 @@ class DocumentParser:
             # We allow strong author signals (emails, affiliations) on page 1 even if first_heading_found is True,
             # because some multi-column author layouts hang physically lower than the abstract heading.
             is_strong_author = False
-            if page == 1:
+            if page == 1 or (page == 2 and not first_heading_found):
                 if re.search(r'@\S+\.\S+', text) and len(text) < 80:
                     is_strong_author = True
                 elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
                     is_strong_author = True
-                elif re.search(r'department|university|institute|college|school of', text, re.IGNORECASE):
+                elif re.search(r'department|\bdept\.?|university|institute|college|school of', text, re.IGNORECASE):
                     is_strong_author = True
 
             if (in_author_zone and not first_heading_found and page == 1) or is_strong_author:
@@ -568,7 +618,7 @@ class DocumentParser:
                 elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
                     el["type"] = ORCID
                     subtype = "orcid"
-                elif re.search(r'department|university|institute|college|school of', text, re.IGNORECASE):
+                elif re.search(r'department|\bdept\.?|university|institute|college|school of', text, re.IGNORECASE):
                     el["type"] = AFFILIATION
                     subtype = "affiliation"
                 elif len(text) < 100:
@@ -640,6 +690,43 @@ class DocumentParser:
                 ))
                 continue
 
+            # ── Stray author-name recovery ──
+            # A bare name that fell through the author-zone check above (e.g.
+            # because a complex multi-column author grid scrambled reading
+            # order enough that first_heading_found flipped early) is still
+            # virtually always an author, never a section heading or body
+            # prose — recover it instead of losing it to either.
+            if page <= 2 and heading_hierarchy.looks_like_person_name(text):
+                counters["author"] += 1
+                el["type"] = AUTHOR
+                ir.authors.append(AuthorElement(
+                    id=f"author_{counters['author']:03d}",
+                    content=text,
+                    subtype="name",
+                    page=page,
+                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                    font_size=font_size,
+                    is_bold=el.get("is_bold", False),
+                ))
+                continue
+
+            # ── Generic heading fallback ──
+            # Catches headings outside the known taxonomy (e.g. "Previous Studies",
+            # "Tools and Technologies") by visual prominence, instead of silently
+            # merging their content into whatever section came before them.
+            # section_type is left None (not "other") so build_section_hierarchy
+            # can inherit a real category from its nearest ancestor, or fall back
+            # to "uncategorized" — never forced into a generic bucket up front.
+            if heading_hierarchy.looks_like_generic_heading(
+                text, is_bold=el.get("is_bold", False), font_size=font_size, body_font_size=body_font_size
+            ):
+                el["type"] = SECTION
+                el["section_type"] = None
+                el["remainder_text"] = ""
+                el["numbering"] = _extract_numbering(text)
+                first_heading_found = True
+                continue
+
             # ── Default: paragraph ──
             el["type"] = PARAGRAPH
 
@@ -693,6 +780,22 @@ class DocumentParser:
 
         # ─── Step 4: Build sections + paragraphs with linkage ───
         current_section_id: Optional[str] = None
+        current_section_type: Optional[str] = None
+        current_section_seen_texts: set = set()
+        # Reading order in the front-matter zone can still slip a stray
+        # author/affiliation line into the section being accumulated right
+        # after it — abstracts never legitimately contain literal affiliation
+        # text ("Dept. of X", "University of Y", an email address), so use
+        # that as a hard filter specifically while accumulating the abstract.
+        _affiliation_leak_re = re.compile(r'(?i)\bdept\.?\b|\bdepartment\b|\buniversity\b|\binstitute\b|\bcollege\b|\bschool of\b|@\S+\.\S+')
+        # A PDF's affiliation block often splits across several text blocks
+        # ("...Institute of Science and" / "Technology, Bengaluru, India"),
+        # so a leaked continuation fragment can dodge the keyword filter
+        # above entirely. Real abstract sentences are essentially never this
+        # short; a bare "Place, Place, Place" fragment is exactly what a
+        # split affiliation tail looks like — reject it unless it's the
+        # sentence that opens the abstract.
+        _place_fragment_re = re.compile(r'^[A-Z][\w.\'\-]*(?:\s+[A-Z][\w.\'\-]*)*(?:,\s*[A-Z][\w.\'\-]*(?:\s+[A-Z][\w.\'\-]*)*){1,3}$')
 
         order_counter = 0
         for el in elements:
@@ -709,12 +812,18 @@ class DocumentParser:
                 header_text = el["text"]
                 if remainder and remainder in el["text"]:
                     header_text = el["text"].replace(remainder, "").strip(" -:—.")
-                
+
+                # Strip a leading roman-numeral/digit numbering prefix (e.g.
+                # "III.", "3.2") from the heading — LaTeX's \section already
+                # auto-numbers, so keeping the source paper's own numbering
+                # would double it up (e.g. "3. II. PREVIOUS WORKS").
+                header_text = re.sub(r'^(?:[IVXLC]+\.|\d+(?:\.\d+)*\.?)\s+', '', header_text).strip() or header_text
+
                 sec = SectionElement(
                     id=f"section_{counters['section']:03d}",
                     heading=header_text if header_text else el["text"],
                     section_type=el["section_type"],
-                    level=1,
+                    numbering=el.get("numbering", ""),
                     order=order_counter,
                     page=page,
                     bbox=bbox,
@@ -723,8 +832,10 @@ class DocumentParser:
                 )
                 ir.sections.append(sec)
                 current_section_id = sec.id
+                current_section_type = sec.section_type
+                current_section_seen_texts = set()
                 order_counter += 1
-                
+
                 if remainder:
                     counters["paragraph"] += 1
                     para = ParagraphElement(
@@ -738,11 +849,29 @@ class DocumentParser:
                     ir.paragraphs.append(para)
                     if current_section_id:
                         sec.content_ids.append(para.id)
+                    current_section_seen_texts.add(remainder.strip())
                     order_counter += 1
 
             elif el_type == PARAGRAPH:
                 if not text:
                     continue
+                if current_section_type == "abstract":
+                    if _affiliation_leak_re.search(text):
+                        continue
+                    # A leaked affiliation continuation ("Technology,
+                    # Bengaluru, India") can dodge the keyword filter above —
+                    # real abstract sentences are essentially never this
+                    # short and comma-listy. Only the opening sentence is
+                    # exempt, since it's never a fragment.
+                    if current_section_seen_texts and len(text) < 60 and _place_fragment_re.match(text):
+                        continue
+                if text in current_section_seen_texts:
+                    # The exact same short fragment repeating in one section
+                    # (e.g. an affiliation shared by multiple authors leaking
+                    # in twice) is never legitimate — real prose doesn't
+                    # repeat a whole paragraph verbatim back to back.
+                    continue
+                current_section_seen_texts.add(text)
                 counters["paragraph"] += 1
                 para_id = f"paragraph_{counters['paragraph']:03d}"
 
@@ -771,6 +900,13 @@ class DocumentParser:
                             FIGURE_CAPTION, TABLE_CAPTION, TITLE,
                             AUTHOR, AFFILIATION, EMAIL, ORCID):
                 order_counter += 1
+
+        # ─── Step 4.5: Build section hierarchy ───
+        # Compute level/parent_id from each section's own numbering, and let
+        # any section with no recognized category inherit one from its
+        # nearest ancestor (never rewriting heading text or reshuffling
+        # structure to match a canonical outline).
+        ir = heading_hierarchy.build_section_hierarchy(ir)
 
         # ─── Step 5: Build raw_text fallback ───
         text_parts = [ir.title]

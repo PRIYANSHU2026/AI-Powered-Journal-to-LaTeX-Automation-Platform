@@ -70,12 +70,13 @@ class AIPipeline:
         from app.services.layout_graph_builder import build_layout_graph
         from app.ai.reasoning_planner import ReasoningPlanner
         from app.ai.reasoning_verifier import ReasoningVerifier
-        
-        # 1. Reconstruct a pseudo-IR from the sections_json dictionary
-        ir = DocumentIR(title=sections_json.get("title", ""))
-        # (A fully accurate reconstruction would parse sections back into ParagraphElements and SectionElements)
-        # For brevity, we pass sections_json directly to the planner.
-        
+
+        # 1. Reconstruct the full IR from the classified dict, so the planner
+        # and verifier see the document's real figures/tables/equations/authors
+        # instead of an empty stub (an empty IR makes the verifier's
+        # completeness check vacuously pass no matter what the plan covers).
+        ir = DocumentIR.from_classified_dict(sections_json)
+
         # 2. Reasoning Planner
         planner = ReasoningPlanner(self.provider)
         plan = await planner.generate_transformation_plan(ir, template_config, model_name or "")

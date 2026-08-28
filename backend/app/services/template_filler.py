@@ -139,10 +139,52 @@ def _strip_latex_wrappers(text: str) -> str:
     return text.strip()
 
 
+def _strip_float_environments(text: str) -> str:
+    """Remove table/figure/tabular environments from front-matter content
+    (abstract, keywords) where they should never legitimately appear.
+
+    A small/hallucinating model occasionally emits one anyway when asked to
+    reformat the abstract. An unbalanced or misplaced float environment there
+    is uniquely dangerous: many document classes wrap the abstract in their
+    own internal environment (e.g. "PrelimsAbstract"), and a stray
+    \\end{tabular} landing inside it makes LaTeX think that's what closes the
+    class's wrapper — cascading into dozens of "Missing \\cr"/"Extra }"
+    errors far from the actual cause.
+    """
+    if not text:
+        return text
+    for env in ("table", "table*", "tabular", "tabular*", "figure", "figure*"):
+        text = re.sub(rf'\\begin\{{{env}\}}.*?\\end\{{{env}\}}', '', text, flags=re.DOTALL)
+        text = re.sub(rf'\\begin\{{{env}\}}(\[[^\]]*\])?', '', text)
+        text = re.sub(rf'\\end\{{{env}\}}', '', text)
+    return text.strip()
+
+
 def _make_label(heading: str) -> str:
     """Create a LaTeX label from a heading."""
     label = re.sub(r"[^a-z0-9]+", "_", heading.lower().strip())
     return label.strip("_")
+
+
+def _balance_braces(text: str) -> str:
+    """Auto-close unbalanced curly braces (e.g. a \\textbf{...} truncated by
+    an AI model's token limit) so a single dangling '{' can't abort the
+    entire compilation with a fatal "File ended while scanning use of
+    \\textbf" error. Escaped braces (\\{, \\}) don't count towards depth.
+    """
+    depth = 0
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == '\\' and i + 1 < len(text):
+            i += 2
+            continue
+        if ch == '{':
+            depth += 1
+        elif ch == '}' and depth > 0:
+            depth -= 1
+        i += 1
+    return text + ('}' * depth) if depth > 0 else text
 
 
 # Strict Roman numeral pattern (1-3999, well-formed only) — IEEE-style papers
@@ -494,10 +536,10 @@ def _fill_custom_template_naive(
     author_block = _parse_authors_generic(authors, sections, author_elements)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
-    abstract = _escape_latex(_strip_latex_wrappers(abstract_raw))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(abstract_raw)))
 
     keywords_raw = sections_by_type.get("keywords", {}).get("content", "")
-    keywords = _escape_latex(_strip_latex_wrappers(keywords_raw))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(keywords_raw)))
 
     tables = sections_by_type.get("tables", [])
     figures = sections_by_type.get("figures", [])
@@ -632,10 +674,10 @@ def _fill_with_placeholders(
         author_block = _parse_authors_generic(authors, sections, author_elements)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
-    abstract = _escape_latex(_strip_latex_wrappers(abstract_raw))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(abstract_raw)))
 
     keywords_raw = sections_by_type.get("keywords", {}).get("content", "")
-    keywords = _escape_latex(_strip_latex_wrappers(keywords_raw))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(keywords_raw)))
 
     # 2. Extract Document JSON Metadata
     # We now have access to rich structural components extracted by Phase 1 PyMuPDF
@@ -748,19 +790,44 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
         media_section_idx[eq.get("id", id(eq))] = _best_section_for_media(eq.get("page", 0), _media_y0(eq))
 
     para_global_idx = 0  # Global paragraph counter for traceability
+    used_labels: set = set()  # Disambiguate when the same heading appears more than once
+    _SECTION_CMD_BY_LEVEL = {1: "section", 2: "subsection", 3: "subsubsection"}
 
     for sec_idx, (sec, pages) in enumerate(body_sections):
-        heading = SECTION_HEADING_MAP.get(sec["type"].lower(), sec.get("heading", "Section"))
+        # Source structure first: a section's own heading text is always used
+        # verbatim when present — category (sec["type"]) only supplies a
+        # fallback label for the rare section with no heading at all. This is
+        # what lets a custom heading like "Prior Work" render as "Prior Work"
+        # instead of being silently renamed to the canonical "Related Work".
+        raw_heading = (sec.get("heading") or "").strip()
+        heading = raw_heading or SECTION_HEADING_MAP.get(sec["type"].lower(), "Section")
+        safe_heading = _escape_latex(heading)
+        level = sec.get("level") or 1
+        cmd = _SECTION_CMD_BY_LEVEL.get(level, "subsubsection")
+
         label = _make_label(heading)
+        if label in used_labels:
+            suffix = 2
+            while f"{label}_{suffix}" in used_labels:
+                suffix += 1
+            label = f"{label}_{suffix}"
+        used_labels.add(label)
         content_raw = sec.get("content", "")
         content_stripped = _strip_latex_wrappers(content_raw)
-        content = _escape_latex(content_stripped)
-        
+        if sec.get("ai_formatted"):
+            # Content from the Ollama per-section LaTeX-reconstruction step is
+            # trusted as real LaTeX already — running it through the plain-text
+            # escaper would mangle \\, &, ~, and \textbf{...} into garbage.
+            # Still guard against a command truncated by a token limit.
+            content = _balance_braces(content_stripped)
+        else:
+            content = _escape_latex(content_stripped)
+
         # SOURCE traceability for section
         body_parts.append(f"% SOURCE: section_{sec['type']}")
-        body_parts.append(f"\\section{star}{{{heading}}}")
+        body_parts.append(f"\\{cmd}{star}{{{safe_heading}}}")
         body_parts.append(f"\\label{{sec:{label}}}")
-        
+
         # Output paragraphs with traceability
         paragraphs = re.split(r'\n{2,}', content)
         for para in paragraphs:
@@ -769,7 +836,7 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                 continue
             para_global_idx += 1
             body_parts.append(f"% SOURCE: paragraph_{para_global_idx:03d}")
-            
+
             # 1. Format bullet points
             # If any line in the paragraph starts with a bullet point character, wrap it in itemize
             if re.search(r'^\s*(?:[-*•]|\d+\.)\s+', para, flags=re.MULTILINE):
@@ -794,9 +861,9 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                 if in_list:
                     list_lines.append("\\end{itemize}")
                 para = "\n".join(list_lines)
-            
+
             body_parts.append(para)
-            
+
             # 2. Inline Media Placement
             # Check for figure mentions in this paragraph
             fig_matches = re.finditer(r'(?i)(?:fig\.?|figure)\s*(?:~)?\s*(\d+)', para)
@@ -860,10 +927,10 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                             body_parts.append(eq_block + "\n")
                         placed_media.add(eq_id)
                         break
-        
+
         # Spatial media placement (Fallback for unreferenced media)
         is_last_body = (sec_idx == len(body_sections) - 1)
-        
+
         def _should_place_media(media_list, media_idx, media_page, media_id=None):
             resolved = media_section_idx.get(media_id)
             if resolved is not None:
@@ -909,7 +976,7 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                     body_parts.append(f"\n% SOURCE: {eq_id}")
                     body_parts.append(eq_block + "\n")
                 placed_media.add(eq_id)
-        
+
         body_parts.append("")
 
     # Dump any remaining unplaced media at the end of body (before References)
@@ -935,8 +1002,8 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
 
 
 def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
     references = sections_by_type.get("references", {}).get("content", "")
 
     tables = sections_by_type.get("tables", [])
@@ -988,8 +1055,8 @@ def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, auth
 
 
 def _fill_springer(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
@@ -1046,8 +1113,8 @@ def _fill_springer(title, authors, sections, sections_by_type, image_filenames, 
 
 
 def _fill_acm(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
     figures = sections_by_type.get("figures", [])
@@ -1086,8 +1153,8 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames, autho
 
 
 def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
@@ -1150,7 +1217,7 @@ def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, 
 
 
 def _fill_nature(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])

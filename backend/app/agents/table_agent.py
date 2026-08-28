@@ -48,10 +48,11 @@ class TableAgent:
         clean_caption = clean_caption.replace('%', '\\%').replace('$', '\\$').replace('#', '\\#').replace('&', '\\&')
         
         latex_lines.append(f"\\caption{{{clean_caption}}}")
-        latex_lines.append("\\resizebox{\\columnwidth}{!}{%")
-        latex_lines.append(f"\\begin{{tabular}}{{{col_format}}}")
-        latex_lines.append("\\toprule")
-        
+
+        tabular_lines = []
+        tabular_lines.append(f"\\begin{{tabular}}{{{col_format}}}")
+        tabular_lines.append("\\toprule")
+
         if headers:
             header_row_parts = []
             for h in headers:
@@ -62,9 +63,9 @@ class TableAgent:
                 text = text.replace("&", "\\&").replace("%", "\\%").replace("$", "\\$").replace("#", "\\#").replace("_", "\\_")
                 header_row_parts.append(text)
             header_row = " & ".join(header_row_parts)
-            latex_lines.append(f"{header_row} \\\\")
-            latex_lines.append("\\midrule")
-            
+            tabular_lines.append(f"{header_row} \\\\")
+            tabular_lines.append("\\midrule")
+
         for row in rows:
             clean_row = []
             for cell in row:
@@ -78,20 +79,38 @@ class TableAgent:
                     text = text.replace("\\", "\\textbackslash{}")
                     text = text.replace("&", "\\&").replace("%", "\\%").replace("$", "\\$").replace("#", "\\#").replace("_", "\\_")
                     clean_row.append(text)
-            
+
             # Validate column count consistency
             if len(clean_row) > num_cols:
                 clean_row = clean_row[:num_cols]
             elif len(clean_row) < num_cols:
                 clean_row.extend([""] * (num_cols - len(clean_row)))
-                
-            latex_lines.append(f"{{}} {' & '.join(clean_row)} \\\\")
-            
-        latex_lines.append("\\bottomrule")
-        latex_lines.append("\\end{tabular}%")
+
+            tabular_lines.append(f"{{}} {' & '.join(clean_row)} \\\\")
+
+        tabular_lines.append("\\bottomrule")
+        tabular_lines.append("\\end{tabular}")
+        tabular_body = "\n".join(tabular_lines)
+
+        # \resizebox{\columnwidth}{!}{...} unconditionally STRETCHES the table
+        # to exactly \columnwidth wide — a narrow, few-column table that
+        # already fits gets blown up to fill the whole column instead of
+        # being left alone. Only resize (shrink) when the table is actually
+        # wider than the column. \@tempdima is LaTeX's own scratch dimension
+        # register, so this needs no \newlength declaration (which would
+        # collide across tables) and no extra package.
+        latex_lines.append("\\makeatletter")
+        latex_lines.append(f"\\settowidth{{\\@tempdima}}{{{tabular_body}}}")
+        latex_lines.append("\\ifdim\\@tempdima>\\columnwidth")
+        latex_lines.append("\\resizebox{\\columnwidth}{!}{%")
+        latex_lines.append(tabular_body)
         latex_lines.append("}")
+        latex_lines.append("\\else")
+        latex_lines.append(tabular_body)
+        latex_lines.append("\\fi")
+        latex_lines.append("\\makeatother")
         latex_lines.append(f"\\end{{{env_name}}}")
-        
+
         return "\n".join(latex_lines)
 
     @staticmethod

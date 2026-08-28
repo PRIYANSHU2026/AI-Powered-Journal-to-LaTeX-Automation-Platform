@@ -42,6 +42,25 @@ async def upload_document(
     return DocumentResponse.model_validate(doc)
 
 
+@router.post("/document/{document_id}/reextract")
+async def reextract_document(
+    document_id: str,
+    project_id: str = Form(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Re-run structural extraction on an already-uploaded document.
+
+    Use this after an extraction/parsing fix instead of deleting and
+    re-uploading the file — "Re-classify" alone only re-groups already
+    cached data, it never re-parses the source PDF.
+    """
+    from app.services.project_service import project_service
+    await project_service.get_project(db, project_id, current_user.id)  # ownership check
+    audit = await upload_service.reextract_document(db, project_id, document_id)
+    return {"message": "Document re-extracted", "audit": audit.model_dump() if audit else None}
+
+
 @router.post("/image")
 async def upload_image(
     project_id: str = Form(...),

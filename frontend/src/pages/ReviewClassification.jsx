@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { latexAPI, projectsAPI, templatesAPI } from '../api/client';
+import { latexAPI, projectsAPI, templatesAPI, uploadAPI } from '../api/client';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
@@ -12,6 +12,7 @@ import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import FunctionsIcon from '@mui/icons-material/Functions';
 
 const SECTION_TYPES = [
   { value: 'abstract', label: 'Abstract' },
@@ -62,6 +63,8 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
   const [templatesList, setTemplatesList] = useState([]);
   const [docUrl, setDocUrl] = useState(null);
   const [showDocPreview, setShowDocPreview] = useState(false);
+  const [documentId, setDocumentId] = useState(null);
+  const [reextracting, setReextracting] = useState(false);
 
 
 
@@ -106,14 +109,30 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
     projectsAPI.get(projectId)
       .then(res => {
         if (res.data.documents && res.data.documents.length > 0) {
-          const docPath = res.data.documents[0].file_path;
-          if (docPath) {
-            setDocUrl(`http://localhost:8000/${docPath.replace('./', '')}`);
+          const doc = res.data.documents[0];
+          setDocumentId(doc.id);
+          if (doc.file_path) {
+            setDocUrl(`http://localhost:8000/${doc.file_path.replace('./', '')}`);
           }
         }
       })
       .catch(err => console.error('Failed to load project details:', err));
   }, [projectId]);
+
+  const handleReextract = async () => {
+    if (!documentId) return;
+    if (!window.confirm('Re-extract from the original PDF? This replaces the current figures, tables, equations and detected sections with a fresh parse.')) return;
+    setReextracting(true);
+    try {
+      await uploadAPI.reextractDocument(documentId, projectId);
+      await runClassification();
+    } catch (err) {
+      console.error('Re-extraction failed:', err);
+      alert('Re-extraction failed: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setReextracting(false);
+    }
+  };
 
   useEffect(() => {
     if (initialTemplate) {
@@ -559,6 +578,72 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
         ))}
       </div>
 
+      {/* Tables */}
+      {(classified.tables || []).length > 0 && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>
+            <TableChartIcon fontSize="small" style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
+            Detected Tables ({classified.tables.length})
+          </h3>
+          <div className="card" style={{ padding: '1rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {classified.tables.map((tbl, idx) => (
+                <div key={tbl.id || idx} style={{
+                  padding: '0.5rem 0.75rem',
+                  background: 'var(--surface-bg)',
+                  border: '1px solid var(--surface-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '0.8rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  color: 'var(--color-accent-400)',
+                }}>
+                  <TableChartIcon fontSize="small" />
+                  <span>{tbl.caption || `Table ${idx + 1}`}{tbl.page ? ` (page ${tbl.page})` : ''}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Equations */}
+      {(classified.equations || []).length > 0 && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>
+            <FunctionsIcon fontSize="small" style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
+            Detected Equations ({classified.equations.length})
+          </h3>
+          <div className="card" style={{ padding: '1rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {classified.equations.map((eq, idx) => {
+                const preview = (eq.latex || '').replace(/\s+/g, ' ').trim();
+                return (
+                  <div key={eq.id || idx} style={{
+                    padding: '0.5rem 0.75rem',
+                    background: 'var(--surface-bg)',
+                    border: '1px solid var(--surface-border)',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: '0.8rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    color: 'var(--color-accent-400)',
+                  }}>
+                    <FunctionsIcon fontSize="small" />
+                    <span style={{ fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {preview.length > 80 ? preview.slice(0, 80) + '…' : preview || `Equation ${idx + 1}`}
+                    </span>
+                    {eq.page ? <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>page {eq.page}</span> : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Images */}
       {images.length > 0 && (
         <div style={{ marginBottom: '1.5rem' }}>
@@ -606,6 +691,17 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
         gap: '1rem',
         justifyContent: 'flex-end',
       }}>
+        {documentId && (
+          <button
+            onClick={handleReextract}
+            disabled={reextracting}
+            className="btn btn-secondary"
+            style={{ padding: '0.75rem 1.5rem' }}
+            title="Re-run extraction on the original PDF — picks up parsing fixes, unlike Re-classify which only re-groups already-cached data"
+          >
+            {reextracting ? 'Re-extracting...' : 'Re-extract from PDF'}
+          </button>
+        )}
         <button
           onClick={runClassification}
           className="btn btn-secondary"
