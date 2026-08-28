@@ -23,7 +23,7 @@ Return ONLY the exact LaTeX code for the title (e.g. \\title{{My Title}}). Do no
         
     try:
         response = await provider.generate(prompt=title, system_prompt=system, temperature=0.1, max_tokens=200, model_name=model_name)
-        if _is_hallucinated(response):
+        if _is_hallucinated(response, title):
             logger.warning("Title agent hallucinated. Falling back to raw text.")
             return f"\\title{{{title}}}"
         return _clean_latex(response)
@@ -47,7 +47,7 @@ Return ONLY the exact LaTeX code (e.g. \\author{{...}} or \\IEEEauthorblockN{{..
         
     try:
         response = await provider.generate(prompt=authors, system_prompt=system, temperature=0.1, max_tokens=500, model_name=model_name)
-        if _is_hallucinated(response):
+        if _is_hallucinated(response, authors):
             logger.warning("Author agent hallucinated. Falling back to raw text.")
             return f"\\author{{{authors}}}"
         return _clean_latex(response)
@@ -68,7 +68,7 @@ Return ONLY the exact LaTeX code including the abstract environment. Do not incl
         
     try:
         response = await provider.generate(prompt=abstract, system_prompt=system, temperature=0.1, max_tokens=1000, model_name=model_name)
-        if _is_hallucinated(response):
+        if _is_hallucinated(response, abstract):
             logger.warning("Abstract agent hallucinated. Falling back to raw text.")
             return f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}"
         return _clean_latex(response)
@@ -93,7 +93,7 @@ Return ONLY the formatted LaTeX text. Do not include \\begin{{document}} or expl
     prompt = f"Section Title: {section_title}\n\nContent:\n{section_content}"
     try:
         response = await provider.generate(prompt=prompt, system_prompt=system, temperature=0.1, max_tokens=3000, model_name=model_name)
-        if _is_hallucinated(response):
+        if _is_hallucinated(response, section_content):
             logger.warning("Section agent hallucinated. Falling back to raw text.")
             return f"\\section{{{section_title}}}\n{section_content}"
         return _clean_latex(response)
@@ -115,7 +115,7 @@ Return ONLY the exact LaTeX code (usually \\begin{{thebibliography}}...\\end{{th
         
     try:
         response = await provider.generate(prompt=references, system_prompt=system, temperature=0.1, max_tokens=2000, model_name=model_name)
-        if _is_hallucinated(response):
+        if _is_hallucinated(response, references):
             logger.warning("Reference agent hallucinated. Falling back to raw text.")
             from app.agents.reference_agent import reference_agent
             return f"\\begin{{thebibliography}}{{10}}\n{reference_agent.process_references(references)}\n\\end{{thebibliography}}"
@@ -126,8 +126,22 @@ Return ONLY the exact LaTeX code (usually \\begin{{thebibliography}}...\\end{{th
         return f"\\begin{{thebibliography}}{{10}}\n{reference_agent.process_references(references)}\n\\end{{thebibliography}}"
 
 
-def _is_hallucinated(text: str) -> bool:
-    """Detect if the LLM output is a hallucination (prompt bleed or repetitive loop)."""
+def _is_hallucinated(text: str, original: str = "") -> bool:
+    """Detect if the LLM output is unusable — empty or truncated (a small
+    model silently failing or giving up partway through an instruction is
+    common, and either would otherwise overwrite real content with a blank
+    or a stub), prompt bleed, or a repetitive loop.
+
+    `original` is the source text the model was asked to reformat — a
+    faithful reformat should land in the same ballpark length. Pass it
+    whenever available so a response that's merely a short truncated
+    fragment (not empty, so a length-only check would miss it) is also
+    caught, instead of silently replacing the real content.
+    """
+    if not text or len(text.strip()) < 5:
+        return True
+    if original and len(original.strip()) > 20 and len(text.strip()) < len(original.strip()) * 0.5:
+        return True
     if "You are a LaTeX" in text or "Formatting Agent" in text:
         return True
     if text.count("\\begin{itemize}") > 5 or text.count("\\begin{enumerate}") > 5:

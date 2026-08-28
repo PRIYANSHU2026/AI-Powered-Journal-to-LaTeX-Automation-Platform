@@ -66,6 +66,13 @@ export const uploadAPI = {
       onUploadProgress: onProgress,
     });
   },
+  reextractDocument: (documentId, projectId) => {
+    const formData = new FormData();
+    formData.append('project_id', projectId);
+    return client.post(`/upload/document/${documentId}/reextract`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 };
 
 // ============ Templates API ============

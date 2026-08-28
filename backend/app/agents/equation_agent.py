@@ -51,7 +51,14 @@ class EquationAgent:
         
         # Remove blank lines to prevent LaTeX from interpreting them as \par inside math mode
         latex_text = "\n".join([line for line in latex_text.split("\n") if line.strip()])
-        
+
+        # If, after stripping the trailing number, nothing recognizable is left
+        # (e.g. the equation was rendered as an image/custom math font and PDF
+        # text extraction only picked up its citation-style number), skip it
+        # rather than emitting an empty numbered box with no visible content.
+        if not re.search(r'[A-Za-z0-9]', latex_text):
+            return ""
+
         # If it's already wrapped in an equation environment, return as is
         if "\\begin{equation}" in latex_text or "\\[" in latex_text:
             return latex_text
@@ -73,6 +80,7 @@ class EquationAgent:
         """Process multiple equations."""
         if not equations:
             return ""
-        return "\n\n".join([EquationAgent.process_equation(e) for e in equations])
+        blocks = [b for b in (EquationAgent.process_equation(e) for e in equations) if b]
+        return "\n\n".join(blocks)
 
 equation_agent = EquationAgent()

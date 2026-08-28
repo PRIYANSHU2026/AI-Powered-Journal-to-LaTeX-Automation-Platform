@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { latexAPI, projectsAPI, templatesAPI } from '../api/client';
+import { latexAPI, projectsAPI, templatesAPI, uploadAPI } from '../api/client';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
@@ -62,6 +62,8 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
   const [templatesList, setTemplatesList] = useState([]);
   const [docUrl, setDocUrl] = useState(null);
   const [showDocPreview, setShowDocPreview] = useState(false);
+  const [documentId, setDocumentId] = useState(null);
+  const [reextracting, setReextracting] = useState(false);
 
 
 
@@ -106,14 +108,30 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
     projectsAPI.get(projectId)
       .then(res => {
         if (res.data.documents && res.data.documents.length > 0) {
-          const docPath = res.data.documents[0].file_path;
-          if (docPath) {
-            setDocUrl(`http://localhost:8000/${docPath.replace('./', '')}`);
+          const doc = res.data.documents[0];
+          setDocumentId(doc.id);
+          if (doc.file_path) {
+            setDocUrl(`http://localhost:8000/${doc.file_path.replace('./', '')}`);
           }
         }
       })
       .catch(err => console.error('Failed to load project details:', err));
   }, [projectId]);
+
+  const handleReextract = async () => {
+    if (!documentId) return;
+    if (!window.confirm('Re-extract from the original PDF? This replaces the current figures, tables, equations and detected sections with a fresh parse.')) return;
+    setReextracting(true);
+    try {
+      await uploadAPI.reextractDocument(documentId, projectId);
+      await runClassification();
+    } catch (err) {
+      console.error('Re-extraction failed:', err);
+      alert('Re-extraction failed: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setReextracting(false);
+    }
+  };
 
   useEffect(() => {
     if (initialTemplate) {
@@ -606,6 +624,17 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
         gap: '1rem',
         justifyContent: 'flex-end',
       }}>
+        {documentId && (
+          <button
+            onClick={handleReextract}
+            disabled={reextracting}
+            className="btn btn-secondary"
+            style={{ padding: '0.75rem 1.5rem' }}
+            title="Re-run extraction on the original PDF — picks up parsing fixes, unlike Re-classify which only re-groups already-cached data"
+          >
+            {reextracting ? 'Re-extracting...' : 'Re-extract from PDF'}
+          </button>
+        )}
         <button
           onClick={runClassification}
           className="btn btn-secondary"

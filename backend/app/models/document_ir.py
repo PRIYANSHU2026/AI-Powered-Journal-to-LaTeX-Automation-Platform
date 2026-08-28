@@ -7,6 +7,7 @@ The LLM never discovers content — it only classifies and maps content from thi
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 from pydantic import BaseModel, Field
 
@@ -75,11 +76,23 @@ class ParagraphElement(IRElement):
 
 
 class SectionElement(IRElement):
-    """A section or subsection heading."""
+    """A section or subsection heading.
+
+    Structure (level/parent_id/numbering) and semantic classification
+    (section_type) are deliberately separate concerns — the source
+    document's own heading nesting is never flattened or reshuffled to
+    match a canonical outline; category is only ever used for labeling and
+    template-section mapping, never for rewriting or discarding structure.
+    See app.services.heading_hierarchy.
+    """
     type: str = "section"
     heading: str = ""
-    section_type: str = "other"        # "abstract" | "introduction" | "methodology" | etc.
-    level: int = 1                     # 1 = section, 2 = subsection, 3 = subsubsection
+    section_type: Optional[str] = None  # "abstract" | "introduction" | "methodology" | etc.; None until classified
+    level: int = 1                      # 1 = section, 2 = subsection, 3 = subsubsection — from source numbering depth
+    parent_id: Optional[str] = None     # nearest enclosing section, by numbering nesting
+    numbering: str = ""                 # raw numbering as printed in the source, e.g. "5.7" (for level/parent computation only)
+    category_source: str = "original"   # "original" | "inherited" | "llm" | "uncategorized"
+    category_confidence: float = 1.0
     content_ids: list[str] = Field(default_factory=list)  # IDs of child elements
 
 
@@ -241,6 +254,98 @@ class DocumentIR(BaseModel):
         )
         return sorted(all_elements, key=lambda e: e.order)
 
+    @classmethod
+    def from_classified_dict(cls, classified: dict) -> "DocumentIR":
+        """Reconstruct a DocumentIR from a classified dict (the format produced
+        by to_classified_dict() / section_classifier). This is the inverse
+        conversion — used by the reasoning pipeline so it plans and verifies
+        against the document's real figures/tables/equations/authors instead
+        of an empty stub (an empty IR makes ReasoningVerifier's completeness
+        check vacuously pass regardless of what the plan actually covers).
+        """
+        ir = cls(title=classified.get("title", ""))
+        order = 0
+
+        author_elements = classified.get("author_elements") or []
+        if author_elements:
+            for i, a in enumerate(author_elements):
+                ir.authors.append(AuthorElement(
+                    id=f"author_{i:03d}",
+                    content=a.get("content", ""),
+                    subtype=a.get("type", "name"),
+                    page=a.get("page") or 0,
+                    order=order,
+                ))
+                order += 1
+        else:
+            authors_raw = classified.get("authors", "") or ""
+            for i, line in enumerate(l for l in authors_raw.split("\n") if l.strip()):
+                ir.authors.append(AuthorElement(id=f"author_{i:03d}", content=line.strip(), order=order))
+                order += 1
+
+        for s_idx, sec in enumerate(classified.get("sections", [])):
+            sec_id = f"section_{s_idx:03d}"
+            page_range = sec.get("page_range") or []
+            section_el = SectionElement(
+                id=sec_id,
+                heading=sec.get("heading", ""),
+                section_type=sec.get("type", "other"),
+                order=order,
+                page=page_range[0] if page_range else 0,
+            )
+            order += 1
+            content = sec.get("content", "") or ""
+            for p_idx, para_text in enumerate(p for p in re.split(r'\n{2,}', content) if p.strip()):
+                para_id = f"{sec_id}_p{p_idx:03d}"
+                ir.paragraphs.append(ParagraphElement(
+                    id=para_id, content=para_text.strip(), section_id=sec_id, order=order,
+                ))
+                section_el.content_ids.append(para_id)
+                order += 1
+            ir.sections.append(section_el)
+
+        def _bbox_from(item: dict) -> Optional[BoundingBox]:
+            b = item.get("bbox")
+            return BoundingBox(x0=b[0], y0=b[1], x1=b[2], y1=b[3]) if b and len(b) == 4 else None
+
+        for i, tbl in enumerate(classified.get("tables", [])):
+            ir.tables.append(TableElement(
+                id=tbl.get("id", f"table_{i:03d}"),
+                caption=tbl.get("caption", ""),
+                headers=tbl.get("headers", []),
+                rows=tbl.get("rows", []),
+                page=tbl.get("page") or 0,
+                bbox=_bbox_from(tbl),
+                order=order,
+            ))
+            order += 1
+
+        for i, fig in enumerate(classified.get("figures", [])):
+            ir.figures.append(FigureElement(
+                id=fig.get("id", f"figure_{i:03d}"),
+                caption=fig.get("caption", ""),
+                asset_path=fig.get("storage_path", ""),
+                image_width=fig.get("width") or 0,
+                image_height=fig.get("height") or 0,
+                image_ext=fig.get("ext", "png"),
+                page=fig.get("page") or 0,
+                bbox=_bbox_from(fig),
+                order=order,
+            ))
+            order += 1
+
+        for i, eq in enumerate(classified.get("equations", [])):
+            ir.equations.append(EquationElement(
+                id=eq.get("id", f"equation_{i:03d}"),
+                latex=eq.get("latex", ""),
+                page=eq.get("page") or 0,
+                bbox=_bbox_from(eq),
+                order=order,
+            ))
+            order += 1
+
+        return ir
+
     def to_classified_dict(self) -> dict:
         """Convert to the legacy classified dict format consumed by template_filler.
 
@@ -262,27 +367,41 @@ class DocumentIR(BaseModel):
         sections_list = []
         for sec in self.sections:
             child_texts = []
+            page_set = set()
+            # (page -> [min_y, max_y]) of this section's content on that page —
+            # lets template_filler place media on the correct side of a section
+            # boundary when two sections share a page, instead of always
+            # bucketing shared-page media into whichever section comes first.
+            page_y_ranges: dict[int, list[float]] = {}
+            if sec.page:
+                page_set.add(sec.page)
+                if sec.bbox:
+                    page_y_ranges[sec.page] = [sec.bbox.y0, sec.bbox.y1]
             for pid in sec.content_ids:
                 for p in self.paragraphs:
                     if p.id == pid:
                         child_texts.append(p.content)
+                        if p.page:
+                            page_set.add(p.page)
+                            if p.bbox:
+                                rng = page_y_ranges.setdefault(p.page, [p.bbox.y0, p.bbox.y1])
+                                rng[0] = min(rng[0], p.bbox.y0)
+                                rng[1] = max(rng[1], p.bbox.y1)
                         break
 
-            content = "\n".join(child_texts)
-            page_set = set()
-            if sec.page:
-                page_set.add(sec.page)
-            for pid in sec.content_ids:
-                for p in self.paragraphs:
-                    if p.id == pid and p.page:
-                        page_set.add(p.page)
-                        break
+            # NOTE: paragraphs must be joined with a blank line, not a single
+            # newline — template_filler splits sections back into individual
+            # paragraphs on "\n{2,}". Joining with "\n" silently merges every
+            # paragraph in a section into one block downstream.
+            content = "\n\n".join(child_texts)
 
             sections_list.append({
-                "type": sec.section_type,
+                "type": sec.section_type if sec.section_type and sec.section_type != "uncategorized" else "other",  # None/"uncategorized" -> "other" for template_filler/frontend compatibility
                 "heading": sec.heading,
                 "content": content,
+                "level": sec.level,
                 "page_range": sorted(page_set) if page_set else [],
+                "page_y_ranges": {str(k): v for k, v in page_y_ranges.items()},
             })
 
         # Inject references back into sections_list for template_filler

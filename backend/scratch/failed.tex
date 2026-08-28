@@ -1,268 +1,415 @@
+✅
+% Assembling document into template...
+% Validating generated LaTeX against Template Knowledge Engine...
 % ✅ Validation passed.
 % DONE --- streaming LaTeX code below:
 
 %% 
-%% Copyright 2007-2024 Elsevier Ltd
+%% Copyright 2019-2024 Elsevier Ltd
 %% 
-%% This file is part of the 'Elsarticle Bundle'.
-%% ---------------------------------------------
+%% This file is part of the 'CAS Bundle'.
+%% --------------------------------------
 %% 
 %% It may be distributed under the conditions of the LaTeX Project Public
-%% License, either version 1.3 of this license or (at your option) any
+%% License, either version 1.3c of this license or (at your option) any
 %% later version.  The latest version of this license is in
 %%    http://www.latex-project.org/lppl.txt
-%% and version 1.3 or later is part of all distributions of LaTeX
+%% and version 1.3c or later is part of all distributions of LaTeX
 %% version 1999/12/01 or later.
 %% 
-%% The list of all files belonging to the 'Elsarticle Bundle' is
+%% The list of all files belonging to the 'CAS Bundle' is
 %% given in the file `manifest.txt'.
 %% 
-%% Template article for Elsevier's document class `elsarticle'
-%% with numbered style bibliographic references
-%% SP 2008/03/01
-%% $Id: elsarticle-template-num.tex 249 2024-04-06 10:51:24Z rishi $
-%%
-\documentclass[preprint,12pt]{elsarticle}
+%% Template article for cas-sc documentclass for 
+%% double column output.
 
-%% Use the option review to obtain double line spacing
-%% \documentclass[authoryear,preprint,review,12pt]{elsarticle}
+\documentclass[a4paper,fleqn]{cas-sc}
 
-%% Use the options 1p,twocolumn; 3p; 3p,twocolumn; 5p; or 5p,twocolumn
-%% for a journal layout:
-%% \documentclass[final,1p,times]{elsarticle}
-%% \documentclass[final,1p,times,twocolumn]{elsarticle}
-%% \documentclass[final,3p,times]{elsarticle}
-%% \documentclass[final,3p,times,twocolumn]{elsarticle}
-%% \documentclass[final,5p,times]{elsarticle}
-%% \documentclass[final,5p,times,twocolumn]{elsarticle}
+% If the frontmatter runs over more than one page
+% use the longmktitle option.
 
-%% For including figures, graphicx.sty has been loaded in
-%% elsarticle.cls. If you prefer to use the old commands
-%% please give \usepackage{epsfig}
+%\documentclass[a4paper,fleqn,longmktitle]{cas-sc}
 
-%% The amssymb package provides various useful mathematical symbols
-\usepackage{amssymb}
-%% The amsmath package provides various useful equation environments.
-\usepackage{amsmath}
-%% The amsthm package provides extended theorem environments
-%% \usepackage{amsthm}
+%\usepackage[numbers]{natbib}
+%\usepackage[authoryear]{natbib}
+\usepackage[authoryear,longnamesfirst]{natbib}
 
-%% The lineno packages adds line numbers. Start line numbering with
-%% \begin{linenumbers}, end it with \end{linenumbers}. Or switch it on
-%% for the whole article with \linenumbers.
-%% \usepackage{lineno}
+%%%Author macros
+\def\tsc#1{\csdef{#1}{\textsc{\lowercase{#1}}\xspace}}
+\tsc{WGM}
+\tsc{QE}
+%%%
 
-\journal{Nuclear Physics B}
+% Uncomment and use as if needed
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{lemma}[theorem]{Lemma}
+%\newdefinition{rmk}{Remark}
+%\newproof{pf}{Proof}
+%\newproof{pot}{Proof of Theorem \ref{thm}}
 
 \makeatletter
 \@ifpackageloaded{natbib}{\setcitestyle{numbers}}{}
 \makeatother
 
-\title{GIS-based urban traffic simulation By Mesa Framework}
-\author{Priyanshu Tiwari (AIML)}$ 
-\author{Asst. Prof. Trisha V.S (CSE)}$
-\author{Rishabh Raj (ISE)}$
+\title{LSRF: A Hybrid LSTM-Random Forest Model for Enhanced Salary Prediction in Data Science: A Novel Approach to Improving Accuracy and Interpretability}
+\author{Priyanshu Tiwari¹*, Himanshu Tiwari², S. Ambareesh³, Akshat Sharma⁴, and Rishabh Raj⁵
+¹Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru, India
+²Department of Computer Science and Information Engineering, National Taiwan University of Science and Technology, Taipei, Taiwan
+³Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru, India
+⁴Mifos Initiative, India
+⁵Department of Information Science and Engineering, India Sir M. Visvesvaraya Institute of Technology, Bengaluru, India}
 \begin{document}
 
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
 
-\begin{frontmatter}
+% Short title
+\shorttitle{}    
 
-%% Title, authors and addresses
+% Short author
+\shortauthors{}  
 
-%% use the tnoteref command within for footnotes;
-%% use the tnotetext command for theassociated footnote;
-%% use the fnref command within or \affiliation for footnotes;
-%% use the fntext command for theassociated footnote;
-%% use the corref command within for corresponding author footnotes;
-%% use the cortext command for theassociated footnote;
-%% use the ead command for the email address,
-%% and the form \ead[url] for the home page:
-%% 
-%% \tnotetext[label1]{}
-%% 
-%% \ead{email address}
-%% \ead[url]{home page}
-%% \fntext[label2]{}
-%% \cortext[cor1]{}
-%% \affiliation{organization={},
-%%             addressline={},
-%%             city={},
-%%             postcode={},
-%%             state={},
-%%             country={}}
-%% \fntext[label3]{}
+% Main title of the paper
+  
 
+% Title footnote mark
+% eg: \tnotemark[1]
+\tnotemark[1] 
 
+% Title footnote 1.
+% eg: \tnotetext[1]{Title footnote text}
+\tnotetext[1]{} 
 
-%% use optional labels to link authors explicitly to addresses:
-%% 
-%% \affiliation[label1]{organization={},
-%%             addressline={},
-%%             city={},
-%%             postcode={},
-%%             state={},
-%%             country={}}
-%%
-%% \affiliation[label2]{organization={},
-%%             addressline={},
-%%             city={},
-%%             postcode={},
-%%             state={},
-%%             country={}}
+% First author
+%
+% Options: Use if required
+% eg: [type=editor,
+%       style=chinese,
+%       auid=000,
+%       bioid=1,
+%       prefix=Sir,
+%       orcid=0000-0000-0000-0000,
+%       facebook=<facebook id>,
+%       twitter=<twitter id>,
+%       linkedin=<linkedin id>,
+%       gplus=<gplus id>]
 
- %% Author name
+%[<options>]
 
-%% Author affiliation
-\affiliation{organization={},%Department and Organization
+% Corresponding author indication
+\cormark[1]
+
+% Footnote of the first author
+\fnmark[1]
+
+% Email id of the first author
+\ead{}
+
+% URL of the first author
+\ead[url]{}
+
+% Credit authorship
+% eg: \credit{Conceptualization of this study, Methodology, Software}
+\credit{}
+
+% Address/affiliation
+\affiliation[1]{organization={},
             addressline={}, 
             city={},
+%          citysep={}, % Uncomment if no comma needed between city and postcode
             postcode={}, 
             state={},
             country={}}
 
-%% Abstract
+%[]
+
+% Footnote of the second author
+\fnmark[2]
+
+% Email id of the second author
+\ead{}
+
+% URL of the second author
+\ead[url]{}
+
+% Credit authorship
+\credit{}
+
+% Address/affiliation
+\affiliation[2]{organization={},
+            addressline={}, 
+            city={},
+%          citysep={}, % Uncomment if no comma needed between city and postcode
+            postcode={}, 
+            state={},
+            country={}}
+
+% Corresponding author text
+\cortext[1]{Corresponding author}
+
+% Footnote text
+\fntext[1]{}
+
+% For a title note without a number/mark
+%\nonumnote{}
+
+% Here goes the abstract
 \begin{abstract}
-%% Text of abstract
-Abstract text.
+This paper examines the multifaceted determinants of salary differentials in the fast-paced field of data science, proposing a novel hybrid model named LSRF (LSTM-Random Forest) to improve prediction accuracy and interpretability. Using a rich dataset containing variables such as experience, job type, company size, location, and remote work proportions, we aim to estimate and predict salary ranges while identifying key factors that influence compensation in this domain.
+Traditional machine learning models like Logistic Regression, Random Forest, and Gradient Boosting Classifier were initially employed, with the Gradient Boosting Classifier achieving the highest accuracy of 0.32. However, these models struggled to capture the complex, non-linear relationships inherent in the dataset. To overcome these limitations, we introduce the LSRF model, which leverages the temporal learning capabilities of LSTM and the ensemble learning strengths of Random Forest. This hybrid approach not only improves accuracy but also provides deeper insights into feature importance, enabling a more nuanced understanding of salary determinants.
+Our proposed LSRF model demonstrates superior performance, achieving an accuracy of 0.42, significantly outperforming the baseline models. The model also incorporates a robust pseudocode framework for training and validation, ensuring transparency and reproducibility. This study offers actionable insights for both individuals and organizations, providing a systematic approach to understanding salary patterns and laying a strong foundation for future research in salary prediction models. The LSRF model represents a significant advancement in the field, combining the strengths of deep learning and ensemble methods to deliver more accurate and interpretable predictions.
 \end{abstract}
 
-%%Graphical abstract
-\begin{graphicalabstract}
-%\includegraphics{grabs}
-\end{graphicalabstract}
+% Use if graphical abstract is present
+%\begin{graphicalabstract}
+%\includegraphics{}
+%\end{graphicalabstract}
 
-%%Research highlights
+% Research highlights
 \begin{highlights}
-\item Research highlight 1
-\item Research highlight 2
+\item 
+\item 
+\item 
 \end{highlights}
 
-%% Keywords
-\begin{keyword}
-%% keywords here, in the form: keyword \sep keyword
 
-%% PACS codes here, in the form: \PACS code \sep code
+% Keywords
+% Each keyword is seperated by \sep
+\begin{keywords}
+ \sep \sep \sep
+\end{keywords}
 
-%% MSC codes here, in the form: \MSC code \sep code
-%% or \MSC[2008] code \sep code (2000 is the default)
+\maketitle
 
-\end{keyword}
+% Main text
 
-\end{frontmatter}
+% SOURCE: section_other
+\subsubsection{Indexed Terms:- Data Science, SalariesPrediction,Machine Learning in Salary Analysis,Logistic Regression in Data Science,Random Forest for Salary Forecasting,Gradient Boosting Classifier in Salary Prediction,Experience Level and Salary Trends}
+\label{sec:indexed_terms_data_science_salariesprediction_machine_learning_in_salary_analysis_logistic_regression_in_data_science_random_forest_for_salary_forecasting_gradient_boosting_classifier_in_salary_prediction_experience_level_and_salary_trends}
 
-%% Add \usepackage{lineno} before \begin{document} and uncomment 
-%% following line to enable line numbers
-%% \linenumbers
+% SOURCE: table_001
+\begin{table}[htbp]
+\centering
+\caption{Comparative Analysis of Literature Survey}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Reference & Methodology & Merits & Demerits \\
+\midrule
+{} Vemulapati et al. [16] & Deep learning models (LSTM, Stacked LSTM, Bidirectional LSTM, ConvLSTM). & Handles sequential/spatial-temporal data; captures long-term dependencies. & Computationally intensive; sensitive to hyperparameters; requires large data. \\
+{} Putra et al. [17] & Random Forest, Gradient Boosting Tree (GBT), Decision Tree, Naïve Bayes. & High accuracy (GBT: 88.81\%); handles diverse data types. & Struggles with imbalanced data; lacks interpretability (GBT). \\
+{} Lazaga et al. [18] & CART and ANN models for fiber optic demand prediction. & Interpretable feature importance (CART); handles non-linear relationships. & ANN lacks interpretability; CART prone to overfitting. \\
+{} Chandrakant et al. [19] & VR/AR/MR integration with IoT and business systems. & Enhances data visualization, real-time monitoring, and user interaction. & Latency, scalability, and hardware limitations. \\
+{} Guo et al. [20] & BP Neural Network (BPNN) for university HRM systems. & High accuracy (<5\% error); handles non-linear relationships. & Slow convergence; prone to local minima. \\
+{} Peña et al. [21] & Soft computing (evolutionary algorithms) for content generation in games. & Generates adaptive content; balances player skills and salaries. & Bias in game dynamics; lacks wage negotiation mechanisms. \\
+{} Wang et al. [22] & Adam-optimized DNN with Word2vec and LDA for salary prediction. & High accuracy (96.71\%); scalable for real-time predictions. & Long response times under high concurrency; relies on web-crawled data. \\
+{} Sun et al. [23] & Cooperative Composition Neural Network (SSCN) for job skill valuation. & Quantifies skill value dynamically; highly interpretable. & Relies on limited recruitment platform data; lacks ground truth validation. \\
+{} Tran et al. [24] & Difference-in-Differences (DID) model for teacher salary structures. & Provides nuanced insights into salary structures and retention. & District-level data may mask individual dynamics; potential selection bias. \\
+{} Li et al. [25] & Hybrid model (MLE, Jeffreys prior, KL risk function, GMM) for salary prediction. & Improved accuracy; reduced complexity; robust to multimodal data. & Requires optimization for specific datasets; limited interpretability. \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
-%% main text
-%%
-
-%% Use \section commands to start a section
-
-% SOURCE: section_introduction
-\section{Introduction}
-\label{sec:introduction}
-% SOURCE: paragraph_001
-At the start of 2023, international news outlets reported on the rising traffic jams in big cities, especially in fast-developing urban centers like Bangalore, India. With a growing number of vehicles exceeding the infrastructure's capacity, commute times have increased by more than two-fold in various regions. This results in irritated commuters, higher fuel costs, and elevated levels of air pollution. In February, a widely spread tale highlighted a man who was unable to attend an important medical appointment due to heavy traffic, sparking a larger conversation on the direction of urban transportation in developing cities.
-% SOURCE: paragraph_002
-Urban transportation systems are confronted with major obstacles as a result of traffic congestion. Effective organization can reduce monetary losses and improve safety. However, the challenge lies in accurately predicting due to the vast amount of traffic data and complex road networks. The primary challenge is identifying patterns in this complex data to improve traffic predictions and management. Improving efficiency overall by making informed decisions is crucial for easing traffic congestion and enhancing congestion management.
-% SOURCE: paragraph_003
-As intelligent transportation systems have developed, there has been an increased focus on forecasting and managing traffic congestion more effectively. A conclusion centered on reducing congestion and improving traffic effectiveness through a series of deliberate decisions would be reached by examining theories pertaining to traffic flow and management. Deep learning models are commonly used for traffic situation prediction since these technologies are constantly improving. In order to forecast traffic trends, Luo and Zhao [2], [3], and [4] used RNNs---more precisely, LSTM networks---in their studies.
-% SOURCE: paragraph_004
-Fathianpour, Evans et al. (2023) highlighted how traffic flow impacts vehicle speed, but rarely discussed pedestrian speed on hilly streets. There is also insufficient literature discussion on rerouting vehicles in traffic congestion scenarios. Please rephrase the text while keeping the original language and word count intact.
-% SOURCE: paragraph_005
-\begin{enumerate}
-    \item Accurate traffic simulations are crucial for reliable outcomes, especially when designing and improving Intelligent Transportation Systems (ITS).
-    \item Studies have shown that the way vehicles move greatly affects vehicular networks, influencing how they are set up and how protocols operate.
-    \item Producing accurate traffic simulations that replicate real-world movement patterns at both general and detailed scales is essential for the effective development and evaluation of Vehicle-to-Everything (V2X) networks.
-    \item Obtaining precise road models and validating them with real-world data can be difficult, limiting the availability of essential mobility data for improving connected and automated driving systems.
-\end{enumerate}
 
 % SOURCE: figure_001
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_001.png}
-\caption{Extracted figure.}
+\caption{Job Distribution between(Management , Data Architecture , Machine learning , other , Data science , Data Engineering )}
 \label{fig:figure_001}
-\end{figure}
-
-
-% SOURCE: figure_002
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_002.png}
-\caption{Extracted figure.}
-\label{fig:figure_002}
 \end{figure}
 
 
 % SOURCE: equation_001
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Mesa has the ability to provide precise and dependable analysis in intricate urban environments. This is because the intricacy of urban traffic dynamics necessitates precise and dependable traffic models. Mesa, then, provides a structured organization of the underlying issues in the traffic simulation challenge. Researchers have the ability to examine different methods within a well-organized and repeatable framework. The driver's behavior, traffic flow, and environmental impacts are the three main elements of traffic simulation. Mesa can help to enhance the comprehension of these factors, assist in designing simulations, direct data collection, and fine-tune and confirm models. When working with GIS-based urban traffic simulations, Mesa's assessment criteria are always important to me as they guarantee the reliability and relevance of the traffic models for real-world application.
+(D={Xi,yi}i=1n)
 $}
-\tag{10}
 \label{eq:equation_001}
 \end{equation}
+
+
+% SOURCE: section_introduction
+\subsubsection{INTRODUCTION}
+\label{sec:introduction}
+% SOURCE: paragraph_001
+\subsection{Background and Motivation}
+% SOURCE: paragraph_002
+The field of data science has emerged as a cornerstone of innovation, driving decision-making and value creation across industries such as technology, finance, healthcare, and e-commerce. This growth has led to an unprecedented demand for skilled professionals, accompanied by significant variations in salary structures influenced by multiple factors. Understanding these salary trends is crucial for aspiring professionals seeking to navigate career opportunities and for organizations aiming to attract and retain top talent in an increasingly competitive landscape.
+% SOURCE: paragraph_003
+\subsection{Study Objectives}
+% SOURCE: paragraph_004
+This study delves into the intricate dynamics of salary determination within the data science profession, focusing on key variables such as experience level, employment type, job title, company size, geographical location, and the rise of remote work. Each of these factors contributes uniquely to shaping salary outcomes, reflecting broader trends in the global economy, labor market, and organizational priorities.
+% SOURCE: paragraph_005
+\subsection{Methodology}
+% SOURCE: paragraph_006
+To address these complexities, we employ advanced machine learning techniques, including Logistic Regression, Random Forest, and Gradient Boosting Classifier. These models are particularly suited for analyzing datasets that combine categorical and numerical features, offering robustness against overfitting and the ability to capture non-linear relationships. Beyond prediction, these models enable us to assess feature importance, providing valuable insights into the relative impact of various factors on salary levels.
+% SOURCE: paragraph_007
+\subsection{Results}
+% SOURCE: paragraph_008
+The motivation behind this analysis extends beyond prediction accuracy. By systematically evaluating salary trends, we aim to equip professionals with actionable insights to make informed career decisions and help organizations design competitive compensation structures. Additionally, this study contributes to the broader understanding of how technological advancements, shifts in work culture, and economic fluctuations influence wage structures in the data science domain.
+% SOURCE: paragraph_009
+\subsection{Conclusion}
+% SOURCE: paragraph_010
+Through this analysis, we seek to bridge the gap between data-driven insights and practical applications, offering a comprehensive perspective on the salary trajectories of data science professionals. This research also lays a foundation for future investigations into salary trends, enabling deeper exploration of the interplay between evolving market dynamics and individual professional attributes.
+% SOURCE: paragraph_011
+\subsection{Related Work}
+% SOURCE: paragraph_012
+Previous research on salary prediction has employed a variety of machine learning and statistical techniques to analyze the relationship between socio-demographic factors, experience, and income. Satpute et al. [1] explored the use of Multiple Linear Regression (MLR) and Random Forest Regression (RFR) for predicting employee salaries, highlighting RFR's superior ability to capture non-linear relationships compared to MLR. However, they identified limitations in handling imbalanced datasets and unstructured data, such as job descriptions, and called for more globally applicable models.
+% SOURCE: paragraph_013
+Wang et al. [2] utilized regression models like Ridge and Lasso to address multicollinearity in salary prediction, noting that while these models improved accuracy, their linear assumptions limited their ability to capture real-world complexities.
+% SOURCE: paragraph_014
+B. C. M et al. [3] compared Logistic Regression with a Novel Gated Residual Neural Network (NGRNN) for income prediction, with NGRNN achieving significantly higher accuracy (95.46\%) compared to Logistic Regression (74\%). They emphasized the trade-off between interpretability and performance in complex datasets.
+% SOURCE: paragraph_015
+Niknejad et al. [4] analyzed data professional salaries, noting that non-linear models like Polynomial Regression and Decision Trees outperformed linear models in capturing complex salary trends. They identified gaps in handling imbalanced data and integrating unstructured data like job descriptions.
+% SOURCE: paragraph_016
+Stoilova et al. [5] applied time series models like ARIMA for salary prediction, emphasizing the need for advanced techniques to handle geographical and cultural variations in salary trends.
+% SOURCE: paragraph_017
+Sukumar et al. [6] enhanced salary projections using supervised machine learning, deploying models like Decision Trees and Random Forests, and stressed the importance of interpretability and handling imbalanced datasets.
+% SOURCE: paragraph_018
+Huang et al. [7] integrated knowledge graphs with Large Language Models (LLMs) for salary analytics, achieving improved interpretability and accuracy. However, they noted computational challenges and the need for diverse datasets.
+% SOURCE: paragraph_019
+Rafif et al. [8] leveraged XGBoost for NBA salary classification, identifying key performance metrics like Value Over Replacement Player (VORP) as significant predictors. They highlighted the need for advanced metrics and improved model robustness.
+% SOURCE: paragraph_020
+Mittal et al. [9] analyzed data scientist salaries using machine learning, noting the superiority of ensemble methods like Random Forests. They emphasized the need for real-world applicability and interpretability.
+% SOURCE: paragraph_021
+N. P et al. [10] used machine learning to predict IPL player costs, identifying batting average and strike rate as key predictors. They suggested incorporating social media sentiment and injury history for improved accuracy.
+% SOURCE: paragraph_022
+Aheer et al. [11] combined Geometric Brownian Motion (GBM) with Feedforward Neural Networks (FFNN) for stock price prediction and portfolio optimization, highlighting the potential of integrating additional data sources like social media sentiment.
+% SOURCE: paragraph_023
+Golande et al. [12] applied machine learning to predict employee attrition, with Random Forests achieving high accuracy. They emphasized the need for retention strategies and real-time datasets.
+% SOURCE: paragraph_024
+Zhang et al. [13] developed machine learning models for online recruitment fraud detection, achieving high accuracy with ensemble methods. They called for improved model robustness and scalability.
+% SOURCE: paragraph_025
+Recilla et al. [14] used Genetic Algorithms (GAs) for employee turnover prediction, demonstrating their effectiveness in feature selection. They suggested hybrid models for future research.
+% SOURCE: paragraph_026
+Arromrit et al. [15] applied supervised machine learning to predict employee turnover, identifying factors like salary and workload as key predictors. They highlighted challenges with imbalanced datasets and generalizability.
+
+% SOURCE: figure_002
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_002.png}
+\caption{Probability Plot  ordered value or Theoretical Value.}
+\label{fig:figure_002}
+\end{figure}
 
 
 % SOURCE: equation_002
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-NetworkX is the main Python library used for handling, generating, and examining intricate networks. It is highly beneficial for researching traffic simulations. Its flexibility enables the precise simulation of relationships among roads, intersections, vehicles, and traffic signals- the key elements in urban traffic systems. The increasing vehicle flow in modern transportation networks necessitates more sophisticated tools beyond NetworkX due to the rising complexity trend. By utilizing live data, researchers are able to create different traffic scenarios that involve flow, optimizing routes, and patterns of congestion, among other factors. Afterwards, NetworkX plays a vital role in enhancing traffic management and infrastructure planning through dynamic traffic simulation.
+( n ):
 $}
-\tag{11}
 \label{eq:equation_002}
 \end{equation}
 
 
-% SOURCE: section_methodology
-\section{Methodology}
-\label{sec:methodology}
-% SOURCE: paragraph_006
-\subsection{Data Gathering}
-This research suggests a city traffic simulation model using the Mesa framework for agent-based modeling, enhanced by the 'OSMnx' library to include actual road network data from Open-Street-Map.
-% SOURCE: paragraph_007
-\subsection{Agent-Based Modeling (Mesa)}
-Different types of vehicles are simulated as agents exhibiting distinct movement patterns and engagements. Every agent stands for one specific vehicle moving through the road system.
-% SOURCE: paragraph_008
-\subsection{Simulation of Traffic}
-Accurate replication of traffic dynamics, including vehicle movements, congestion patterns, and intersections. The simulation models traffic flow, capturing real-time congestion points and movement trends.
-% SOURCE: paragraph_009
-\subsection{Visualization}
-Simulation outcomes are shown on lively traffic maps, allowing for the visual observation of vehicle actions, congestion development, and changes in flow over time.
-% SOURCE: paragraph_010
-\subsection{Performance Metrics}
-Assess the influence of the traffic model by analyzing travel times, fuel consumption, and emissions as essential performance indicators. It assists in evaluating the efficiency of various traffic management strategies.
-% SOURCE: paragraph_011
-\subsection{Verification and Examination of the Model}
-The model is checked with actual traffic data and the output is examined for potential improvements, helping urban planners and decision-makers in creating flexible traffic management strategies.
-% SOURCE: paragraph_012
-\subsection{Overview of the Traffic Simulation Model}
-% SOURCE: paragraph_013
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.4\textwidth]{Figure-2 Working Prototype}
-  \caption{First, the conceptual world of geographic data is transformed into a graph model that represents the road network. Vehicles are defined as autonomous agents within the system, each driving on a specific predefined route over the road network. Vehicle agents are programmed to have distinct movement behaviors, that is, dynamic adjustment of speed and rerouting based on the presence of traffic lights and congestion. Traffic lights are also implemented as agents regulating junctions and changes in the flow of the vehicle, as per predefined light cycles.}
-\end{figure}
-% SOURCE: paragraph_014
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.4\textwidth]{Figure-3 Road Network}
-  \caption{To simulate congestion, we introduce random delays and bottlenecks within the road network, allowing for realistic traffic behavior in urban scenarios. The simulation runs through multiple steps, during which vehicles navigate their routes, interact with traffic lights, and encounter congestion, mirroring real-world traffic dynamics.}
-\end{figure}
-% SOURCE: paragraph_015
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.4\textwidth]{Figure-4 GUI Of The Model}
-  \caption{This simulation output provides travel times, congestion hotspots, fuel consumption, and levels of pollution to urban planners, policymakers, and transportation authorities. It investigates a number of traffic management strategies designed to enhance urban mobility and reduce traffic-related problems in fast-growing cities by changing parameters like the number of vehicles, the timing of traffic lights, and road network characteristics.}
-\end{figure}
+% SOURCE: section_other
+\subsubsection{4.5. Description of LSRF Pseudocode}
+\label{sec:4_5_description_of_lsrf_pseudocode}
+% SOURCE: paragraph_027
+The LSRF (LSTM-Random Forest) model integrates Long Short-Term Memory (LSTM) networks and Random Forest (RF) for robust salary prediction. Initially, the dataset undergoes normalization and is split into training and testing sets. An LSTM network, comprising two hidden layers (64 and 32 units) with dropout regularization, is trained to capture temporal dependencies in sequential data. The LSTM’s hidden states are extracted as temporal features, which are concatenated with the original input features to form an enhanced feature set. A Random Forest model, configured with 100 trees and a maximum depth of 10, is then trained on this augmented dataset to predict salaries. Performance is evaluated using metrics such as Mean Absolute Error (MAE), Mean Squared Error (MSE), and R-squared (R²). Feature importance analysis from the RF identifies key predictors [27], while the finalized hybrid model is deployed for real-time salary estimation, leveraging the complementary strengths of LSTM’s temporal pattern recognition and RF’s non-linear regression capabilities.
+% SOURCE: paragraph_028
+Pseudocode:
+% SOURCE: paragraph_029
+The LSRF model is implemented using the following pseudocode, which outlines the key steps in the workflow:
+% SOURCE: paragraph_030
+\textbf{Pseudocode for LSRF (LSTM-Random Forest) Model}
+% SOURCE: paragraph_031
+\textbf{Step 1: Data Preprocessing}
+% SOURCE: paragraph_032
+\textbf{Step 2: LSTM Model Training}
+% SOURCE: paragraph_033
+\textbf{Step 3: Feature Extraction using LSTM}
+% SOURCE: paragraph_034
+\textbf{Step 4: Random Forest Model Training}
+% SOURCE: paragraph_035
+\textbf{Step 5: Model Evaluation}
+% SOURCE: paragraph_036
+\textbf{Step 6: Feature Importance Analysis}
+% SOURCE: paragraph_037
+\textbf{Step 7: Model Deployment}
+% SOURCE: paragraph_038
+\textbf{End of Pseudocode}
+% SOURCE: paragraph_039
+4.6. Feature Normalization
+% SOURCE: paragraph_040
+4.7. Evaluation Metrics
+% SOURCE: paragraph_041
+Model performance is evaluated using the following metrics in Equation (11),(12) and (13):
+
+% SOURCE: equation_011 (inline)
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+Ly,y=1ni=1nEyi,yi(E)
+$}
+\label{eq:equation_011}
+\end{equation}
+
+% SOURCE: paragraph_042
+By formulating the problem with these equations and implementing the specified models, this study aims to accurately predict salary outcomes while uncovering key insights into the data science profession.
+% SOURCE: paragraph_043
+5.1. Data Cleaning and Transformation
+% SOURCE: paragraph_044
+5.2. Adjusting Salaries for Inflation
+% SOURCE: paragraph_045
+To ensure fair comparison across years, salaries were adjusted to 2023 values using defined inflation rates for the US and global currencies in Equation (14) .
+
+% SOURCE: equation_014 (inline)
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+(fmX)is the(m)-th model,(η)(gmX)
+$}
+\label{eq:equation_014}
+\end{equation}
+
+% SOURCE: paragraph_046
+Where:
+% SOURCE: paragraph_047
+5.3. Univariate Analysis
+% SOURCE: paragraph_048
+5.4. Salary Distribution Analysis
+% SOURCE: paragraph_049
+Where:
+% SOURCE: paragraph_050
+5.5. Bivariate Analysis
+% SOURCE: paragraph_051
+5.6. Visualization and Statistical Summaries
+% SOURCE: paragraph_052
+This methodology ensures a comprehensive analysis of the dataset, providing actionable insights while ensuring accuracy through inflation adjustments and clear categorization.
+
+% SOURCE: section_other
+\subsubsection{5.7. Tools and Technologies}
+\label{sec:5_7_tools_and_technologies}
+% SOURCE: paragraph_053
+In this study, we employed a suite of modern tools and libraries to facilitate robust data analysis, insightful visualizations, and accurate machine learning predictions as shown in Table 2. Below is a detailed description of the key technologies and their roles in the research workflow:
+
+% SOURCE: table_002 (inline)
+\begin{table}[htbp]
+\centering
+\caption{overview of Kaggle dataset}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llllllllllll}
+\toprule
+S. No. & work\_year & experience\_ level & employment\_type & job\_title & salary & Salary \_currency & salary\_ in\_usd & employee\_ residence & remote\_ratio & company\_location & company\_size \\
+\midrule
+{} 0 & 2023 & SE & FT & Principal Data Scientist & 80000 & EUR & 85847 & ES & 100 & ES & L \\
+{} 1 & 2023 & MI & CT & ML Engineer & 30000 & USD & 30000 & US & 100 & US & S \\
+{} 2 & 2023 & MI & CT & ML Engineer & 25500 & USD & 25500 & US & 100 & US & S \\
+{} 3 & 2023 & SE & FT & Data Scientist & 175000 & USD & 175000 & CA & 100 & CA & M \\
+{} 4 & 2023 & SE & FT & Data Scientist & 120000 & USD & 120000 & CA & 100 & CA & M \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
 
 % SOURCE: figure_003
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_003.png}
-\caption{Extracted figure.}
+\caption{Boxplot and Swarmplot of Adjusted salary}
 \label{fig:figure_003}
 \end{figure}
 
@@ -270,73 +417,764 @@ The model is checked with actual traffic data and the output is examined for pot
 % SOURCE: equation_003
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-The SUMO simulator and real traffic data are taken into consideration in order to investigate the effects of self-driving automobiles in a variety of on-road vehicles. This shift to fully autonomous vehicles is supported by the daily variances, including flow and speed records in Gothenburg for the years 2002 and 2019. Various ratios of human-operated versus self-driving cars are simulated in this research's studies to identify potential problem areas during this shift. Road safety and traffic flow efficiency are taken into consideration while evaluating important metrics like lane changes and traffic conflicts. Results: The benefits of totally autonomous traffic are different from those of mixed traffic, underscoring the necessity of modifying fully automated vehicle behavior in actual traffic scenarios.
+(Xi)i-th
 $}
-\tag{17}
 \label{eq:equation_003}
 \end{equation}
 
 
-% SOURCE: section_conclusion
-\section{Conclusion}
-\label{sec:conclusion}
-% SOURCE: paragraph_016
-This study introduces a sophisticated urban traffic simulation model that incorporates real road network data from Open-Street-Map using ‘OSMnx’ within the Mesa framework for agent-based modeling. The suggested model effectively replicated the authentic characteristics of traffic flow in urban road networks, including behavior, movements, and congestions. The outcomes will also be displayed visually, enabling the tracking of vehicle flow, detection of traffic bottlenecks, and comprehension of the development of interactions among traffic signals, cars, and road conditions as time progresses.
-Through the simulation of multiple vehicle kinds and traffic management techniques, this model offers valuable insights into urban traffic systems. The model is a vital tool for city planners, decision-makers, and transportation officials since it analyzes patterns in traffic congestion and vehicle behavior. Making well-informed decisions helps to enhance traffic control, lessen congestion, and maximize the effectiveness of urban road networks.
-Overall, this model offers a scalable and adaptable structure for simulating traffic flow in various urban settings. This model, which combines real-world relevance with agent-based simulation capabilities, is a crucial tool for addressing the growing challenges of traffic congestion in modern cities. It is essential for improving planning, sustainability, and transportation systems.
+% SOURCE: section_other
+\subsubsection{5.7.1. Programming Language}
+\label{sec:5_7_1_programming_language}
+% SOURCE: paragraph_054
+Python: The primary programming language used for data analysis, manipulation, and machine learning tasks. Python was chosen due to its extensive ecosystem of libraries and frameworks that support scientific computing and machine learning.
 
 % SOURCE: figure_004
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_004.png}
-\caption{Extracted figure.}
+\caption{and Fig 5 combines a Boxplot and a Swarmplot to visualize the distribution of Adjusted Salary. The Boxplot provides a summary of the salary distribution, showing the median, quartiles, and potential outliers, offering a clear view of the central tendency and variability. The Swarmplot, overlaid on the Boxplot, displays individual data points, giving a more detailed view of the salary distribution and density. Together, these plots help identify patterns, such as skewness or clusters, and provide insights into the spread and concentration of salaries, which is essential for understanding the underlying data structure and making informed decisions in salary prediction  .}
 \label{fig:figure_004}
 \end{figure}
 
 
+% SOURCE: section_other
+\subsubsection{5.7.2. Data Manipulation and Processing}
+\label{sec:5_7_2_data_manipulation_and_processing}
+% SOURCE: paragraph_055
+NumPy: Used for efficient numerical computations and array manipulations, enabling high-performance mathematical operations on large datasets.
+% SOURCE: paragraph_056
+Pandas: Employed for data cleaning, transformation, and preprocessing. Pandas provides powerful data structures like DataFrames, which simplify handling structured data.
+
 % SOURCE: equation_004
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-Techniques for adjusting traffic signals to improve the efficiency of traffic flow are presented. The essay highlights the importance of adaptable traffic management systems in lowering traffic by optimizing traffic signal layouts. This method makes use of reinforcement learning, in which a policy function is created by experimenting with the environment in order to maximize rewards. For crowded metropolitan networks, a Deep Q-Networks based control architecture is suggested. The learning process is improved by integrating different state data from upstream and downstream traffic situations. Large-scale traffic signal management research is made possible through the use of the open-source SUMO traffic simulator in experimentation..
+(yi): i -th
 $}
-\tag{18}
 \label{eq:equation_004}
 \end{equation}
 
 
-\bibliographystyle{elsarticle-num} 
-%%  \bibliography{<your bibdatabase>}
+% SOURCE: section_other
+\subsubsection{5.7.3. Data Visualization}
+\label{sec:5_7_3_data_visualization}
+% SOURCE: paragraph_057
+Matplotlib: Utilized for creating static, customizable plots to visualize data distributions and trends.
+% SOURCE: paragraph_058
+Seaborn: Built on top of Matplotlib, Seaborn was used to create visually appealing statistical plots and heatmaps, aiding in the exploration of relationships between variables.
+% SOURCE: paragraph_059
+Plotly Express: Enabled the creation of interactive, dynamic visualizations, which were particularly useful for exploring geospatial data and salary trends.
 
-%% else use the following coding to input the bibitems directly in the
-%% TeX file.
+% SOURCE: figure_005
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_005.png}
+\caption{presents a correlation analysis between Median Salary and Job Title, illustrating the relationship between specific job roles and their corresponding median salaries. This visualization helps identify which job titles are associated with higher or lower median salaries, providing insights into salary trends across different professions. The correlation plot may use heatmaps, bar charts, or scatterplots to depict the strength and direction of the relationship. Such analysis is valuable for understanding salary disparities, guiding career decisions, and informing employers about competitive compensation benchmarks within various job categories.}
+\label{fig:figure_005}
+\end{figure}
 
-%% Refer following link for more details about bibliography and citations.
-%% https://en.wikibooks.org/wiki/LaTeX/Bibliography_Management
+
+% SOURCE: equation_005
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+(Xi={xi1,xi2,...,xid})contains(d)
+$}
+\label{eq:equation_005}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{5.7.4. Statistical Analysis}
+\label{sec:5_7_4_statistical_analysis}
+% SOURCE: paragraph_060
+SciPy: Used for advanced statistical operations, including hypothesis testing, probability distributions, and optimization.
+% SOURCE: paragraph_061
+Norm from SciPy: Specifically employed for working with normal distributions, enabling the analysis of salary distributions and normality tests.
+
+% SOURCE: section_other
+\subsubsection{5..5. Machine Learning}
+\label{sec:5_5_machine_learning}
+% SOURCE: paragraph_062
+Scikit-learn: A comprehensive library used for preprocessing, model training, and evaluation. Key tools included:
+% SOURCE: paragraph_063
+LabelEncoder: For encoding categorical variables into numerical format.
+% SOURCE: paragraph_064
+StandardScaler and MinMaxScaler: For feature scaling and normalization.
+% SOURCE: paragraph_065
+Models such as Logistic Regression, Random Forest [28], and Gradient Boosting were implemented for baseline predictions and comparative analysis.
+
+% SOURCE: figure_006
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_006.png}
+\caption{compares employee salaries based on their residence location and the company location, highlighting potential disparities or trends in compensation. This visualization use scatterplots to show how salaries vary depending on whether employees work remotely, reside in the same location as the company, or are based in different regions. The analysis helps identify whether geographic factors influence salary levels, such as cost-of-living adjustments or regional market rates. This insight is crucial for understanding compensation equity, remote work policies, and the impact of location on salary structures.}
+\label{fig:figure_006}
+\end{figure}
+
+
+% SOURCE: equation_006
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+employee_residence ,remote_ratio,company_location,company_size}.
+$}
+\label{eq:equation_006}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{5.7.6. Dimensionality Reduction}
+\label{sec:5_7_6_dimensionality_reduction}
+% SOURCE: paragraph_066
+t-SNE (t-Distributed Stochastic Neighbor Embedding): A technique from Scikit-learn used to reduce high-dimensional data into lower dimensions for visualization and pattern discovery. This was particularly useful for exploring clusters in the dataset.
+
+% SOURCE: table_003
+\begin{table}[htbp]
+\centering
+\caption{Statical percentage value.}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+ & adjusted\_salary \\
+\midrule
+{} count & 3755.00 \\
+{} mean & 142445.66 \\
+{} std & 64701.59 \\
+{} min & 5583.62 \\
+{} 25\% & 100000.00 \\
+{} 50\% & 139000.00 \\
+{} 75\% & 181050.00 \\
+{} max & 507946.58 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: figure_007
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_007.png}
+\caption{T-SNE plot colored by salary}
+\label{fig:figure_007}
+\end{figure}
+
+
+% SOURCE: section_other
+\subsubsection{5.7.7. Geospatial Data Handling}
+\label{sec:5_7_7_geospatial_data_handling}
+% SOURCE: paragraph_067
+PyCountry: Utilized for mapping country codes to their respective names, ensuring data standardization and consistency in geospatial analysis.
+
+% SOURCE: equation_007
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+( y )
+$}
+\label{eq:equation_007}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{5.7.8. Interactive Visualizations}
+\label{sec:5_7_8_interactive_visualizations}
+% SOURCE: paragraph_068
+Plotly.io: Configured to render interactive plots within a notebook environment, enabling dynamic exploration of data and model outputs.
+
+% SOURCE: figure_008
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_008.png}
+\caption{Accuracy Compression}
+\label{fig:figure_008}
+\end{figure}
+
+
+% SOURCE: section_other
+\subsubsection{5.7.9. Utility Tools}
+\label{sec:5_7_9_utility_tools}
+% SOURCE: paragraph_069
+Warnings Filter: Used to suppress unnecessary warnings during code execution, improving the readability and clarity of the workflow.
+
+% SOURCE: equation_008
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+( f: X  \rightarrow y )(y)
+$}
+\label{eq:equation_008}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{5.8. Integration of Tools}
+\label{sec:5_8_integration_of_tools}
+% SOURCE: paragraph_070
+By integrating these tools into our methodology, we ensured a seamless workflow from data exploration to model deployment. The combination of these technologies allowed us to achieve:
+% SOURCE: paragraph_071
+Accuracy: Through robust data preprocessing and advanced machine learning techniques.
+% SOURCE: paragraph_072
+Scalability: By leveraging efficient libraries like NumPy and Pandas for handling large datasets.
+% SOURCE: paragraph_073
+User-Friendly Visual Outputs: Using interactive visualization tools like Plotly and Seaborn to present insights in an accessible manner.
+% SOURCE: paragraph_074
+5.8. 1. Univariative Analysis
+% SOURCE: paragraph_075
+The univariate analysis in Fig 1 illustrates the distribution of job titles, including Management, Data Architecture, Machine Learning, Other, Data Science, and Data Engineering. Management roles dominate with the highest percentage, followed by Data Architecture, indicating their prevalence in the dataset. Machine Learning and Data Science roles, while significant, are less common, and Data Engineering has the lowest representation. The "Other" category, with a moderate percentage, reflects diverse roles not explicitly listed. This visualization highlights the relative importance of each job category, with management and data architecture being the most prominent, while machine learning, data science, and data engineering roles are less frequent but still notable.
+
+% SOURCE: figure_012 (inline)
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_012.png}
+\caption{Extracted figure.}
+\label{fig:figure_012}
+\end{figure}
+
+% SOURCE: paragraph_076
+The image, labeled as Fig 2, depicts the salary distribution across different employment types, including Full-time, Contractor, Freelancer, and Part-time. The y-axis represents the adjusted salary, ranging from 0 to 500,000, while the x-axis lists the employment types. Full-time employees have the highest salary distribution, indicating that they earn the most on average. Contractors follow, with slightly lower salaries, while Freelancers and Part-time workers show significantly lower salary ranges, reflecting their typically reduced earning potential compared to full-time roles. This visualization highlights the disparity in earnings across employment types, with full-time positions offering the highest compensation, followed by contractors, freelancers, and part-time roles.
+
+% SOURCE: figure_020 (inline)
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_020.png}
+\caption{Extracted figure.}
+\label{fig:figure_020}
+\end{figure}
+
+
+% SOURCE: figure_009
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_009.png}
+\caption{Model Performance Compression}
+\label{fig:figure_009}
+\end{figure}
+
+
+% SOURCE: equation_009
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+y=fX.
+$}
+\label{eq:equation_009}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{Fig 2. Distribution across different employment types(Full time , Contractor m Freelancer ,Partime)}
+\label{sec:fig_2_distribution_across_different_employment_types_full_time_contractor_m_freelancer_partime}
+% SOURCE: paragraph_077
+The image, labeled as Fig 3, illustrates the distribution of salary by plotting Frequency against Adjusted Salary. The x-axis represents the Adjusted Salary, likely ranging from lower to higher values, while the y-axis represents the Frequency, indicating how often specific salary ranges occur in the dataset. The distribution appears to follow a right-skewed pattern, where most salaries are concentrated on the lower to mid-range, with fewer instances of higher salaries. This suggests that the majority of individuals earn within a moderate salary range, while a smaller proportion earns significantly higher amounts. The visualization provides insights into the salary structure, highlighting the prevalence of mid-range salaries and the rarity of extremely high earnings in the dataset.
+
+% SOURCE: table_004
+\begin{table}[htbp]
+\centering
+\caption{contains 3,755 observations of the Adjusted Salary variable, with a mean salary of \$142,445.66 and a standard deviation of \$64,701.59, indicating significant variability. The minimum salary is \$5,583.62, while the maximum reaches \$507,946.58, reflecting a wide range of earnings. The 25th percentile (Q1) is \$100,000, the median (50th percentile) is \$139,000, and the 75th percentile (Q3) is \$181,050, showing that most salaries are concentrated between \$100,000 and \$181,050. This summary highlights the distribution and variability of salaries, which is essential for developing accurate predictive models and understanding the central tendencies and spread of the data.}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lllllllll}
+\toprule
+S. No. & experience\_level & employment\_type & employee\_residence & remote\_ratio & company\_location & company\_size & job\_category & employee\_residence \\
+\midrule
+{} 0 & Senior & Full-time & Spain & Full-Remote & Spain & LARGE & Other & 85847.0 \\
+{} 1 & Mid/Intermediate level & Contractor & United States & Full-Remote & United States & SMALL & Machine Learning & 30000.0 \\
+{} 2 & Mid/Intermediate level & Contractor & United States & Full-Remote & United States & SMALL & Machine Learning & 25500.0 \\
+{} 3 & Senior & Full-time & Canada & Full-Remote & Canada & MEDIUM & Data Science & 175000.0 \\
+{} 4 & Senior & Full-time & Canada & Full-Remote & Canada & MEDIUM & Data Science & 120000.0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: figure_010
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_010.png}
+\caption{confusion Table matrix}
+\label{fig:figure_010}
+\end{figure}
+
+
+% SOURCE: section_other
+\subsubsection{Fig 3. Distribution of Salary between Frequency vs adjusted salary.}
+\label{sec:fig_3_distribution_of_salary_between_frequency_vs_adjusted_salary}
+% SOURCE: paragraph_078
+The image, labeled as Fig 4, presents a Probability Plot comparing Ordered Values (observed data) against Theoretical Values (expected values under a normal distribution). The x-axis represents the Theoretical Quantiles, while the y-axis represents the Ordered Values of the dataset. The plot is used to assess whether the data follows a normal distribution. If the data points closely align with the reference line (typically a 45-degree line), it indicates that the data is normally distributed. Deviations from this line, especially at the tails, suggest departures from normality, such as skewness or heavy tails. This visualization helps in evaluating the distributional assumptions of the data, which is crucial for many statistical analyses and modeling techniques.
+
+% SOURCE: equation_010
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+(Ly,y)
+$}
+\label{eq:equation_010}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{Fig 6. Correlation Median salary by job title}
+\label{sec:fig_6_correlation_median_salary_by_job_title}
+
+% SOURCE: figure_011
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_011.png}
+\caption{Conclusion or Correlation Matrix}
+\label{fig:figure_011}
+\end{figure}
+
+
+% SOURCE: section_other
+\subsubsection{Fig 7.Salary comparison between employee residence and company location.}
+\label{sec:fig_7_salary_comparison_between_employee_residence_and_company_location}
+% SOURCE: paragraph_079
+5.8.2.  Geospatial analysis
+
+% SOURCE: section_other
+\subsubsection{Fig 8.Average salary by location of the organization}
+\label{sec:fig_8_average_salary_by_location_of_the_organization}
+% SOURCE: paragraph_080
+The image titled "Average Salary by Company Location" appears to be a graphical representation of average adjusted salaries across different company locations. The y-axis represents the average adjusted salary, with values ranging from 50k to 250k. The x-axis likely lists different locations, although they are not specified in the provided content.The figure, labeled as Fig 8, suggests that this is part of a larger document or report discussing salary trends based on the location of organizations. The graph would help visualize how salaries vary depending on where a company is located, which could be useful for understanding regional economic differences or cost of living adjustments.
+
+% SOURCE: table_005
+\begin{table}[htbp]
+\centering
+\caption{Tabel overview}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Model & Accuracy \\
+\midrule
+{} Logistic Regression & 0.24 \\
+{} Random Forest & 0.30 \\
+{} Gradient Boosting & 0.30 \\
+{} RandomForestClassifier() & 0.30 \\
+{} LSRF (LSTM-Random Forest) & 0.42 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: section_other
+\subsubsection{Fig 9. Which country generate the highest wages.}
+\label{sec:fig_9_which_country_generate_the_highest_wages}
+% SOURCE: paragraph_081
+The image titled "Average Salary by Employee Residence" seems to depict a graph illustrating the average adjusted salaries based on the country of employee residence. The y-axis represents the average adjusted salary, with values ranging from 50k to 400k. The x-axis likely lists different countries, although they are not specified in the provided content.The figure, labeled as Fig 9, is part of a document or report that analyzes wage generation across different countries. This graph would help identify which countries generate the highest wages for employees, providing insights into global salary trends and economic disparities. The title "Which country generate the highest wages" suggests a focus on comparing wage levels internationally.
+
+% SOURCE: figure_013
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_013.png}
+\caption{Extracted figure.}
+\label{fig:figure_013}
+\end{figure}
+
+
+% SOURCE: equation_012
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+(xj)(wj)
+$}
+\label{eq:equation_012}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{Fig 10. Where is the business situated}
+\label{sec:fig_10_where_is_the_business_situated}
+% SOURCE: paragraph_082
+The image titled "Choropleth Map of On-Site Company Locations" appears to be a visual representation showing the distribution of company locations geographically. The map uses color gradients or shading to indicate the count of companies in different regions, with the legend showing "Count (company)" and a value of 1000, which likely represents the scale or a specific count. The figure, labeled as Fig 10, is part of a document or report that analyzes where businesses are situated. This type of map is useful for understanding the concentration and spread of companies across various regions, providing insights into economic activity and business presence in different areas. The title "Where is the business situated" suggests a focus on the geographical distribution of company locations
+
+% SOURCE: equation_013
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+( T )(tX)
+$}
+\label{eq:equation_013}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{Fig 11. Corelation Matrix with dummy variables}
+\label{sec:fig_11_corelation_matrix_with_dummy_variables}
+% SOURCE: paragraph_083
+The image titled "Correlation Matrix with Dummy Variables" likely presents a matrix that illustrates the relationships between different variables, including dummy variables, which are binary variables used in statistical analysis to represent categorical data. The matrix would typically use color coding or numerical values to indicate the strength and direction of correlations between pairs of variables.The figure, labeled as Fig 11, is part of a document or report that examines the interdependencies among various factors. Correlation matrices are valuable for identifying patterns, multicollinearity, and potential predictors in datasets, especially when dealing with both continuous and categorical variables. The inclusion of dummy variables suggests that the analysis involves categorical data that has been encoded for quantitative analysis in Table 4.
+% SOURCE: paragraph_084
+5.8.3. PREDICTIVE ANALYSIS
+
+% SOURCE: figure_014
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_014.png}
+\caption{Extracted figure.}
+\label{fig:figure_014}
+\end{figure}
+
+
+% SOURCE: section_other
+\subsubsection{T-SNE Clustering¶}
+\label{sec:t_sne_clustering}
+% SOURCE: paragraph_085
+t-SNE (t-Distributed Stochastic Neighbor Embedding): was employed for dimensionality reduction to visualize high-dimensional data in 2D.
+
+% SOURCE: section_other
+\subsubsection{5.8.4.  Interpret the Results:}
+\label{sec:5_8_4_interpret_the_results}
+% SOURCE: paragraph_086
+From the t-SNE plot : The x-axis and y-axis represent the two dimensions (Dim\_1 and Dim\_2) of the t-SNE plot. These dimensions don't have a specific meaning, but they are constructed in a way that tries to preserve the structure of the high-dimensional data in the 2D space.
+% SOURCE: paragraph_087
+The points are scattered across the plot Fig 12, and there doesn't seem to be a clear separation of clusters. This could suggest that the data doesn't have a strong structure, or it could be that the t-SNE parameters need to be adjusted.
+% SOURCE: paragraph_088
+The color bar on the right shows the salary range from 100k to 500k. It seems like there are points of all colors across the plot, which suggests that there isn't a clear relationship between the t-SNE dimensions and the salary Best accuracy  by Random forest [29]  .
+
+% SOURCE: table_006
+\begin{table}[htbp]
+\centering
+\caption{Model Comparision}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Model & Accuracy & Improvement Over Baseline \\
+\midrule
+{} Logistic Regression & 0.24 & - \\
+{} Random Forest & 0.30 & - \\
+{} Gradient Boosting & 0.30 & - \\
+{} LSRF (LSTM-Random Forest) & 0.42 & 40\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+% SOURCE: figure_015
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_015.png}
+\caption{Extracted figure.}
+\label{fig:figure_015}
+\end{figure}
+
+
+% SOURCE: section_other
+\subsubsection{5.8.5. Model Performance}
+\label{sec:5_8_5_model_performance}
+% SOURCE: paragraph_089
+The performance of the machine learning models used in this study was evaluated based on their accuracy in predicting salary outcomes. Below is a summary of the performance metrics for each model:
+
+% SOURCE: figure_016
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_016.png}
+\caption{Extracted figure.}
+\label{fig:figure_016}
+\end{figure}
+
+
+% SOURCE: equation_015
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+y= \alpha ⋅LSTMX+1- \alpha ⋅RandomForestXenhanced,
+$}
+\label{eq:equation_015}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{Key Observations:}
+\label{sec:key_observations}
+% SOURCE: paragraph_090
+Baseline Models:
+% SOURCE: paragraph_091
+Logistic Regression achieved an accuracy of 0.24, indicating limited capability in capturing the complex, non-linear relationships in the dataset.
+% SOURCE: paragraph_092
+Random Forest and Gradient Boosting both achieved an accuracy of 0.30, demonstrating better performance than Logistic Regression [30] but still falling short of capturing the full complexity of the data.
+% SOURCE: paragraph_093
+Proposed LSRF Model:
+% SOURCE: paragraph_094
+The LSRF (LSTM-Random Forest) model outperformed all baseline models, achieving an accuracy of 0.42. This significant improvement is attributed to the hybrid approach, which combines the temporal learning capabilities of LSTM with the ensemble learning strengths of Random Forest.
+% SOURCE: paragraph_095
+The LSRF model's ability to extract temporal features and leverage feature augmentation contributed to its superior performance.
+
+% SOURCE: section_other
+\subsubsection{Discussion:}
+\label{sec:discussion}
+% SOURCE: paragraph_096
+The LSRF model demonstrated a 40\% improvement in accuracy over the best-performing baseline model (Random Forest and Gradient Boosting).
+% SOURCE: paragraph_097
+The hybrid architecture of the LSRF model effectively addresses the limitations of traditional models [31] by capturing both temporal and non-linear relationships in the data.
+% SOURCE: paragraph_098
+The results highlight the potential of combining deep learning and ensemble methods for complex regression tasks, such as salary prediction.
+
+% SOURCE: figure_017
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_017.png}
+\caption{Extracted figure.}
+\label{fig:figure_017}
+\end{figure}
+
+
+% SOURCE: equation_016
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+ \alpha 
+$}
+\label{eq:equation_016}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{5.8.6.Comparative Analysis}
+\label{sec:5_8_6_comparative_analysis}
+% SOURCE: paragraph_099
+To further illustrate the performance of the models in Table 5, the following table provides a comparative analysis of the LSRF model against the baseline models in  Fig 13 and Fig 14 :
+
+% SOURCE: equation_017
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+Xenhanced​
+$}
+\label{eq:equation_017}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{Table 6. Comparative Analysis}
+\label{sec:table_6_comparative_analysis}
+% SOURCE: paragraph_100
+5.8.7.Confusion Matrix
+% SOURCE: paragraph_101
+The trained model is evaluated on the test set. Confusion matrix is used to visualize the performance of the model. It shows the true positive, true negative, false positive, and false negative predictions of the model in Fig 15.
+% SOURCE: paragraph_102
+In all of these formulas: True Positives (TP) are the cases in which we predicted yes (diabetes present), and the actual was also yes. True Negatives (TN) are the cases in which we predicted no, and the actual was also no. False Positives (FP) are the cases in which we predicted yes in fig 16, but the actual was no. False Negatives (FN) are the cases in which we predicted no, but the actual was yes presented in Table 7.
+
+% SOURCE: table_007 (inline)
+\begin{table}[htbp]
+\centering
+\caption{Extracted table.}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+Class & Precision & Recall & F1-Score & Support \\
+\midrule
+{} Low & 0.38 & 0.19 & 0.25 & 112 \\
+{} Low-Mid & 0.17 & 0.23 & 0.19 & 96 \\
+{} Mid & 0.68 & 0.71 & 0.69 & 100 \\
+{} Mid-High & 0.33 & 0.26 & 0.29 & 122 \\
+{} High & 0.20 & 0.32 & 0.24 & 111 \\
+{} Very-High & 0.14 & 0.04 & 0.06 & 97 \\
+{} Top & 0.28 & 0.40 & 0.33 & 103 \\
+{} Accuracy &  &  & 0.42 & 741 \\
+{} Macro Avg & 0.31 & 0.31 & 0.30 & 741 \\
+{} Weighted Avg & 0.31 & 0.30 & 0.30 & 741 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% SOURCE: paragraph_103
+Table.7.Classification Report
+% SOURCE: paragraph_104
+The proposed LSRF (LSTM-Random Forest) model demonstrated superior performance compared to traditional machine learning models, achieving an accuracy of 0.42. This represents a significant improvement over the baseline models, such as Logistic Regression (0.24), Random Forest (0.30), and Gradient Boosting (0.30). The hybrid architecture of the LSRF model, which combines the temporal learning capabilities of LSTM with the ensemble learning strengths of Random Forest, proved to be highly effective in capturing the complex, non-linear relationships in the salary dataset [32].
+
+% SOURCE: figure_018
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_018.png}
+\caption{Extracted figure.}
+\label{fig:figure_018}
+\end{figure}
+
+
+% SOURCE: section_other
+\subsubsection{6.1. Key Observations:}
+\label{sec:6_1_key_observations}
+% SOURCE: paragraph_105
+LSRF Model Performance:
+% SOURCE: paragraph_106
+The LSRF model outperformed all baseline models, achieving an accuracy of 0.42.
+% SOURCE: paragraph_107
+The integration of LSTM for temporal feature extraction and Random Forest for non-linear modeling allowed the model to capture both sequential and structural patterns in the data.
+% SOURCE: paragraph_108
+Baseline Model Performance:
+% SOURCE: paragraph_109
+Gradient Boosting Classifier: Achieved the best performance among baseline models with an accuracy of 0.30 [33].
+% SOURCE: paragraph_110
+Random Forest: Performed similarly, with an accuracy of 0.30.
+% SOURCE: paragraph_111
+Logistic Regression: Showed the lowest accuracy at 0.24, highlighting its limitations in handling non-linear relationships.
+% SOURCE: paragraph_112
+Challenges:
+% SOURCE: paragraph_113
+Despite the improved performance of the LSRF model, the accuracy scores indicate that there is still room for improvement, particularly in capturing more nuanced relationships between features and the target variable (adjusted\_salary).
+% SOURCE: paragraph_114
+The dataset may require further refinement, such as additional feature engineering or the inclusion of external data sources, to enhance model performance.
+
+% SOURCE: figure_019
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_019.png}
+\caption{Extracted figure.}
+\label{fig:figure_019}
+\end{figure}
+
+
+% SOURCE: equation_018
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+(xj)
+$}
+\label{eq:equation_018}
+\end{equation}
+
+
+% SOURCE: section_other
+\subsubsection{6.2. Potential Improvements:}
+\label{sec:6_2_potential_improvements}
+% SOURCE: paragraph_115
+To further enhance the performance of the LSRF model and address its limitations, the following strategies can be explored:
+% SOURCE: paragraph_116
+Feature Engineering:
+% SOURCE: paragraph_117
+Create new features or transform existing ones to better capture the relationship between the features and the target variable. For example:
+% SOURCE: paragraph_118
+Combine categorical features (e.g., experience\_level and job\_title).
+% SOURCE: paragraph_119
+Create interaction terms between features (e.g., experience\_level $\times$ company\_size).
+% SOURCE: paragraph_120
+Derive new features such as salary-to-experience ratios or remote work impact scores.
+% SOURCE: paragraph_121
+Feature Selection:
+% SOURCE: paragraph_122
+Investigate the importance of each feature using techniques like SHAP (SHapley Additive exPlanations) or permutation importance.
+% SOURCE: paragraph_123
+Remove less important or redundant features to reduce noise and improve model performance.
+% SOURCE: paragraph_124
+Model Tuning:
+% SOURCE: paragraph_125
+Perform hyperparameter tuning for both the LSTM and Random Forest components of the LSRF model. Techniques such as Grid Search or Bayesian Optimization can be used to find the best hyperparameters [34].
+% SOURCE: paragraph_126
+Experiment with different configurations, such as increasing the number of LSTM units, adjusting the learning rate, or modifying the maximum depth of trees in the Random Forest.
+% SOURCE: paragraph_127
+Alternative Models:
+% SOURCE: paragraph_128
+Explore other hybrid architectures, such as combining LSTM with XGBoost or LightGBM, to further enhance performance.
+% SOURCE: paragraph_129
+Consider ensemble methods like stacking or bagging to combine the strengths of multiple models and improve overall accuracy.
+% SOURCE: paragraph_130
+Data Collection:
+% SOURCE: paragraph_131
+If feasible, collect more data to provide the models with additional information for learning. A larger dataset can help improve generalization and reduce overfitting.
+% SOURCE: paragraph_132
+Incorporate external data sources, such as economic indicators or industry-specific salary benchmarks, to enrich the feature set.
+% SOURCE: paragraph_133
+Advanced Techniques:
+% SOURCE: paragraph_134
+Experiment with advanced deep learning models, such as Transformer-based architectures, to capture more complex temporal patterns in the data.
+% SOURCE: paragraph_135
+Use dimensionality reduction techniques like PCA or t-SNE to reduce noise and improve model interpretability.
+
+% SOURCE: section_conclusion
+\subsubsection{CONCLUSION}
+\label{sec:conclusion}
+% SOURCE: paragraph_136
+In this study, we proposed the LSRF (LSTM-Random Forest) model, a novel hybrid approach for salary prediction in the data science domain. By combining the temporal learning capabilities of LSTM with the ensemble learning strengths of Random Forest, the LSRF model addresses the limitations of traditional machine learning models [35] in capturing complex, non-linear relationships and temporal dependencies in salary data.
+% SOURCE: paragraph_137
+The key contributions of this work include:
+% SOURCE: paragraph_138
+\subsection{Hybrid Architecture}
+% SOURCE: paragraph_139
+The LSRF model leverages LSTM to extract temporal features and Random Forest to handle non-linear relationships, resulting in a robust and accurate salary prediction framework.
+% SOURCE: paragraph_140
+Improved Accuracy
+% SOURCE: paragraph_141
+The LSRF model achieved an accuracy of $0.42$, outperforming baseline models such as Logistic Regression ($0.24$), Random Forest ($0.30$), and Gradient Boosting ($0.30$).
+% SOURCE: paragraph_142
+Feature Importance Analysis
+% SOURCE: paragraph_143
+The model provides insights into the key determinants of salary, such as experience level, job title, and company size, enabling better decision-making for both individuals and organizations.
+% SOURCE: paragraph_144
+Scalability and Interpretability
+% SOURCE: paragraph_145
+The LSRF model is scalable to large datasets and offers interpretable results, making it suitable for real-world applications.
+% SOURCE: paragraph_146
+The results demonstrate that the LSRF model is highly effective in predicting salary outcomes while uncovering critical trends and patterns in the data science profession. The hybrid approach not only improves prediction accuracy but also provides a deeper understanding of the factors influencing salary, making it a valuable tool for professionals, recruiters, and policymakers.
+
+% SOURCE: equation_019
+\begin{equation}
+\resizebox{\columnwidth}{!}{$ \displaystyle
+( \mu j)( \sigma j)(xj),
+$}
+\label{eq:equation_019}
+\end{equation}
+
+
+% SOURCE: section_future_work
+\subsubsection{7.1.Future Work}
+\label{sec:7_1_future_work}
+% SOURCE: paragraph_147
+While the LSRF model shows promising results, there are several avenues for future research:
+% SOURCE: paragraph_148
+Feature Engineering: Explore additional features, such as industry trends, economic indicators, and employee performance metrics, to further enhance model accuracy.
+% SOURCE: paragraph_149
+Hyperparameter Optimization: Conduct a comprehensive hyperparameter tuning process to optimize the performance of both the LSTM and Random Forest components.
+% SOURCE: paragraph_150
+Real-Time Deployment: Develop a user-friendly interface for real-time salary prediction, enabling seamless integration with recruitment platforms and HR systems.
+% SOURCE: paragraph_151
+Generalizability: Test the LSRF model on datasets from other domains, such as healthcare, finance, and engineering, to evaluate its generalizability and adaptability.
+% SOURCE: paragraph_152
+In conclusion, the LSRF model represents a significant advancement in salary prediction, offering a powerful and interpretable framework for understanding and forecasting salary trends. By bridging the gap between deep learning and ensemble methods, this study lays the foundation for future research in salary prediction and related applications.
+
+\bibliographystyle{model1-num-names}
+\bibliographystyle{cas-model2-names}
+
+% Loading bibliography database
+\bibliography{cas-refs}
+
+% Biography
+%\bio{}
+% Here goes the biography details.
+%\endbio
+
+%\bio{pic1}
+% Here goes the biography details.
+%\endbio
+
 
 \begin{thebibliography}{10}
-\bibitem{ref1} Tianrui Zhang, Jianan Xu, Sirui Cong, Chuansheng Qu, Weibo Zhao,”A Hybrid Method of Traffic Congestion Prediction and Control”, vol.2023, pp.36471 - 36491,11 April 2023.
-\bibitem{ref2} X. Luo, D. Li, Y. Yang, and S. Zhang, ‘‘Spatiotemporal traffic flow prediction with KNN and LSTM,’’ J. Adv. Transp., vol. 2019, pp. 1--10, Feb. 2019.
-\bibitem{ref3} F.Zhao,G.-Q.Zeng,andK.-D.Lu,‘‘EnLSTM-WPEO:Short-termtraffic flow prediction by ensemble LSTM, NNCT weight integration, and pop- ulation extremal optimization,’’ IEEE Trans. Veh. Technol., vol. 69, no. 1, pp. 101--113, Jan. 2020.
-\bibitem{ref4} V. Osipov, V. Nikiforov, N. Zhukova, and D. Miloserdov, ‘‘Urban traffic flows forecasting by recurrent neural networks with spiral structures of layers,’’ Neural Comput. Appl., vol. 32, no. 18, pp. 14885--14897, 2020.
-\bibitem{ref5} P. He, G. Jiang, S.-K. Lam, and Y. Sun, ‘‘Learning heterogeneous traffic patterns for travel time prediction of bus journeys,’’ Inf. Sci., vol. 512, pp. 1394--1406, Feb. 2020.
-\bibitem{ref6} Fathianpour, A., Evans, B., Babaeian Jelodar, M. et al. Environmental factors in tsunami evacuation simulation: topography, traffic jam, human behaviour. Nat Hazards (2024). https://doi.org/10.1007/s11069-024-06714-x
-\bibitem{ref7} J. Harri, F. Filali and C. Bonnet, "Mobility models for vehicular ad hoc networks: A survey and taxonomy", IEEE Commun. Surveys Tuts., vol. 11, no. 4, pp. 19-41, 4th Quart. 2009.
-\bibitem{ref8} S. Uppoor, O. Trullols-Cruces, M. Fiore and J. M. Barcelo-Ordinas, "Generation and analysis of a large-scale urban vehicular mobility dataset", IEEE Trans. Mobile Comput., vol. 13, no. 5, pp. 1061-1075, May 2014.
-\bibitem{ref9} Juan Jesús Gonzalez-Delicado, Javier Gozalvez, Jesús Mena-Oreja, Miguel Sepulcre, Baldomero Coll-Perales,”Alicante-Murcia Freeway Scenario: A High-Accuracy and Large-Scale Traffic Simulation Scenario Generated Using a Novel Traffic Demand Calibration Method in SUMO”vol 9,pp154423 - 154434,08 November 2021.
-\bibitem{ref10} Thomas D. Pike "Computational tools to support analysis and decision making", Proc. SPIE 11006, Artificial Intelligence and Machine Learning for Multi-Domain Operations Applications, 110060O (10 May 2019);https://doi.org/10.1117/12.2518693
-\bibitem{ref11} Jacob P. Cherian, Jubilant J. Kizhakkethottam , Aneena Ann Alexander ,’’A Comparative Review on Different Social Network Analytical Tools”11 November 2020, Springer, Cham.
-\bibitem{ref12} G. Boeing, "OSMnx: A Python package to work with graph-theoretic OpenStreetMap street networks", J. Open Source Softw., vol. 2, no. 12, pp. 215, Apr. 2017.
-\bibitem{ref13} G. Boeing, "OSMNX: New methods for acquiring constructing analyzing and visualizing complex street networks", Comput. Environ. Urban Syst., vol. 65, pp. 126-139, 2017, [online] Available: https://doi.org/10.1016/
-\bibitem{ref14} M. Haklay and P. Weber, "OpenStreetMap: User-generated street maps", IEEE Pervasive Comput., vol. 7, no. 4, pp. 12-18, Oct. 2008.
-\bibitem{ref15} Balázs Varga, Tamás Ormándi,Tamás_Tettamanti’’EGO-Centric, Multi-Scale Co-Simulation to Tackle Large Urban Traffic Scenarios’’,vol 11,08 June 2023.pp. 57437 - 57447
-\bibitem{ref16} Zuping Cao; Lili Lu; Chen Chen; Xu Chen,’’Modeling and Simulating Urban Traffic Flow Mixed With Regular and Connected Vehicles”,pp10392 - 10399,08 January 2021
-\bibitem{ref17} Eleonora Andreotti, Selpi, Pinar Boyraz,”Potential impact of autonomous vehicles in mixed traffic from simulation using real traffic flow”pp.1 - 15,Vol 6,March 2023.
-\bibitem{ref18} Ei Ei Mon, Hideya Ochiai, Chaodit Aswakul”Application of Traffic Light Control in Oversaturated Urban Network Using Multi-Agent Deep Reinforcement Learning”pp.82384 - 82395,vol.12, 06 May 2024
+\bibitem{ref1} B. S. Satpute, R. Yadav and P. K. Yadav, "Machine Learnig Approach for Prediction of Employee Salary using Demographic Information with Experience," 2023 4th IEEE Global Conference for Advancement in Technology (GCAT), Bangalore, India, 2023, pp. 1-5, doi: 10.1109/GCAT59970.2023.10353537.
+\bibitem{ref2} G. Wang, "Employee Salaries Analysis and Prediction with Machine Learning," 2022 International Conference on Machine Learning and Intelligent Systems Engineering (MLISE), Guangzhou, China, 2022, pp. 373-378, doi: 10.1109/MLISE57402.2022.00081.
+\bibitem{ref3} B. C. M and N. Deepa, "Improving Performance Analysis in Classification with Accuracy of Adult Income Salary using Novel Gated Residual Neural Network in Comparison with Logistic Regression Algorithm," 2022 International Conference on Innovative Computing, Intelligent Communication and Smart Electrical Systems (ICSES), Chennai, India, 2022, pp. 1-5, doi: 10.1109/ICSES55317.2022.9914103.
+\bibitem{ref4} N. Niknejad, M. Kianiani, N. P. Puthiyapurayil and T. A. Khan, "Analyzing Data Professional Salaries Exploring Trends and Predictive Insights," 2023 International Conference on Big Data, Knowledge and Control Systems Engineering (BdKCSE), Sofia, Bulgaria, 2023, pp. 1-6, doi: 10.1109/BdKCSE59280.2023.10339759.
+\bibitem{ref5} K. Stoilova and T. Stoilov, "Time Series Salaries Prediction," 2024 XXXIII International Scientific Conference Electronics (ET), Sozopol, Bulgaria, 2024, pp. 1-5, doi: 10.1109/ET63133.2024.10721542.
+\bibitem{ref6} J. G. Sukumar, M. S. Ram Reddy, N. Sambangi, S. Abhishek and A. T, "Enhancing salary projections: a supervised machine learning approach with flask deployment," 2023 5th International Conference on Inventive Research in Computing Applications (ICIRCA), Coimbatore, India, 2023, pp. 693-700, doi: 10.1109/ICIRCA57980.2023.10220707.
+\bibitem{ref7} F. Huang et al., "KOSA: KO Enhanced Salary Analytics based on Knowledge Graph and LLM Capabilities," 2023 IEEE International Conference on Data Mining Workshops (ICDMW), Shanghai, China, 2023, pp. 499-505, doi: 10.1109/ICDMW60847.2023.00071.
+\bibitem{ref8} M. A. Rafif, R. P. Daksa, G. S. Indrajaya, A. A. S. Gunawan and K. E. Setiawan, "Leveraging XGBoost and Feature Importance for NBA Salary Classification," 2024 International Conference on Information Technology Research and Innovation (ICITRI), Jakarta, Indonesia, 2024, pp. 19-23, doi: 10.1109/ICITRI62858.2024.10699288.
+\bibitem{ref9} S. Mittal, C. Monga, A. Bansal and N. Singla, "Analyzing Data Scientist Salaries Dataset Through Machine Learning Algorithms Using Tool “Orange”," 2023 7th International Conference On Computing, Communication, Control And Automation (ICCUBEA), Pune, India, 2023, pp. 1-6, doi: 10.1109/ICCUBEA58933.2023.10392037.
+\bibitem{ref10} N. P, M. V, R. M, M. C. Prabhu, B. Meghana and C. Jahnavi, "IPL Players Cost Pay Prediction using Machine Learning Techniques," 2023 Second International Conference on Augmented Intelligence and Sustainable Systems (ICAISS), Trichy, India, 2023, pp. 597-602, doi: 10.1109/ICAISS58487.2023.10250755.
+\bibitem{ref11} A. K. Aheer, A. K. Pradhan and R. Srivastava, "Application of Feedforward Neural Network in Portfolio Optimization and Geometric Brownian Motion in Stock Price Prediction," 2023 4th International Conference on Electronics and Sustainable Communication Systems (ICESC), Coimbatore, India, 2023, pp. 1494-1503, doi: 10.1109/ICESC57686.2023.10193046.
+\bibitem{ref12} A. Golande, V. Surwase, N. Patil, J. Bhandekar and J. Shinde, "Envisaging and Retaining College Workforce Attrition using Machine Learning and Ensemble Learning," 2023 International Conference for Advancement in Technology (ICONAT), Goa, India, 2023, pp. 1-6, doi: 10.1109/ICONAT57137.2023.10080463.
+\bibitem{ref13} H. Zhang, M. Wang, Y. Wang, Y. Li, D. Gu and Y. Zhu, "ORFPPrediction: Machine Learning Based Online Recruitment Fraud Probability Prediction," 2023 International Conference on the Cognitive Computing and Complex Data (ICCD), Huaian, China, 2023, pp. 139-144, doi: 10.1109/ICCD59681.2023.10420822.
+\bibitem{ref14} V. J. Recilla, M. R. A. Enonaria, R. J. Florida, J. C. M. Bustillo, C. C. Abalorio and J. C. Trillo, "Predicting Employee Turnover Through Genetic Algorithm," 2024 5th International Conference on Electronics and Sustainable Communication Systems (ICESC), Coimbatore, India, 2024, pp. 1383-1391, doi: 10.1109/ICESC60852.2024.10689796.
+\bibitem{ref15} T. Arromrit, K. Srisakaew, N. Roswhan and W. Mahikul, "A Supervised Machine Learning Method for Predicting the Employees Turnover Decisions," 2023 IEEE 8th International Conference On Software Engineering and Computer Systems (ICSECS), Penang, Malaysia, 2023, pp. 122-127, doi: 10.1109/ICSECS58457.2023.10256357.
+\bibitem{ref16} J. Vemulapati, A. Bayyana, S. H. Bathula, S. Tokala, K. Hajarathaiah and M. K. Enduri, "Empirical Analysis of Income Prediction Using Deep Learning Techniques," 2023 IEEE International Students' Conference on Electrical, Electronics and Computer Science (SCEECS), Bhopal, India, 2023, pp. 1-6, doi: 10.1109/SCEECS57921.2023.10062992.
+\bibitem{ref17} D. P. Putra, A. Wilson Alexander, S. P. Rizal, M. Amin Rais, D. C. Nathaniel and H. Iskandar Pohan, "Accuracy of Comparison Random Forest, Gradient Boosting Tree, Decision Tree, and Naïve Bayes Algorithms in Predicting the Size of Companies Where Data Scientist Works," 2023 5th International Conference on Cybernetics and Intelligent System (ICORIS), Pangkalpinang, Indonesia, 2023, pp. 1-7, doi: 10.1109/ICORIS60118.2023.10352260.
+\bibitem{ref18} C. F. Lazaga, G. P. Tan and M. A. Rosales, "A Survey Research on the Fiber Optic Demand in the Philippines Using CART Analysis with Predictive ANN Model Creation," 2023 International Conference on Digital Applications, Transformation & Economy (ICDATE), Miri, Sarawak, Malaysia, 2023, pp. 1-7, doi: 10.1109/ICDATE58146.2023.10248920.
+\bibitem{ref19} S. M. Chandrakant, "Assessing the Efficacy and Influence of Learning Objectives via Natural Language Processing Algorithms and Machine Learning Techniques," 2024 International Conference on Advances in Computing, Communication and Applied Informatics (ACCAI), Chennai, India, 2024, pp. 1-6, doi: 10.1109/ACCAI61061.2024.10602371.
+\bibitem{ref20} Y. Guo, Y. Li, H. Zhu and L. Lian, "Design and Optimization of University Human Resource Management System Based on BP Neural Network Algorithm," 2024 3rd International Conference on Data Analytics, Computing and Artificial Intelligence (ICDACAI), Zakopane, Poland, 2024, pp. 891-895, doi: 10.1109/ICDACAI65086.2024.00168.
+\bibitem{ref21} J. M. Peña, E. Menasalvas, S. Muelas, A. LaTorre, L. Peña and S. Ossowski, "Soft computing for content generation: Trading market in a basketball management video game," 2013 IEEE Conference on Computational Inteligence in Games (CIG), Niagara Falls, ON, Canada, 2013, pp. 1-8, doi: 10.1109/CIG.2013.6633620.
+\bibitem{ref22} Yuping Wang, MingYan Bai and Changjiang Liao, “Precision Construction of Salary Prediction System Based on Deep Neural Network” International Journal of Advanced Computer Science and Applications(ijacsa), 15(7), 2024. http://dx.doi.org/10.14569/IJACSA.2024.0150770
+\bibitem{ref23} Sun, Y., Zhuang, F., Zhu, H. et al. Market-oriented job skill valuation with cooperative composition neural network. Nat Commun 12, 1992 (2021). https://doi.org/10.1038/s41467-021-22215-y
+\bibitem{ref24} Henry Tran, Saharnaz Babaei-Balderlou, Randall S. Vesely,”Balancing the scale: Investigating the effect of frontloading and backloading salary structures on teacher turnover”,Teaching and Teacher Education,Volume 152,2024104809,ISSN 0742-051X,https://doi.org/10.1016/j.tate.2024.104809.
+\bibitem{ref25} Li F, Majid NA, Ding S. 2024. Unlocking the potential of LSTM for accurate salary prediction with MLE, Jeffreys prior, and advanced risk functions. PeerJ Computer Science 10:e1875 https://doi.org/10.7717/peerj-cs.1875
+\bibitem{ref26} N. Du, "Research and Implementation of Auxiliary Decision System for Consumer Finance Based on Random Forest Algorithm," 2023 International Conference on Electronics and Devices, Computational Science (ICEDCS), Marseille, France, 2023, pp. 635-638, doi: 10.1109/ICEDCS60513.2023.00122.
+\bibitem{ref27} D. Karagiannis, M. Tarquinio, A. Jalali and M. Thomas, "Machine Learning Detection of Campaign Financing from FIRE Industries to Members of the 116th U.S. Congress," 2024 International Conference on Artificial Intelligence, Computer, Data Sciences and Applications (ACDSA), Victoria, Seychelles, 2024, pp. 1-5, doi: 10.1109/ACDSA59508.2024.10467691.
+\bibitem{ref28} C. Gardner, D. C. -T. Lo, J. -C. Chern, P. Paschos and C. Ng, "Tiered Financial Fraud Detection Utilizing Precision Stratified Random Forest Assembly," 2019 IEEE 5th International Conference on Big Data Intelligence and Computing (DATACOM), Kaohsiung, Taiwan, 2019, pp. 254-257, doi: 10.1109/DataCom.2019.00047.
+\bibitem{ref29} I. Gurnani, Vincent, F. S. Tandian and M. S. Anggreainy, "Predicting Company Bankruptcy Using Random Forest Method," 2021 2nd International Conference on Artificial Intelligence and Data Sciences (AiDAS), IPOH, Malaysia, 2021, pp. 1-5, doi: 10.1109/AiDAS53897.2021.9574384.
+\bibitem{ref30} N. R, B. R, R. Balamanigandan and A. A. Priscilla, "Analyzing the Performance of Novel Logistic Regression over Linear Regression Algorithms for Predicting Fake Job with Improved Accuracy," 2024 5th International Conference on Electronics and Sustainable Communication Systems (ICESC), Coimbatore, India, 2024, pp. 1728-1732, doi: 10.1109/ICESC60852.2024.10690033.
+\bibitem{ref31} R. Kablaoui and A. Salman, "Machine Learning Models for Salary Prediction Dataset using Python," 2022 International Conference on Electrical and Computing Technologies and Applications (ICECTA), Ras Al Khaimah, United Arab Emirates, 2022, pp. 143-147, doi: 10.1109/ICECTA57148.2022.9990316.
+\bibitem{ref32} S. Mittal, C. Monga, A. Bansal and N. Singla, "Analyzing Data Scientist Salaries Dataset Through Machine Learning Algorithms Using Tool “Orange”," 2023 7th International Conference On Computing, Communication, Control And Automation (ICCUBEA), Pune, India, 2023, pp. 1-6, doi: 10.1109/ICCUBEA58933.2023.10392037.
+\bibitem{ref33} D. S. Nijwala, S. Maurya, M. P. Thapliyal and R. Verma, "Extreme Gradient Boost Classifier based Credit Card Fraud Detection Model," 2023 International Conference on Device Intelligence, Computing and Communication Technologies, (DICCT), Dehradun, India, 2023, pp. 500-504, doi: 10.1109/DICCT56244.2023.10110188.
+\bibitem{ref34} R. Ying, Y. Shou and C. Liu, "Prediction Model of Dow Jones Index Based on LSTM-Adaboost," 2021 International Conference on Communications, Information System and Computer Engineering (CISCE), Beijing, China, 2021, pp. 808-812, doi: 10.1109/CISCE52179.2021.9445928.
+\bibitem{ref35} M. Bisht, S. Bisht, M. Aeri, K. Shantanu, A. Rathore and K. C. Purohit, "Analysis of Tree-based Ensemble Machine Learning Algorithms for Determining Covid-19 Survival Rate," 2024 First International Conference on Technological Innovations and Advance Computing (TIACOMP), Bali, Indonesia, 2024, pp. 333-338, doi: 10.1109/TIACOMP64125.2024.00062.
 \end{thebibliography}
-
-\end{document}
 \end{document}
 
-\endinput
-%%
-%% End of file `elsarticle-template-num.tex'.

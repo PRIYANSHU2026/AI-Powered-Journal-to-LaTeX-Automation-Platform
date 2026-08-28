@@ -64,8 +64,11 @@ def _sanitize_ai_output(text: str) -> str:
     # Strip optional parameters from lists (e.g. \begin{enumerate}[left])
     text = _re.sub(r'\\begin\{(itemize|enumerate)\}\[.*?\]', r'\\begin{\1}', text)
     
-    # Strip dangerous LaTeX primitives and hallucinated python commands
-    text = _re.sub(r'\\(if|else|fi|load|print|new)\b', r'\1', text)
+    # Strip hallucinated python-style pseudocode commands. \if/\else/\fi are
+    # deliberately excluded — those are core TeX conditional primitives, and
+    # stripping a \fi anywhere leaves any \iffalse without its closing tag,
+    # an unrecoverable "Incomplete \iffalse ... Emergency stop" compile crash.
+    text = _re.sub(r'\\(load|print|new)\b', r'\1', text)
     
     # Strip conversational filler
     text = _re.sub(r"^(?:Here is|I'll reconstruct|Please note|Please let me know|Sure).*?\n", "", text, flags=_re.MULTILINE | _re.IGNORECASE)
@@ -161,8 +164,15 @@ def _sanitize_final_latex(content: str) -> str:
     for char, replacement in unicode_map.items():
         content = content.replace(char, replacement)
         
-    # 2.5 Strip hallucinated python LaTeX commands that cause crash
-    content = _re.sub(r'\\(if|else|fi|load|print|new|predicted|fault)\b', r'\1', content)
+    # 2.5 Strip hallucinated python-style pseudocode commands that cause crashes.
+    # NOTE: \if / \else / \fi are deliberately excluded — those are core TeX
+    # conditional primitives, not AI hallucinations. Nearly every real
+    # document class (acmart, cas-sc, IEEEtran, ...) uses \iffalse...\fi or
+    # similar conditionals in its own preamble; blindly stripping the
+    # backslash off every \fi in the document (as this used to do) leaves
+    # any \iffalse without its matching \fi, which is an unrecoverable
+    # "Incomplete \iffalse ... Emergency stop" compile failure.
+    content = _re.sub(r'\\(load|print|new|predicted|fault)\b', r'\1', content)
     
     # 2.6 Fix AI hallucinated array/tabular environments in text mode
     content = content.replace(r"\begin{array}", r"\begin{tabular}")
@@ -751,7 +761,12 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
                         
                         formatted_content = _sanitize_ai_output(formatted_content)
                         result = formatted_content.strip()
-                        formatted_sections[i]["content"] = result if len(result) > 50 else content
+                        # A small model can return a short, truncated stub instead of
+                        # failing outright — an absolute length check alone won't catch
+                        # that if the stub happens to clear it, so also reject anything
+                        # drastically shorter than what it was asked to reformat.
+                        is_usable = len(result) > 50 and (len(content) <= 20 or len(result) >= len(content) * 0.5)
+                        formatted_sections[i]["content"] = result if is_usable else content
                     except Exception as e:
                         logger.warning(f"AI format failed for {sec_type}: {e}")
                         formatted_sections[i]["content"] = content
@@ -894,7 +909,12 @@ async def compile_latex(
 
         # Generated Counts
         import re
-        gen_sections = len(re.findall(r'\\section\*?\{', latex_content))
+        # Count \section, \subsection, and \subsubsection alike — nested
+        # headings (from the section-hierarchy pass) are legitimate content,
+        # not missing content, so a document that's mostly \subsection-level
+        # must not be flagged as having lost everything just because a
+        # top-level-only count came back low (or zero).
+        gen_sections = len(re.findall(r'\\(?:sub)*section\*?\{', latex_content))
         gen_figures = len(re.findall(r'\\begin\{figure\*?\}', latex_content))
         gen_tables = len(re.findall(r'\\begin\{table\*?\}', latex_content))
         gen_equations = len(re.findall(r'\\begin\{equation\*?\}', latex_content))
