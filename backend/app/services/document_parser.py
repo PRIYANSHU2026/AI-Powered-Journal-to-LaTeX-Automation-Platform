@@ -50,19 +50,61 @@ _HEADING_PATTERNS = [
     ("abstract", [r"(?i)^\s*abstract\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("keywords", [r"(?i)^\s*keywords?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*index\s+terms?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*key\s*words?\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("introduction", [rf"(?i)^\s*{_PREFIX}introduction\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|background|prior\s+work)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|approach|proposed\s+(?:method|approach|system|framework|model))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation|dataset)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|previous\s+work|background|prior\s+work)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|materials\s+and\s+methods|approach|proposed\s+(?:method|approach|system|framework|model))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation\s+details|implementation|dataset|data\s+collection|data\s+preprocessing)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("results", [
         rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\b\s*(?:[:\-—\.]\s*)?(.*)",
         rf"(?i)^\s*{_PREFIX}results?\s+(?:and|&)\s+(?:discussion|analysis)\b\s*(?:[:\-—\.]\s*)?(.*)",
     ]),
-    ("discussion", [rf"(?i)^\s*{_PREFIX}discussion\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("discussion", [rf"(?i)^\s*{_PREFIX}(?:discussion|limitations?(?!\s*(?:and|&)\s*future))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("conclusion", [rf"(?i)^\s*{_PREFIX}(?:conclusions?|summary|concluding\s+remarks?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("future_work", [rf"(?i)^\s*{_PREFIX}(?:future\s+work|future\s+directions?|limitations?\s+(?:and|&)\s+future)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("references", [rf"(?i)^\s*{_PREFIX}(?:references|bibliography)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?|funding|financial\s+support|conflicts?\s+of\s+interest|competing\s+interests?|data\s+availability(?:\s+statement)?|author\s+contributions?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("references", [
+        rf"(?i)^\s*{_PREFIX}(?:references|bibliography)\b\s*(?:[:\-—\.]\s*)?(.*)",
+        rf"(?i)^\s*{_PREFIX}reference\s*(?:[:\-—\.]\s*)?()$",
+    ]),
 ]
+
+
+# ─── Abstract contamination filtering ───────────────────────────────────────
+# A stray, SHORT author/affiliation fragment can leak into the paragraph
+# stream right where the abstract is being accumulated. Both patterns below
+# are only ever applied under a strict length gate (see
+# _is_abstract_contamination_fragment) — a genuine abstract paragraph runs
+# ~150-250 words and may legitimately mention "university"/"institute"/etc.
+# as ordinary English (e.g. "we surveyed students at a public university");
+# the length gate is what stops a keyword match from nuking an entire real
+# paragraph, while still catching an actual short leaked fragment like
+# "Dept. of X" or "University of Y".
+_affiliation_leak_re = re.compile(r'(?i)\bdept\.?\b|\bdepartment\b|\buniversity\b|\binstitute\b|\bcollege\b|\bschool of\b|@\S+\.\S+')
+# A PDF's affiliation block often splits across several text blocks
+# ("...Institute of Science and" / "Technology, Bengaluru, India"), so a
+# leaked continuation fragment can dodge the keyword pattern above entirely.
+# Real abstract sentences are essentially never this short; a bare
+# "Place, Place, Place" fragment is exactly what a split affiliation tail
+# looks like — reject it unless it's the sentence that opens the abstract.
+_place_fragment_re = re.compile(r'^[A-Z][\w.\'\-]*(?:\s+[A-Z][\w.\'\-]*)*(?:,\s*[A-Z][\w.\'\-]*(?:\s+[A-Z][\w.\'\-]*)*){1,3}$')
+
+_ABSTRACT_FRAGMENT_MAX_LEN = 60
+
+
+def _is_abstract_contamination_fragment(text: str, is_opening_paragraph: bool) -> bool:
+    """True if `text` looks like a short leaked affiliation/place fragment
+    while accumulating an abstract — never a genuine abstract paragraph.
+
+    Both checks are gated on length: a real full abstract paragraph must
+    never be dropped wholesale just because it happens to contain a word
+    like "university" somewhere in it.
+    """
+    if len(text) >= _ABSTRACT_FRAGMENT_MAX_LEN:
+        return False
+    if _affiliation_leak_re.search(text):
+        return True
+    if not is_opening_paragraph and _place_fragment_re.match(text):
+        return True
+    return False
 
 
 def _extract_numbering(text: str) -> str:
@@ -82,7 +124,14 @@ def _match_heading(text: str) -> tuple[str, str] | None:
     stripped = text.strip()
     for section_type, patterns in _HEADING_PATTERNS:
         for pattern in patterns:
-            m = re.search(pattern, stripped)
+            # re.DOTALL: when a heading and its body share one PyMuPDF block
+            # with no blank-line separator (common for two-column PDFs,
+            # e.g. "Abstract—This paper...\n<rest of the abstract>"),
+            # `(.*)` must span the embedded newlines to capture the WHOLE
+            # remainder — otherwise only the first line becomes real
+            # paragraph content and the rest is silently stranded in the
+            # section's heading text, never rendered.
+            m = re.search(pattern, stripped, re.DOTALL)
             if m:
                 return section_type, m.group(1).strip()
 
@@ -93,15 +142,15 @@ def _match_heading(text: str) -> tuple[str, str] | None:
         "abstract": [r"^abstract$"],
         "keywords": [r"^keywords?:?", r"^indexterms?:?"],
         "introduction": [rf"{sp_prefix}introduction$"],
-        "literature_review": [rf"{sp_prefix}(?:literaturereview|relatedwork|background|priorwork)$"],
-        "methodology": [rf"{sp_prefix}(?:methodology|methods?|approach|proposed(?:method|approach|system|framework|model))$"],
-        "experimental_setup": [rf"{sp_prefix}(?:experimental(?:setup|design|configuration)|experiments?|implementation|dataset)$"],
+        "literature_review": [rf"{sp_prefix}(?:literaturereview|relatedwork|previouswork|background|priorwork)$"],
+        "methodology": [rf"{sp_prefix}(?:methodology|methods?|materialsandmethods|approach|proposed(?:method|approach|system|framework|model))$"],
+        "experimental_setup": [rf"{sp_prefix}(?:experimental(?:setup|design|configuration)|experiments?|implementationdetails|implementation|dataset|datacollection|datapreprocessing)$"],
         "results": [rf"{sp_prefix}(?:results?|findings|evaluation|performance|analysis(?:and|&)results?)$"],
-        "discussion": [rf"{sp_prefix}discussion$"],
+        "discussion": [rf"{sp_prefix}(?:discussion|limitations?)$"],
         "conclusion": [rf"{sp_prefix}(?:conclusions?|summary|concludingremarks?)$"],
         "future_work": [rf"{sp_prefix}(?:futurework|futuredirections?|limitations?(?:and|&)future)$"],
-        "acknowledgments": [rf"{sp_prefix}acknowledgm?ents?$"],
-        "references": [rf"{sp_prefix}(?:references|bibliography)$"],
+        "acknowledgments": [rf"{sp_prefix}(?:acknowledgm?ents?|funding|financialsupport|conflicts?ofinterest|competinginterests?|dataavailability(?:statement)?|authorcontributions?)$"],
+        "references": [rf"{sp_prefix}(?:references|reference|bibliography)$"],
     }
     for section_type, patterns in sp_map.items():
         for pattern in patterns:
@@ -192,6 +241,9 @@ def _merge_caption_continuation(
     return merged_text, bbox
 
 
+_EQUATION_MATH_CHARS = "=+*/^∑∏∫∞≤≥≠≈±×÷<>∂∇√∝∀∃∅∪∩⊆⊂∈∉∧∨¬⇒⇔∘‖⟨⟩−αβγδεζηθικλμνξπρστυφχψω"
+
+
 def _is_equation_block(text: str) -> bool:
     """Detect if a text block is a display equation."""
     stripped = text.strip()
@@ -201,25 +253,44 @@ def _is_equation_block(text: str) -> bool:
     # Equations are short expressions, not paragraphs of prose. Reject
     # anything that reads like normal sentences before checking math cues —
     # otherwise a body paragraph that happens to end in a citation like
-    # "...in their studies (3)" gets misread as an equation.
+    # "...in their studies (3)" gets misread as an equation. The word-count
+    # bar is a little generous because formal/professional derivations often
+    # mix connective words ("subject to", "such that", "where") into an
+    # otherwise-numbered equation line.
     word_count = len(stripped.split())
     sentence_enders = len(re.findall(r'[.!?](?:\s|$)', stripped))
-    if word_count > 20 or sentence_enders > 1:
+    if word_count > 28 or sentence_enders > 1:
         return False
 
     has_number = bool(re.search(r'\(\d+[a-zA-Z]?\)$|\[\d+[a-zA-Z]?\]$', stripped))
-    # A bare hyphen is deliberately excluded here — hyphenated words
-    # ("state-of-the-art", "well-known") are common in prose and would
-    # otherwise trip this on their own. Require an actual math operator/symbol.
-    has_math = bool(re.search(r'[=+*/∑∏∫∞≤≥≠≈±×÷<>]', stripped))
+    # A bare ASCII hyphen is deliberately excluded — hyphenated words
+    # ("state-of-the-art") are common prose and would trip this on their own
+    # (the Unicode minus sign "−" is included, since prose never uses it).
+    # Beyond plain operators, this also covers Greek letters and calculus/set
+    # symbols, since PDF text extraction renders real math using them
+    # directly rather than as LaTeX commands.
+    math_char_count = sum(1 for ch in stripped if ch in _EQUATION_MATH_CHARS)
+    has_math = math_char_count > 0
+    # Math-typeset PDFs commonly render variables using the Unicode
+    # "Mathematical Alphanumeric Symbols" block (e.g. 𝑥, 𝛼) instead of plain
+    # Latin/Greek letters — a strong, prose-proof equation signal.
+    has_math_alphanumeric = bool(re.search(r'[\U0001D400-\U0001D7FF]', stripped))
     has_commands = bool(re.search(r'\\[a-zA-Z]+', stripped))
     math_density = sum(not c.isalnum() and not c.isspace() for c in stripped) / max(len(stripped), 1)
 
-    if has_number and has_math:
+    if has_number and (has_math or has_math_alphanumeric):
         return True
     if has_commands and math_density > 0.15 and stripped.count('\n') < 4:
         return True
+    # Many equations — especially in informal derivations — are never
+    # numbered at all. A short block with several distinct math operators is
+    # still a safe, prose-proof signal even without a trailing "(N)": real
+    # prose essentially never carries two or more of these in under ~10 words
+    # (e.g. "p < 0.05" alone has only one and is correctly left alone).
+    if word_count <= 10 and (math_char_count >= 2 or has_math_alphanumeric):
+        return True
     return False
+
 
 
 def _detect_two_column(elements: list[dict], page_width: float) -> bool:
@@ -266,6 +337,21 @@ def _geometric_distance(bbox1: list, bbox2: list) -> float:
     cy1 = (bbox1[1] + bbox1[3]) / 2
     cy2 = (bbox2[1] + bbox2[3]) / 2
     return abs(cy1 - cy2)
+
+
+def _bbox_overlap_ratio(inner: list, outer: list) -> float:
+    """Fraction of `inner`'s area contained within `outer`."""
+    if not inner or not outer:
+        return 0.0
+    ix0, iy0, ix1, iy1 = inner
+    ox0, oy0, ox1, oy1 = outer
+    cx0, cy0 = max(ix0, ox0), max(iy0, oy0)
+    cx1, cy1 = min(ix1, ox1), min(iy1, oy1)
+    if cx1 <= cx0 or cy1 <= cy0:
+        return 0.0
+    inter = (cx1 - cx0) * (cy1 - cy0)
+    inner_area = max((ix1 - ix0) * (iy1 - iy0), 1e-6)
+    return inter / inner_area
 
 
 class DocumentParser:
@@ -381,6 +467,16 @@ class DocumentParser:
             page_width = page.rect.width
             page_widths.append(page_width)
 
+            # Accepted tables on this page (post-heuristic-filter, already in
+            # ir.tables) — used to exclude their cell text from Step 1c below,
+            # so a table's own header/data cells never also become standalone
+            # PARAGRAPH elements that then get mistaken for headings. Only
+            # ACCEPTED tables are used here — a page.find_tables() candidate
+            # our own heuristics rejected (often a false-positive on a
+            # numbered list or multi-column prose) must not have its text
+            # excluded, or real prose would be silently dropped.
+            page_table_bboxes: list[list[float]] = []
+
             # ─── Step 1a: Extract Tables ───
             if hasattr(page, "find_tables"):
                 page_tables = page.find_tables()
@@ -423,6 +519,7 @@ class DocumentParser:
                             num_columns=len(cleaned_rows[0]),
                             num_rows=len(cleaned_rows) - 1,
                         ))
+                        page_table_bboxes.append(list(tab.bbox))
 
                         elements.append({
                             "type": TABLE,
@@ -487,9 +584,18 @@ class DocumentParser:
                 if not text:
                     continue
 
+                bbox = list(block.get("bbox", [0, 0, 0, 0]))
+                if page_table_bboxes and any(_bbox_overlap_ratio(bbox, tb) > 0.6 for tb in page_table_bboxes):
+                    # This text block's content is already captured
+                    # structurally in ir.tables[...].headers/rows —
+                    # re-extracting it as a standalone PARAGRAPH lets every
+                    # PyMuPDF-split table cell ("Metric", "(WER)", ...)
+                    # become its own spurious element that then reaches
+                    # heading classification as a fake "section".
+                    continue
+
                 font_size, is_bold = _block_font_info(block)
                 has_italic = _block_has_italic(block)
-                bbox = list(block.get("bbox", [0, 0, 0, 0]))
 
                 elements.append({
                     "type": PARAGRAPH,
@@ -782,20 +888,6 @@ class DocumentParser:
         current_section_id: Optional[str] = None
         current_section_type: Optional[str] = None
         current_section_seen_texts: set = set()
-        # Reading order in the front-matter zone can still slip a stray
-        # author/affiliation line into the section being accumulated right
-        # after it — abstracts never legitimately contain literal affiliation
-        # text ("Dept. of X", "University of Y", an email address), so use
-        # that as a hard filter specifically while accumulating the abstract.
-        _affiliation_leak_re = re.compile(r'(?i)\bdept\.?\b|\bdepartment\b|\buniversity\b|\binstitute\b|\bcollege\b|\bschool of\b|@\S+\.\S+')
-        # A PDF's affiliation block often splits across several text blocks
-        # ("...Institute of Science and" / "Technology, Bengaluru, India"),
-        # so a leaked continuation fragment can dodge the keyword filter
-        # above entirely. Real abstract sentences are essentially never this
-        # short; a bare "Place, Place, Place" fragment is exactly what a
-        # split affiliation tail looks like — reject it unless it's the
-        # sentence that opens the abstract.
-        _place_fragment_re = re.compile(r'^[A-Z][\w.\'\-]*(?:\s+[A-Z][\w.\'\-]*)*(?:,\s*[A-Z][\w.\'\-]*(?:\s+[A-Z][\w.\'\-]*)*){1,3}$')
 
         order_counter = 0
         for el in elements:
@@ -856,14 +948,7 @@ class DocumentParser:
                 if not text:
                     continue
                 if current_section_type == "abstract":
-                    if _affiliation_leak_re.search(text):
-                        continue
-                    # A leaked affiliation continuation ("Technology,
-                    # Bengaluru, India") can dodge the keyword filter above —
-                    # real abstract sentences are essentially never this
-                    # short and comma-listy. Only the opening sentence is
-                    # exempt, since it's never a fragment.
-                    if current_section_seen_texts and len(text) < 60 and _place_fragment_re.match(text):
+                    if _is_abstract_contamination_fragment(text, is_opening_paragraph=not current_section_seen_texts):
                         continue
                 if text in current_section_seen_texts:
                     # The exact same short fragment repeating in one section

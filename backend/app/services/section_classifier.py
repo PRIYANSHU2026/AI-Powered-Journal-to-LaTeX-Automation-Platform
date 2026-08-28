@@ -35,18 +35,18 @@ SECTION_PATTERNS = [
     ("abstract", [r"(?i)^\s*abstract\s*$", r"(?i)^\s*abstract\s*[:\-—]"]),
     ("keywords", [r"(?i)^\s*keywords?\s*[:\-—]", r"(?i)^\s*index\s+terms?\s*[:\-—]", r"(?i)^\s*key\s*words?\s*$"]),
     ("introduction", [rf"(?i)^\s*{_PREFIX}(?:introduction)\s*$"]),
-    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|background|prior\s+work)\s*$"]),
-    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|approach|proposed\s+(?:method|approach|system|framework|model))\s*$"]),
-    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation|dataset)\s*$"]),
+    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|previous\s+work|background|prior\s+work)\s*$"]),
+    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|materials\s+and\s+methods|approach|proposed\s+(?:method|approach|system|framework|model))\s*$"]),
+    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation\s+details|implementation|dataset|data\s+collection|data\s+preprocessing)\s*$"]),
     ("results", [
         rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\s*$",
         rf"(?i)^\s*{_PREFIX}results?\s+(?:and|&)\s+(?:discussion|analysis)\s*$",
     ]),
-    ("discussion", [rf"(?i)^\s*{_PREFIX}discussion\s*$"]),
+    ("discussion", [rf"(?i)^\s*{_PREFIX}(?:discussion|limitations?)\s*$"]),
     ("conclusion", [rf"(?i)^\s*{_PREFIX}(?:conclusions?|summary|concluding\s+remarks?)\s*$"]),
     ("future_work", [rf"(?i)^\s*{_PREFIX}(?:future\s+work|future\s+directions?|limitations?\s+(?:and|&)\s+future)\s*$"]),
-    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?)\s*$"]),
-    ("references", [rf"(?i)^\s*{_PREFIX}(?:references|bibliography)\s*$"]),
+    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?|funding|financial\s+support|conflicts?\s+of\s+interest|competing\s+interests?|data\s+availability(?:\s+statement)?|author\s+contributions?)\s*$"]),
+    ("references", [rf"(?i)^\s*{_PREFIX}(?:references|reference|bibliography)\s*$"]),
 ]
 
 
@@ -64,15 +64,15 @@ def _match_section_type(line: str) -> str | None:
         "abstract": [r"^abstract$"],
         "keywords": [r"^keywords?:?", r"^indexterms?:?"],
         "introduction": [rf"{sp_prefix}introduction$"],
-        "literature_review": [rf"{sp_prefix}(?:literaturereview|relatedwork|background|priorwork)$"],
-        "methodology": [rf"{sp_prefix}(?:methodology|methods?|approach|proposed(?:method|approach|system|framework|model))$"],
-        "experimental_setup": [rf"{sp_prefix}(?:experimental(?:setup|design|configuration)|experiments?|implementation|dataset)$"],
+        "literature_review": [rf"{sp_prefix}(?:literaturereview|relatedwork|previouswork|background|priorwork)$"],
+        "methodology": [rf"{sp_prefix}(?:methodology|methods?|materialsandmethods|approach|proposed(?:method|approach|system|framework|model))$"],
+        "experimental_setup": [rf"{sp_prefix}(?:experimental(?:setup|design|configuration)|experiments?|implementationdetails|implementation|dataset|datacollection|datapreprocessing)$"],
         "results": [rf"{sp_prefix}(?:results?|findings|evaluation|performance|analysis(?:and|&)results?)$"],
-        "discussion": [rf"{sp_prefix}discussion$"],
+        "discussion": [rf"{sp_prefix}(?:discussion|limitations?)$"],
         "conclusion": [rf"{sp_prefix}(?:conclusions?|summary|concludingremarks?)$"],
         "future_work": [rf"{sp_prefix}(?:futurework|futuredirections?|limitations?(?:and|&)future)$"],
-        "acknowledgments": [rf"{sp_prefix}acknowledgm?ents?$"],
-        "references": [rf"{sp_prefix}(?:references|bibliography)$"],
+        "acknowledgments": [rf"{sp_prefix}(?:acknowledgm?ents?|funding|financialsupport|conflicts?ofinterest|competinginterests?|dataavailability(?:statement)?|authorcontributions?)$"],
+        "references": [rf"{sp_prefix}(?:references|reference|bibliography)$"],
     }
     for section_type, patterns in sp_map.items():
         for pattern in patterns:

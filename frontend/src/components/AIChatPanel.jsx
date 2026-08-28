@@ -9,6 +9,7 @@ import BuildIcon from '@mui/icons-material/Build';
 import HelpIcon from '@mui/icons-material/Help';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
+import StopIcon from '@mui/icons-material/Stop';
 
 const MODE_CONFIG = {
   chat: { label: 'Chat', icon: <HelpIcon sx={{ fontSize: 14 }} />, color: 'var(--color-primary-500)' },
@@ -35,6 +36,8 @@ export default function AIChatPanel({
   selectedText,
   activeSection,
   selectedModel,
+  templateType,
+  customTemplateCode,
   onApplyEdit,
   onClose,
 }) {
@@ -46,6 +49,7 @@ export default function AIChatPanel({
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const nodeRef = useRef(null);
+  const abortControllerRef = useRef(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -70,6 +74,9 @@ export default function AIChatPanel({
     const assistantIdx = newMessages.length;
     setMessages(prev => [...prev, { role: 'assistant', content: '', mode: chatMode, streaming: true }]);
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     try {
       const token = localStorage.getItem('autolatex_token');
       const response = await fetch('/api/v1/chat/message', {
@@ -87,7 +94,10 @@ export default function AIChatPanel({
           selected_text: selectedText || null,
           active_section: activeSection || null,
           latex_source: latexSource || null,
+          template_type: templateType || null,
+          custom_template_code: customTemplateCode || null,
         }),
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -117,20 +127,29 @@ export default function AIChatPanel({
         return updated;
       });
     } catch (err) {
+      const wasStopped = err.name === 'AbortError';
       setMessages(prev => {
         const updated = [...prev];
+        const priorContent = updated[assistantIdx]?.content || '';
         updated[assistantIdx] = {
           role: 'assistant',
-          content: `❌ Error: ${err.message}`,
+          content: wasStopped
+            ? (priorContent + (priorContent ? '\n\n' : '') + '⏹ Stopped by user.')
+            : `❌ Error: ${err.message}`,
           mode: chatMode,
           streaming: false,
-          isError: true,
+          isError: !wasStopped,
         };
         return updated;
       });
     } finally {
       setIsStreaming(false);
+      abortControllerRef.current = null;
     }
+  };
+
+  const stopStreaming = () => {
+    abortControllerRef.current?.abort();
   };
 
   const handleKeyDown = (e) => {
@@ -537,16 +556,17 @@ export default function AIChatPanel({
             }}
           />
           <button
-            onClick={() => sendMessage()}
-            disabled={isStreaming || !input.trim()}
+            onClick={isStreaming ? stopStreaming : () => sendMessage()}
+            disabled={!isStreaming && !input.trim()}
+            title={isStreaming ? 'Stop generating' : 'Send'}
             style={{
               width: 36,
               height: 36,
               borderRadius: 'var(--radius-sm)',
               border: 'none',
-              background: isStreaming || !input.trim() ? 'var(--surface-border)' : 'var(--color-primary-500)',
+              background: isStreaming ? 'var(--color-error)' : (!input.trim() ? 'var(--surface-border)' : 'var(--color-primary-500)'),
               color: '#fff',
-              cursor: isStreaming || !input.trim() ? 'not-allowed' : 'pointer',
+              cursor: isStreaming || input.trim() ? 'pointer' : 'not-allowed',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -554,7 +574,7 @@ export default function AIChatPanel({
               transition: 'all 0.15s',
             }}
           >
-            <SendIcon sx={{ fontSize: 16 }} />
+            {isStreaming ? <StopIcon sx={{ fontSize: 16 }} /> : <SendIcon sx={{ fontSize: 16 }} />}
           </button>
         </div>
         <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginTop: '0.3rem', textAlign: 'center' }}>

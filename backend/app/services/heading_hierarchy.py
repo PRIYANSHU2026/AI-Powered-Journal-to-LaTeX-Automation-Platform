@@ -114,14 +114,32 @@ def looks_like_generic_heading(
         return False  # trailing punctuation (including a label-style colon) means
         # mid-sentence or list-item text, not a heading — even with a numbered
         # prefix: "1. Data Collection:" is a step label, not "1. Section Name"
-    has_numbered_prefix = bool(re.match(r'^(?:[IVXLC]+\.|\d+(?:\.\d+)*\.?)\s+\S', stripped))
-    is_all_caps = stripped.isupper() and any(c.isalpha() for c in stripped)
+    if stripped.startswith('(') and stripped.endswith(')'):
+        return False  # a parenthetical gloss/abbreviation ("(WER)"), never a
+        # standalone heading on its own — without this, a short all-caps
+        # table cell like "(WER)" would pass via the is_all_caps check below
+
+    num_match = re.match(r'^(?:([IVXLC]+)\.|(\d+(?:\.\d+)*)\.?)\s+[A-Z0-9]', stripped)
+    # A multi-level dotted number ("5.7", "5.7.1") is essentially unique to
+    # real document structure — running prose and list items never use a
+    # decimal-point numbering scheme — so it's trusted on its own. A bare
+    # single-level number ("1", "5", a roman numeral) is far more ambiguous:
+    # it's just as likely to be a numbered list item embedded in prose
+    # ("1. Integration of Voice Biometrics into an existing system...") as a
+    # genuine heading, so on its own it now also needs the same visual
+    # distinction from body text that a real section heading actually has.
+    has_multilevel_numbering = bool(num_match and num_match.group(2) and "." in num_match.group(2))
+    is_all_caps = (
+        stripped.isupper()
+        and len(re.sub(r'[^A-Za-z]', '', stripped)) >= 4  # rejects short all-caps
+        # noise like "N/A"/"TBD" or a stray 2-3 letter table cell
+    )
     is_visually_prominent = (
         is_bold
         or is_all_caps
         or (font_size is not None and body_font_size and body_font_size > 0 and font_size > body_font_size * 1.1)
     )
-    return has_numbered_prefix or is_visually_prominent
+    return has_multilevel_numbering or is_visually_prominent
 
 
 def looks_like_person_name(text: str) -> bool:
@@ -145,7 +163,11 @@ async def resolve_unknown_categories(ir: DocumentIR) -> DocumentIR:
     unparseable response — a section is simply left "uncategorized" rather
     than guessing wrong or raising.
     """
-    uncategorized = [s for s in ir.sections if s.category_source == "uncategorized"]
+    # Capped defensively: each section costs one httpx call with a 120s
+    # timeout (see OllamaProvider.generate) — if Ollama is technically
+    # "available" but slow/hanging, this bounds the worst case instead of
+    # blocking upload for a document with many uncategorized sections.
+    uncategorized = [s for s in ir.sections if s.category_source == "uncategorized"][:10]
     if not uncategorized:
         return ir
 

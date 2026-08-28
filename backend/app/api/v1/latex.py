@@ -949,7 +949,26 @@ async def compile_latex(
              
         if ext_refs > 0 and gen_refs < ext_refs:
              errors.append(f"Missing references: Extracted {ext_refs}, but generated only {gen_refs}.")
-            
+
+        # Abstract safety net: this section is deliberately excluded from
+        # ext_sections/gen_sections above (it's never a \section{}), so a
+        # dropped or truncated abstract has historically sailed through this
+        # gate undetected. Catch it with a coarse length-ratio check instead
+        # of exact content diffing, to stay robust to AI reformatting.
+        abstract_sec = next((s for s in sections if (s.get("type") or "").lower() == "abstract"), None)
+        ext_abstract_len = len((abstract_sec or {}).get("content", "") or "")
+        if ext_abstract_len > 40:
+            abs_match = (
+                re.search(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', latex_content, re.DOTALL)
+                or re.search(r'\\abstract\{(.*)\}', latex_content, re.DOTALL)
+            )
+            gen_abstract_len = len(abs_match.group(1).strip()) if abs_match else 0
+            if gen_abstract_len < ext_abstract_len * 0.5:
+                errors.append(
+                    f"Missing/truncated abstract: Extracted {ext_abstract_len} characters, "
+                    f"but generated abstract only has {gen_abstract_len}."
+                )
+
         if errors:
             logger.warning(f"Validation Gate Failed: {errors}")
             return CompileResponse(
@@ -1410,8 +1429,9 @@ async def get_model_profiles():
             profiles = []
             for m in models:
                 name = m.get("name", "")
-                profile = model_router.detect_profile(name)
-                # Attach parameter size dynamically from Ollama if not hardcoded
+                size_hint = m.get("details", {}).get("parameter_size", "")
+                profile = model_router.detect_profile(name, parameter_size_hint=size_hint)
+                # Attach parameter size dynamically from Ollama if still unknown
                 if profile.parameter_size == "unknown":
                     size_gb = round(m.get("size", 0) / (1024**3), 1)
                     if size_gb > 0:

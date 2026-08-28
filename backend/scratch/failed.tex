@@ -1,2104 +1,859 @@
-✅
-% Assembling document into template...
-% Validating generated LaTeX against Template Knowledge Engine...
 % ✅ Validation passed.
 % DONE --- streaming LaTeX code below:
 
-%% 
-%% Copyright 2019-2024 Elsevier Ltd
-%% 
-%% This file is part of the 'CAS Bundle'.
-%% --------------------------------------
-%% 
-%% It may be distributed under the conditions of the LaTeX Project Public
-%% License, either version 1.3c of this license or (at your option) any
-%% later version.  The latest version of this license is in
-%%    http://www.latex-project.org/lppl.txt
-%% and version 1.3c or later is part of all distributions of LaTeX
-%% version 1999/12/01 or later.
-%% 
-%% The list of all files belonging to the 'CAS Bundle' is
-%% given in the file `manifest.txt'.
-%% 
-%% Template article for cas-sc documentclass for 
-%% double column output.
+% interacttfqsample.tex
+% v1.05 - August 2017
 
-\documentclass[a4paper,fleqn]{cas-sc}
+\documentclass[]{interact}
 
-% If the frontmatter runs over more than one page
-% use the longmktitle option.
+\usepackage{epstopdf}% To incorporate .eps illustrations using PDFLaTeX, etc.
+\usepackage[caption=false]{subfig}% Support for small, `sub' figures and tables
+%\usepackage[nolists,tablesfirst]{endfloat}% To `separate' figures and tables from text if required
 
-%\documentclass[a4paper,fleqn,longmktitle]{cas-sc}
+%\usepackage[doublespacing]{setspace}% To produce a `double spaced' document if required
+%\setlength\parindent{24pt}% To increase paragraph indentation when line spacing is doubled
+%\setlength\bibindent{2em}% To increase hanging indent in bibliography when line spacing is doubled
 
-%\usepackage[numbers]{natbib}
-%\usepackage[authoryear]{natbib}
-\usepackage[authoryear,longnamesfirst]{natbib}
+\usepackage[numbers,sort&compress]{natbib}% Citation support using natbib.sty
+\bibpunct[, ]{[}{]}{,}{n}{,}{,}% Citation support using natbib.sty
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}% Bibliography support using natbib.sty
 
-%%%Author macros
-\def\tsc#1{\csdef{#1}{\textsc{\lowercase{#1}}\xspace}}
-\tsc{WGM}
-\tsc{QE}
-%%%
+\theoremstyle{plain}% Theorem-like structures provided by amsthm.sty
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
 
-% Uncomment and use as if needed
-%\newtheorem{theorem}{Theorem}
-%\newtheorem{lemma}[theorem]{Lemma}
-%\newdefinition{rmk}{Remark}
-%\newproof{pf}{Proof}
-%\newproof{pot}{Proof of Theorem \ref{thm}}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newtheorem{notation}{Notation}
 
 \makeatletter
 \@ifpackageloaded{natbib}{\setcitestyle{numbers}}{}
 \makeatother
 
-\title{The Latency of Organizations: Decision-to-Execution
-Time, the Coordination Tax, and the Boundary of the
-Firm in Orchestrated Human-AI Execution}
-\author{Bilal Shafi \and Priyanshu Tiwari \and Suraj Rammohan \and Ritwik Joshi}
+\title{Predicting Enzyme Property Alterations: A Machine Learning}
+\author{\$}
 \begin{document}
 
-\let\WriteBookmarks\relax
-\def\floatpagepagefraction{1}
-\def\textpagefraction{.001}
 
-% Short title
-\shorttitle{}    
-
-% Short author
-\shortauthors{}  
-
-% Main title of the paper
-  
-
-% Title footnote mark
-% eg: \tnotemark[1]
-\tnotemark[1] 
-
-% Title footnote 1.
-% eg: \tnotetext[1]{Title footnote text}
-\tnotetext[1]{} 
-
-% First author
-%
-% Options: Use if required
-% eg: [type=editor,
-%       style=chinese,
-%       auid=000,
-%       bioid=1,
-%       prefix=Sir,
-%       orcid=0000-0000-0000-0000,
-%       facebook=<facebook id>,
-%       twitter=<twitter id>,
-%       linkedin=<linkedin id>,
-%       gplus=<gplus id>]
-
-%[<options>]
-
-% Corresponding author indication
-\cormark[1]
-
-% Footnote of the first author
-\fnmark[1]
-
-% Email id of the first author
-\ead{}
-
-% URL of the first author
-\ead[url]{}
-
-% Credit authorship
-% eg: \credit{Conceptualization of this study, Methodology, Software}
-\credit{}
-
-% Address/affiliation
-\affiliation[1]{organization={},
-            addressline={}, 
-            city={},
-%          citysep={}, % Uncomment if no comma needed between city and postcode
-            postcode={}, 
-            state={},
-            country={}}
-
-%[]
-
-% Footnote of the second author
-\fnmark[2]
-
-% Email id of the second author
-\ead{}
-
-% URL of the second author
-\ead[url]{}
-
-% Credit authorship
-\credit{}
-
-% Address/affiliation
-\affiliation[2]{organization={},
-            addressline={}, 
-            city={},
-%          citysep={}, % Uncomment if no comma needed between city and postcode
-            postcode={}, 
-            state={},
-            country={}}
-
-% Corresponding author text
-\cortext[1]{Corresponding author}
-
-% Footnote text
-\fntext[1]{}
-
-% For a title note without a number/mark
-%\nonumnote{}
-
-% Here goes the abstract
-\begin{abstract}
-This is an abstract for a paper.
-\end{abstract}
-
-% Use if graphical abstract is present
-%\begin{graphicalabstract}
-%\includegraphics{}
-%\end{graphicalabstract}
-
-% Research highlights
-\begin{highlights}
-\item 
-\item 
-\item 
-\end{highlights}
+\articletype{ARTICLE TEMPLATE}% Specify the article type or omit as appropriate
 
 
-% Keywords
-% Each keyword is seperated by \sep
-\begin{keywords}
- \sep \sep \sep
-\end{keywords}
+
+
 
 \maketitle
 
-% Main text
+\begin{abstract}
+Predicting how single amino acid mutations affect enzyme
+properties remains a significant challenge in biochemistry with
+profound implications for drug development, industrial biotechnology,
+and protein engineering. This study presents a machine learning
+framework that analyzes mutation-induced changes in enzyme
+physical properties by integrating engineered datasets of enzyme
+variants with comprehensive structural and biochemical descriptors.
+Our approach employs advanced feature engineering techniques
+including Levenshtein distance metrics, amino acid physicochemical
+properties, and BLOSUM substitution scores to systematically
+examine the relationships between specific mutations and their
+functional consequences. Through innovative architectural designs
+and optimization methodologies, we reveal subtle yet critical
+structure-function relationships in enzymes. The implemented
+ensemble and deep learning strategies demonstrate superior accuracy
+and generalizability compared to conventional methods, achieving
+89.23\% prediction accuracy for thermal stability changes. Our open-
+design analytical tools provide clear visualization of characteristic
+features, offering valuable insights into fundamental biochemical
+processes and enabling more precise enzyme engineering.
+\end{abstract}
 
-% SOURCE: section_other
-\section{June 2026}
-\label{sec:june_2026}
-% SOURCE: paragraph_001
-A modern organization can make a decision in seconds. Turning that decision into completed
-work routinely takes hours or days. The interval between the two is consumed not by the
-work itself but by the coordination of the work: drafting the communications, assigning the
-tasks, updating the records, chasing the status, and carrying context by hand across systems
-that do not share it. Every performance domain that came to matter eventually acquired
-a defining latency unit. Networks have round-trip time, the web has page load, databases
-have query latency, markets have execution latency. Organizational execution, the process
-by which intent becomes completed action, never did. This paper supplies one.
-The absence is not an accident of neglect; until recently there was little one could do
-about the quantity, so there was little reason to measure it. Enterprises operate across ten
-to twenty disconnected systems for communication, knowledge, customer records, projects,
-and analysis, and human workers serve as the integration layer that carries state between
-them. Teams feel perpetually busy while output stalls, a modern echo of the productivity
-paradox [5]. The arrival of AI agents that can plan, act, and maintain state changes the
-situation: the coordination layer of an organization is, for the first time, an engineering
-surface. What can be engineered should be measured, and what is measured needs a unit.
-We name the unit decision-to-execution latency (DEL), the elapsed time between the
-definition of an objective and the completion of every action it requires, and we pair it with
-the coordination tax  τ , the fraction of organizational effort consumed by coordination rather
-than by productive work. Section 3 shows that the two are projections of the same underlying
-quantity, the density and delay of handoffs, one measured in effort and one in time. Naming
-the quantity reframes the problem. The dominant framing treats tool fragmentation as a
-feature gap to be closed with integrations or another assistant. The latency framing treats
-it as a cost with measurable structure, a floor, and, through the economic theory of the
-firm, structural consequences: Coase [6] argued that internal coordination cost is what sets
-the boundary of the firm, so a technology that compresses that cost does not merely make
-existing firms faster. It changes which functions a team of a given size can operate at all.
-The paper investigates three questions.  RQ1:  can an orchestration system reduce DEL
-on standardized business workflows from tens of minutes to single-digit seconds while com-
-pleting the overwhelming majority of workflows without human correction?
-RQ2:  can
-meaningful human oversight be preserved at that speed, and what does the resulting in-
-tervention profile reveal about where human judgment is genuinely required?  RQ3:  which
-architectural components carry the latency reduction, and what does governance cost?
-The answers, in brief: yes, with a mean measured DEL of 6.6 seconds across nine workflow
-types; yes, with a 3.2 percent intervention rate concentrated on missing information and
-consequential choices, which is precisely the profile a well-drawn boundary of judgment
-should have; and, unexpectedly, governance costs nothing in net. Removing the oversight
-layer in our ablation made the system 24 percent slower while nearly tripling interventions,
-because structured checkpoints prevent the rework that unstructured errors cause. We call
-the resulting principle bounded autonomy and argue it is the performance-maximizing design,
-not the cautious one.
-Our contributions are as follows. We formalize DEL and the coordination tax as mea-
-surable constructs, with a decomposition that connects them (Section 3).
-We derive a
+\begin{keywords}
+Enzyme Mutation Prediction, Machine Learning in
+Biochemistry, Sequence Analysis, Levenshtein Distance, Feature
+Engineering in Biochemistry, Blosum Scoring Matrix.
+\end{keywords}
+
+
 
 % SOURCE: section_introduction
-\section{Introduction}
-\label{sec:introduction}
+\section{I NTRODUCTION}
+\label{sec:i_ntroduction}
+% SOURCE: paragraph_001
+Recent advancements in artificial intelligence, specifically relating to complicated algorithms and neural networks, have tangibly influenced the domain of biosystems data analysis concerned with prediction and transformative diagnostics. Enzyme mutation prediction necessitates broad knowledge of the complex relationships with their amino acid change and its effects on various physical properties in biotechnology and protein engineering. This work builds upon established theories based on literature relevance and integrates advanced computation algorithms designed to improve the accuracy and efficacy of predicting enzyme mutation effects. Previous research has highlighted the potential of such methods in resolving various complex biological phenomena. This technique uses advanced hybrid-feature neural architectures for future glucose measurements in blood using infrared pulsed sensing (IPS) to get photoplethysmography (PPG) signals. These models have successfully extracted temporal and spatial features, achieving high accuracy by describing the non-linearities between signals and outputs like blood glucose concentration \textbackslash{}[1\textbackslash{}]. Regularized numerical differentiation has allowed better transient state feature extraction in electronic noses, leading to increased accuracy and robustness even amidst noise and sensor drift in \textbackslash{}[2\textbackslash{}]. On multimodal data fusion in neuroimaging research, such techniques as graph neural networks have proved their capability of overcoming single-modality limitations by leveraging multiple modalities.
 % SOURCE: paragraph_002
-2
+\subsection{Multimodal Data Fusion Techniques}
+
+% SOURCE: section_methodology
+\section{Approach}
+\label{sec:approach}
 % SOURCE: paragraph_003
-firm-boundary hypothesis from transaction-cost economics, giving orchestration a testable
-structural prediction rather than only an efficiency claim. We give the first formal definition
-of a business orchestration system as a category of software (Definition 3) and instantiate it
-in a six-component architecture evaluated under real operating conditions, including a con-
-tinuous self-deployment in which the system runs its own developer’s operations and vertical
-instantiations for direct-to-consumer commerce and accessible public-facing service delivery.
-We establish the bounded-autonomy result empirically and state it as a proposition about
-the latency-minimizing level of governance. We report all results with an explicit threats-to-
-validity analysis, propose a population-scale coordination index as the measurement program
-for the theory, and close with five open problems that define the research field this paper
-intends to start. Throughout, we hold to one discipline: a unit is only useful if others can
-trust it, so we separate what the data support from what the framing inflates at every point
-where the two diverge.
+\subsection{Intelligence and Machine Learning}
+ 
+\textbf{Bengaluru, India}
 % SOURCE: paragraph_004
-The intellectual foundations of this paper are ninety years old.
-Coase [6] explained the
-existence and extent of firms by the cost of coordinating activity inside them relative to
-transacting for it in the market. Simon [23] recast organizations as information-processing
-systems whose performance is bounded by the attention and rationality of their members,
-and located the irreducible core of management in judgment under those bounds.
-Gal-
-braith [11] made the mechanism explicit: coordination cost grows with task uncertainty,
-and organizational structure is the design response to information load. Malone, Yates, and
-Benjamin [17] showed that when information technology lowers coordination cost, economic
-activity reorganizes around the new cost structure. Williamson [26] supplied the governance
-conditions under which internalizing an activity dominates contracting for it.
-This lineage theorized coordination cost but could rarely observe it directly; the quantity
-lived in case studies and survey proxies. The present paper continues the lineage with a
-measurement claim: the cost these authors reasoned about can now be observed as latency,
-at the level of the individual workflow, because the coordination layer itself has become
-instrumented and executable. DEL is the information-processing view of the firm expressed
-as a number with a unit.
+\subsubsection{complementary information from diverse data sources, achieving improved classification performance}
 % SOURCE: paragraph_005
-Modern systems work provides the components.
-Multi-agent systems research has long
-studied coordination among autonomous entities [27, 13], and large language models have
-produced a generation of capable agents [25, 29], with frameworks such as AutoGen [28],
-CrewAI, and LangGraph supplying infrastructure for agent teams. Workflow research for-
-malized business-process modeling and execution [24, 10]. Human-AI collaboration research
-examined AI as tool, teammate, and decision support [21, 8], and knowledge-management
-research examined the capture of organizational knowledge [1, 19].
+\textit{The above-mentioned advances are the basis of our study to integrate feature extraction techniques, dimensionality reduction, and build the predictive modeling of single enzyme mutation effects. The aim of this study is to develop a robust computational framework to predict enzyme mutation impact. Using these high-octane libraries for sequence analysis, feature extraction, and visualization, we attempt to capture this intricate correlation between mutation features and enzyme properties. Through dimensional reduction coupled with machine learning models, a predictive pipeline is proposed with high accuracy and interpretable insights into the biochemical dynamics of enzyme mutations. This work lays the groundwork for linking computational approaches in enzyme engineering and protein function prediction, benefiting from advances in congenial areas.}
 
 % SOURCE: section_literature_review
-\section{Background}
-\label{sec:background}
+\section{P REVIOUS WORKS}
+\label{sec:p_revious_works}
 % SOURCE: paragraph_006
-and Related Work
-
-% SOURCE: section_literature_review
-\subsection{The Information-Processing Lineage}
-\label{sec:the_information_processing_lineage}
+These recent years have witnessed significant advancement of
+machine learning methods in biological data analysis. Based in
+blood glucose detection, IPS combined with deep hybrid fea-
+ture neural networks was used to capture PPG signals. This
+medical technology achieved astounding classification accura-
+cy of 92\%. It represents an improvement over a set of previous-
+ly developed shallow machine-learning models by capturing
+complex temporal and spatial dynamics in the PPG signals,
+thereby providing a non-invasive solution for real-time blood
+glucose monitoring.[1]
 % SOURCE: paragraph_007
-\subsection{General Principles of Literature Review}
+It is known in the electronic noses (e-noses) that odor detection
+is often based on hand-crafted transient-state features. However,
+the noise influence generated from numerical differentiation
+has brought instability to these features. A novel algorithm us-
+ing kernel-based regularizations has been proposed to over-
+come this problem, leading to improvements in accuracy, with
+classification performance increasing from 71.90\% to 86.36\%
+in the identification process of odors, all the while accommo-
+dating for sensor drift and nontarget odors.[2]
 % SOURCE: paragraph_008
-The literature review is a crucial component of any research paper, as it provides an overview of the existing knowledge in a particular field and serves as a foundation for the rest of the paper. A well-structured literature review can help to identify gaps in current research, highlight areas of agreement among researchers, and provide a framework for the proposed study.
+In neuroimaging, the deficiencies seen with single-modality da-
+ta have been approached by multimodal data fusion. A model
+that integrates structural MRI (sMRI) and positron emission
+tomography (PET) data using graph neural networks (GNNs)
+attained classification accuracy of 98.17\% for brain disorder
+diagnosis. This method improves on the previous models by al-
+lowing the fusion of features from multiple sources of data
+while overcoming technical problems arising from such rea-
+sons as signal-to-noise ratio and resolution limitations.[3]
 % SOURCE: paragraph_009
-\subsection{Types of Literature Reviews}
+The COVID-19 pandemic undoubtedly pointed to the urgent
+need to understand not only the mechanism of viral transmis-
+sion but also the impact of variations on pathogenicity. A no-
+table change occurs in spike protein mutations of the 2019-
+nCoV virus, influencing its binding to the human ACE2 recep-
+tor, ultimately modulating the virus's ability to infect human
+cells. These mutations may promote alterations in the binding
+affinities between the spike protein and ACE2 receptor, being
+identified through a range of techniques that have included, to
+date, the use of the SIFT server and bubble identification
+mechanism. These involved optimizing 171 mutant systems
+and evaluating 14 mutations that could promote binding aug-
+mentation of the S and ACE2 proteins through molecular dy-
+namics simulations. Simulations indicated that G446R, Y449R,
+F486Y, and S494R mutations could increase binding affinity
+as much as 38.98\%. These results are needed in design inter-
+ventions for treatment, specifically vaccines and antiviral
+drugs, to target possible mutations that can increase the capaci-
+ty of the virus to infect human cells. [4]
 % SOURCE: paragraph_010
-There are several types of literature reviews, including:
+Recently, growing use in prediction of drug bioactivity has
+seen the introduction of several data modalities to predict bio-
+activity accurately. The traditional approaches, applied on a
+single data source, do serve to restrict the overall effectiveness
+of bioactivity predictions. To address this, a novel method was
+introduced which combined chemical fingerprint models with
+cell morphology data using deep neural networks. Quite re-
+cently, several approaches were devised that combine multiple
+data types in multimodal methods to increase the efficiency of
+drug discovery via a more holistic analysis. The methodology
+provides various perspectives from data gathering to pro-
+cessing, to model development and assessment, all falling on
+the line of deep learning practice. The combined method
+shows notable advantages in predicting bioactivity, pointing
+towards a possible avenue for less investment of money, time,
+and resources in drug discovery. The research opens avenues
+of further multimodal explorations in pharmaceutical modeling
+that can eventually allow for rigor in predictive models and
+broaden their applicability in drug discovery efforts.[5]
 % SOURCE: paragraph_011
-\begin{itemize}
-    \item Systematic review: This type of literature review involves a comprehensive search of multiple databases to identify relevant studies.
-    \item Meta-analysis: This type of literature review involves combining the results of multiple studies to draw conclusions.
-    \item Narrative review: This type of literature review provides an overview of the existing knowledge in a particular field, often with a focus on the gaps and limitations of current research.
+Recent endeavors in the realm of chemical structure prediction
+have explored executing molecular feature identification tech-
+niques by means of infrared spectra. The determination of
+structure based on the IR spectrum has been tried from a num-
+ber of different approaches; yet its greatest weakness,
+throughout all modes, seems to be the reliance and heavy de-
+pendence on spectral reference libraries and the lack of algo-
+rithms that can perform in regard to predicting the complete
+chemical structure of compound classes from the IR spectrum.
+Recently, double-deep Q-learning has developed a new ap-
+proach of predicting the full chemical structure of organic
+compounds directly from their IR spectra. Starting with a sin-
+gle carbon atom, this incremental method built the molecule
+step by step, with each possible bond addition and any ap-
+pended atom receiving a score from a Q-value. The method in-
+troduces new metrics: the atom-bond count and substructure
+count metrics, each of which performed better than certain es-
+tablished structural similarity markers, notably the Jaccard in-
+dex of the extended-connectivity fingerprints. Hence, the sys-
+tem can make more accurate predictions about chemical struc-
+ture, which correlate very strongly to actual molecular features,
+such as molecular weight and structural features. The work
+opens up for more advanced future research and development
 % SOURCE: paragraph_012
-\end{itemize}
+in deep learning methodologies to predict chemical structures
+from IR spectra.  [6]
 % SOURCE: paragraph_013
-\subsection{Importance of Literature Reviews}
+The allergy is a rapid immune response to allergens such as
+chemicals, proteins, and peptides. Indeed, over the years, vari-
+ous methods have been developed to this end, but no estab-
+lished methodology exists for predicting the allergenic poten-
+tial of chemicals. Conventional methods for food allergen de-
+tection generally depend on in vitro and in vivo studies, which
+can be too time-consuming and expensive. AI has opened the
+doors for efficient predictive modeling for rapid food allergen
+detection that may solve such problems. The need for testing
+the allergenic potential of proteins, particularly in transgenic
+foods, has elucidated the drawbacks with traditional prediction
+methods. In order to overcome these obstacles, a novel deep
+learning-based framework was introduced to predict the aller-
+genicity of chemical compounds. The proposed framework,
+first, assembles the vital allergenicity data from established
+sources; optimal weighted feature selection is done using Op-
+position Tasmanian Devil Optimization (OTDO). Based on se-
+lected features, "Dilated Deep Temporal Context Networks
+with Residual Long Short-Term Memory Networks (DiDNet-
+ResLSTM)" was used for allergenicity prediction. The pro-
+posed model showed enhanced performance on various exper-
+imental tests, which created a breakthrough for allergenic pre-
+diction of chemical compounds [7].
 % SOURCE: paragraph_014
-Literature reviews are essential for several reasons:
+Data from industrial chemical processes would be generated
+from two sources, either the distributed control systems or la-
+boratory tests. DCS is profuse in monitoring data such that it is
+label-enough but feature-rich and lacks deeper interpretive
+values. Whereas laboratory tests may monitor very few specif-
+ic target features at limited frequency and limited historical
+record, this would put a question mark on the capacity to train
+deep learning models. In order to bridge such an inconsistency,
+a new learning technique has been proposed, in short, Rein-
+forcement-Aided Latent Temporal Feature Transfer Learning-
+RALTS FTL, which would predict label-scarce features in the
+target domain by using knowledge from relevant label-rich
+features in the source domain. In this framework, autoencoders
+are used for latent-space establishment in order to harmonize
+feature expression between the domains. The approach applied
+to feature selection is reinforcement learning. For monitor fea-
+tures, let them be the candidate sets of features, whose contri-
+bution to the accuracy of predictivity is rewarded. The selected
+feature model enhances the prediction in the target domain by
+optimal subsets of the features. RALTS FTL has very well
+been shown to be applicable to two real-world data from in-
+dustrial chemical devices to do industrial applications better
+for the task of NOx concentration gas emission prediction.[8].
 % SOURCE: paragraph_015
-\begin{itemize}
-    \item They provide an overview of the existing knowledge in a particular field.
-    \item They help to identify gaps in current research and highlight areas of agreement among researchers.
-    \item They serve as a framework for the proposed study, providing a clear direction and focus.
-\end{itemize}
-
-% SOURCE: section_literature_review
-\subsection{Orchestration and Agent Systems}
-\label{sec:orchestration_and_agent_systems}
+Due to its immense complexity, MTS has attracted attention in
+chemical process management and data analysis. They native-
+ly require high computational demand and do not comply with
+real-time performance criteria. On this backdrop, a new ap-
+proach to combine multivariate time series framework with
+ordinary differential equations, MTGNN-ODE, is proposed for
+both MTS prediction and research applications in chemical
+engineering. MTGNN applies an adjacency matrix that acts on
+representing the relationships of the variables depending on
+the MTS data for spatio-temporal feature extraction. Mean-
+while, the ODE module drives the propagation within the
+framework, which curtails the danger of over-smoothing and
+promotes accuracy in prediction. Compared to all the baseline
 % SOURCE: paragraph_016
-3
+models, the method shows 15.6\% better Relative Squared Er-
+ror and a 5.1\% increase in correlation on a petrochemical im-
+plementation dataset. This really becomes an enabler for pre-
+dicting key events in chemical processes by facilitating closed-
+loop control and real-time process optimization in product
+quality [9].
 % SOURCE: paragraph_017
-Applied orchestration research has advanced in parallel, sector by sector. Dynamic ser-
-vice orchestration on workflow engines such as JBPM addressed the maintenance burden of
-traditional platforms, with a queuing approach to allocation reported at 91 percent correct-
-ness [16], though without native AI integration or a unified communication-and-execution
-layer. Hybrid agent-and-process architectures were demonstrated for industrial IoT supply
-chains [14] but stayed within that domain. Context-aware ontologies supported reconfig-
-urable service orchestration and personalized decision support [15]; aspect-oriented tech-
-niques separated cross-cutting concerns from core process logic in web-service orchestration
-[7]; cloud-hosted business intelligence narrowed the gap between strategy and IT realization
-while remaining analytical rather than operational [9]; and 5G service orchestration surfaced
-lifecycle, security, and integration principles at the network layer [22] that we adapt to the
-business layer.
+The hybrid model of integrating ANNs with binary decision
+trees for predicting the quantitative structure-activity relation-
+ships was recently introduced. The approach draws on struc-
+tural clues from chemical compounds and was applied to ad-
+dress two primary prediction problems: regression and classi-
+fication. For example, in regression, the algorithm was used to
+tackle the anti-HIV-1 activity prediction of 80 HEPT deriva-
+tives, which act as HIV-1 inhibitors. In the area of classifica-
+tion, it was used to deduce the liver carcinogenicity of 55
+chemicals from the Carcinogenic Potency Database (CPDB).
+A rigorous cross-validation established the efficiency of this
+model in alternating compounds between the training, valida-
+tion, and test sets. On unseen data, the hybrid models per-
+formed better than traditional ANN-based classifiers reported
+in the previous papers for both regression and classification
+tasks, showcasing the applicability and utility of hybrid learn-
+ing for various kinds of QSAR prediction problems all over
+again [10].
 % SOURCE: paragraph_018
-Across these literatures, multi-agent coordination, workflow orchestration, human-AI collab-
-oration, and knowledge management are treated in isolation, and none formalizes the latency
-of organizational execution as the quantity to optimize. Table 1 positions representative re-
-cent work and the gap each leaves open. The gap is not a missing feature but a missing
-synthesis: no prior framework orchestrates humans, agents, workflows, and organizational
-knowledge in one execution environment, measured by one unit, under one theory of what
-compressing that unit does to the organization.
-
-% SOURCE: section_other
-\section{Source
-Focus
-Contribution
-Gap addressed here}
-\label{sec:source_focus_contribution_gap_addressed_here}
+In this paper, the design of control systems concerning the dis-
+pensing of reductive agents related to hydrazine and phosphate
+in thermal power plants is talked about. Such systems are sin-
+gle-loop systems based on PI algorithms with currently poor
+performance. A review of traditional designs and previous
+suggestions for improvement is presented, followed by a pro-
+posal and assessment of new enhancements. The improve-
+ments consist of a linear prediction algorithm-based prediction
+module and the tuning of the control algorithm's tuning pa-
+rameters. The analyses include transient processes, Nyquist
+curves, and computed quality indexes for the control systems,
+all originating from experimental data referenced in prior pub-
+lications [11].
 % SOURCE: paragraph_019
-Agent framework with-
-out
-unified
-business-
-system
-integration
-(CRM, chat, docs)
-Alqahtani
-and
-Kumar (2025)
-Generative
-AI
-for
-cybersecu-
-rity
+This study explores a hybrid approach for molecular property
+prediction by combining Random Forest (RF) and Long Short-
+Term Memory (LSTM) models to enhance accuracy and gen-
+eralization. Utilizing a dataset of 200,000 chemical molecules,
+preprocessing included outlier removal with the Z-score meth-
+od and feature selection using SelectKBest to identify the 10
+most relevant features. The RF model employed Bootstrap
+sampling and CART algorithms, while the LSTM model lev-
+eraged gating mechanisms to capture time-series dependencies.
+Integrating these models, LSTM-extracted features were clas-
+sified with RF for superior prediction accuracy. The combined
+model achieved a high classification accuracy of 0.9986, out-
+performing RF alone, offering a robust method for molecular
+property prediction and complex data analysis [12].
 % SOURCE: paragraph_020
-Security-specific;
-no
-process orchestration or
-human-AI workforce
-Mohammadi
-et
-al. (2025)
-Patent-network
-analysis of gen-
-erative AI
+This study delves into the chemical composition analysis of
+ancient Chinese glass artifacts, employing K-means clustering
+and logistic regression for classification and prediction.
+Through data preprocessing, invalid entries were removed, and
+missing values addressed. The chi-square test revealed signifi-
+cant associations between glass type, color, and surface weath-
+ering. Excluding SiO2 to enhance clustering accuracy, K-
+means was applied to classify high-potassium and lead-barium
+glass subclasses, with results validated for sensitivity and reli-
 % SOURCE: paragraph_021
-Maps
-20,000+
-patents
-and technology trends
-Descriptive
-mapping;
-no actionable orchestra-
-tion system
-Shahin
-et
-al.
-(2025)
-Generative AI in
-manufacturing
-Cases in design,
-main-
-tenance, quality, supply
-chain
-
-% SOURCE: section_other
-\subsection{The Synthesis Gap}
-\label{sec:the_synthesis_gap}
+ability. Logistic regression further predicted the types of un-
+classified artifacts, while gray correlation analysis explored re-
+lationships among key chemical components. This approach
+provides innovative methodologies for studying and identify-
+ing ancient glass compositions [13].
 % SOURCE: paragraph_022
-Alva
-and
-Pandey (2026)
-Holistic agentic
-AI framework
-Persistent
-memory,
-se-
-mantic routing, modular
-orchestration
+The study deals with the development of predictive models
+that will provide metallization degrees of hot briquetted iron.
+This is a significant aspect of metallurgical science. It has
+summarized global and domestic efforts directed at the analy-
+sis of HBI plant operations with the aim of forecasting product
+quality, declaring the prominent recovery technology of iron
+ore based on Midrex. The suggested method features a classi-
+fication of the input raw materials according to their metallur-
+gical and chemical properties and gives way to the building of
+a regression model using key technological parameters of the
+Midrex process;(affecting quality of the product). After the
+comprehensive analysis of various machine learning regres-
+sion techniques, the random forest emerged as the most effec-
+tive and achieved the lowest root mean square error (RMSE).
+The algorithm is practical for real-time monitoring and quality
+improvement in iron recovery processes [14].
 % SOURCE: paragraph_023
-4
+This study takes a step toward resolving doubts concerning
+diffusion models in the realm of population genetics by re-
+sponding to the criticisms concerning approximate solutions
+and missed likelihoods offered by exact and stochastic pro-
+cesses - an allegation made more firm in the wake of large
+populations. The Markov chain algebra MCA provides the ex-
+act solution for the discrete haploid multi-allelic Wright-Fisher
+model (MA-WFM) with an all-encompassing mutation ma-
+trix .This incorporates earlier approaches for bi-alleli\_way
+multi-allelic problems. The analytical expressions for mean al-
+lele frequencies for tri- and quad-allelic at asymptotic equilib-
+rium have been derived. The time-dependent Markov process
+is studied numerically and depicted with diffusion variables,
+showing convergence toward a diffusion limit with ascending
+population size. The results indicate that the branching tree
+never goes extinct or fixes under the influence of nonzero mu-
+tation rates-this supporting diffusion theory. The study spells
+out detailed calculations of the Markov process near composi-
+tional boundaries, indicating non-singular behavior. And the
+study offers accurate insights into the dynamics of different al-
+leles among complex scenarios involving mutation [15].
 % SOURCE: paragraph_024
-Review of GAN and VAE
-methods for offensive and
-defensive use
+Advancements in deep learning, particularly convolutional
+neural networks (CNNs), have led to huge breakthroughs in
+composites material modeling. This way one may predict me-
+chanical strength with precision by metamorphosing vast da-
+tasets into complex patterns whilst uncovering the linkages
+that exist from starts of microstructure to macroscopic proper-
+ties. The future will include a more exhaustive mix of multi-
+modal data, taking into account non-destructive testing and
+environmental factors, to bolster model fidelity and applicabil-
+ity, becoming a more lucid path toward better material design
+and performance increment [16].
 % SOURCE: paragraph_025
-Manufacturing-specific;
-does not address SMB
-coordination overhead
+The present paper suggests a strategy termed the hybrid of the
+Binary Nutcracker Optimization Algorithm (BNOA) and k-
+Nearest Neighbor (KNN), to classify ancient glass artifacts ac-
+cording to their chemical composition. BNOA was adopted in
+dimension reduction and feature extraction, while KNN per-
+formed classification. The method is tested on benchmark da-
+tasets and a real dataset of 67 ancient glass samples-
 % SOURCE: paragraph_026
-This section develops the formal core of the paper. We define the two primitives, derive
-the relationship between them, state the firm-boundary hypothesis with the inequality that
-moves, identify the floor toward which latency compresses, and state the bounded-autonomy
-proposition that the evidence of Section 7 will test.
+outperforming methods like SVM, NB, ANN, and RF. Model
+successfully classifies eight unknown glass samples that show
+practical effectiveness [17].
 % SOURCE: paragraph_027
-Definition 1  (Decision-to-execution latency) .  DEL is the elapsed time between the definition
-of an objective and the completion of all actions the objective requires:
-% SOURCE: paragraph_028
-For workflows whose actions execute in parallel, DEL is measured to the completion of the
-last action.
-% SOURCE: paragraph_029
-Any workflow decomposes into productive steps and the handoffs between them. Let
-W  denote the inherent work time of a workflow, the time consumed by computation, by
-genuinely required human judgment, and by external waits that no coordination technology
-can remove, and let  h j  denote the delay at the  j -th of  m  handoffs: queueing for a person’s
-attention, re-establishing context, switching tools, seeking status. Then
-% SOURCE: paragraph_030
-In a fragmented organization  m  is large and each handoff waits on human attention,
-so the expected handoff delay is measured in minutes to days while  W  for routine business
-workflows is measured in seconds to minutes. The sum of handoff delays therefore dominates:
-manual DEL is, to first order, a property of an organization’s coordination structure rather
-than of its work.
-% SOURCE: paragraph_031
-Definition 2  (Coordination tax) .  The coordination tax  τ  is the fraction of total organiza-
-tional effort consumed by coordination rather than by productive work:
-% SOURCE: paragraph_032
-The two primitives are projections of the same object.
-The handoffs that appear in
-Equation (1) as elapsed time appear in Definition 2 as effort: every  h j  is simultaneously a wait
-on the clock and a demand on someone’s attention. Define the latency share  $\lambda$  =   P   h j / DEL,
-the fraction of a workflow’s elapsed time attributable to handoffs. Then  τ  and  $\lambda$  are the
-effort projection and the time projection of the same handoff structure, and both go to zero
-together as handoffs are automated. This is why one instrument can measure both, and why
-compressing one compresses the other.
-
-% SOURCE: equation_001 (inline)
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-j =1
-h j .
-$}
-\tag{1}
-\label{eq:equation_001}
-\end{equation}
-
-
-% SOURCE: section_other
-\section{A Theory of Organizational Latency}
-\label{sec:a_theory_of_organizational_latency}
-
-% SOURCE: section_other
-\subsection{Two Primitives and Their Common Structure}
-\label{sec:two_primitives_and_their_common_structure}
-% SOURCE: paragraph_033
-DEL =  T exec  - T dec .
-
-% SOURCE: section_other
-\section{DEL =  W  +}
-\label{sec:del_w}
-% SOURCE: paragraph_034
-τ  =
-C coord
-% SOURCE: paragraph_035
-with  τ  $\in$ [0 ,  1] .
-% SOURCE: paragraph_036
-5
-% SOURCE: paragraph_037
-m
-X
-% SOURCE: paragraph_038
-C coord  +  C prod
-,
-% SOURCE: paragraph_039
-The coordination tax discounts nominal capacity. A team of nominal productive capacity
-K  that loses fraction  τ  of its effort to coordination operates at an effective scale of
-% SOURCE: paragraph_040
-As  τ  falls toward zero, effective scale approaches nominal capacity: the team operates at the
-full strength of its headcount rather than at a coordination-discounted fraction of it. The
-interesting economics, however, are not in the level but in the boundary this level controls.
-% SOURCE: paragraph_041
-Transaction-cost economics gives the boundary condition. A team internalizes a business
-function  f  when the cost of coordinating it internally is below the cost of obtaining it in the
-market [6, 26]:
-C int ( f )  < C mkt ( f ) .
-(3)
-% SOURCE: paragraph_042
-An orchestration layer that removes fraction  ρ  of internal coordination cost rescales the
-left side. The set of functions a team can profitably internalize becomes
-% SOURCE: paragraph_043
-which is monotonically increasing in  ρ : every point of coordination cost removed strictly
-enlarges the set of functions available to a team of fixed size. Malone, Yates, and Benjamin
-[17] established the pattern for an earlier generation of information technology, showing that
-cheaper coordination reorganizes activity between hierarchies and markets. Orchestration
-applies the same force from inside the firm.
-% SOURCE: paragraph_044
-Hypothesis 1  (Firm boundary) .  For a fixed team, lowering internal coordination cost
-through orchestration increases the number of business functions the team can operate at
-acceptable quality without adding headcount, raising its effective operating scale toward that
-of a substantially larger conventionally coordinated organization.  Prediction:  teams adopting
-orchestration expand the set of functions they run in-house at constant headcount, and the
-expansion is increasing in the compression  ρ  they achieve.
-% SOURCE: paragraph_045
-The hypothesis is falsifiable and quantitative: its empirical form is the elasticity of func-
-tion count with respect to  τ . The present study measures the compression directly and
-observes the expansion only qualitatively (Section 8.2); the population-scale program that
-can estimate the elasticity is defined in Sections 8.5 and 10.
-% SOURCE: paragraph_046
-Equation (1) implies an asymptote. As handoffs are automated,   P   h j  $\rightarrow$ 0 and DEL  $\rightarrow$ W .
-The inherent work time  W  itself decomposes into machine time, which is milliseconds, and
-the time of genuinely required human judgment, which is not compressible by coordination
-technology and should not be. The limit is therefore sharp:
-
-% SOURCE: equation_002
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-S eff  =  K  ·  (1   -  τ ) .
-$}
-\tag{2}
-\label{eq:equation_002}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsection{Effective Operating Scale}
-\label{sec:effective_operating_scale}
-
-% SOURCE: section_other
-\subsection{The Firm-Boundary Hypothesis}
-\label{sec:the_firm_boundary_hypothesis}
-
-% SOURCE: section_other
-\subsection{The Floor of Latency}
-\label{sec:the_floor_of_latency}
-% SOURCE: paragraph_047
-6
-% SOURCE: paragraph_048
-F ( ρ ) =  { f  : (1  - ρ )  C int ( f )  < C mkt ( f ) }  ,
-(4)
-% SOURCE: paragraph_049
-In the limit of full orchestration, the residual latency of an organization is the
-latency of its judgment.
-% SOURCE: paragraph_050
-This is Simon’s [23] boundary expressed as a limit: what remains when coordination is
-removed is exactly the domain that bounded rationality reserves for human decision. The
-claim has an observable signature. If a system approaches the floor, its residual human
-interventions should concentrate on missing information and consequential choices rather
-than on routine handling, and its latency should track the work content of tasks rather than
-their coordination structure. Sections 6.2 and 7.1 test both signatures.
-% SOURCE: paragraph_051
-The conventional assumption in enterprise AI is that oversight trades against speed: every
-checkpoint is a delay, so the fastest system is the least governed one. The decomposition
-above suggests otherwise. Governance affects latency through two channels of opposite sign:
-checkpoints add oversight delay per action, but they also intercept errors, missing inputs,
-and out-of-scope actions before those propagate into rework, ad hoc escalation, and repeated
-execution, all of which re-enter Equation (1) as additional handoffs.
-% SOURCE: paragraph_052
-Proposition 1  (Bounded autonomy) .  Let  G  denote the level of governance, with per-action
-oversight delay increasing in  G  and downstream rework decreasing in  G . System-level latency
-L ( G )  is the sum of the two.
-If at  G  = 0  the marginal rework prevented by additional
-governance exceeds the marginal oversight delay it adds, then  L  is decreasing at zero and
-attains its minimum at some interior  G ∗ >  0 : the latency-minimizing system is a governed
-one. Adoption, which increases in  G  through trust, reinforces the same conclusion at the
-level of realized organizational value.
-% SOURCE: paragraph_053
-Proposition 1 turns governance from an ethical constraint into a performance parameter
-with an optimum. Section 7 reports the ablation that tests it: in our deployments, removing
-governance raised system latency by 24 percent, placing the observed optimum strictly away
-from zero.
-% SOURCE: paragraph_054
-The theory requires an instrument, and the instrument defines a category. We state the
-category first, because the definition, not any single product feature, is what separates
-orchestration from the adjacent classes of software it is commonly confused with.
-% SOURCE: paragraph_055
-Definition 3  (Business orchestration system) .  A business orchestration system is an execu-
-tion environment that (i) accepts objectives rather than instructions, (ii) decomposes them
-into actions executed across humans, AI agents, and existing tools while maintaining shared
-state across all of them, (iii) accumulates organizational memory that compounds across exe-
-cutions, and (iv) operates under bounded autonomy, escalating to human authority at defined
-judgment points. A system lacking any one property falls into an adjacent class: without (i)
-it is a workflow tool, without (ii) an assistant, without (iii) an automation script, and without
-(iv) an ungoverned agent.
-
-% SOURCE: section_other
-\subsection{Bounded Autonomy}
-\label{sec:bounded_autonomy}
-
-% SOURCE: section_other
-\section{System Architecture}
-\label{sec:system_architecture}
-% SOURCE: paragraph_056
-7
-% SOURCE: paragraph_057
-BOS instantiates the definition as a modular system designed to minimize the coordina-
-tion tax by collapsing the handoffs between communication, task management, knowledge,
-and execution into one orchestrated loop. Design principles were derived from three months
-of observational analysis of five agency teams of ten to fifty employees, documenting work-
-flow fragmentation, tool-switching frequency, and manual coordination. Four requirements
-emerged: a single conversation layer as the primary interface, unified task and data man-
-agement, native AI-agent execution, and bidirectional integration with existing tools.
-% SOURCE: paragraph_058
-\begin{itemize}
-\item iWork (AI workspace layer).  A research, drafting, and execution environment em-
-\end{itemize}
-bedded in the workspace. Replaces standalone research tools by bringing AI capability
-into the workflow context, with output saved and source-attributed automatically.
-% SOURCE: paragraph_059
-\begin{itemize}
-\item BOS Chat (conversation-to-action layer).  Real-time channels, threads, file shar-
-\end{itemize}
-ing, and voice or video. Messages are parsed for intent and can trigger actions through
-natural-language pipelines. Agents operate inside channels, and conversations become
-tasks, follow-ups, and updates.
-% SOURCE: paragraph_060
-\begin{itemize}
-\item Project Fx (unified task and CRM layer).  Tasks, deal records, pipeline, and
-\end{itemize}
-workflow automation, created and updated from chat activity and agent actions rather
-than manual entry.
-% SOURCE: paragraph_061
-\begin{itemize}
-\item Agent Mesh (deployable workforce).  A no-code interface for configuring agents by
-\end{itemize}
-goals, permitted actions, permissions, and triggers. Preconfigured agents cover Sales,
-Operations, Communications, Finance, Support, Customer Experience, and Avatar
-services.
-% SOURCE: paragraph_062
-\begin{itemize}
-\item Orchestrator (coordination layer).  Reads an objective, decomposes it into a se-
-\end{itemize}
-quenced action plan, routes each step to the correct agent or person, and maintains
-state across the full conversation thread. Engineering latency target is sub-500 ms for
-standard routing actions.
-% SOURCE: paragraph_063
-\begin{itemize}
-\item Knowledge Graph (organizational memory).  Maps people, decisions, conversa-
-\end{itemize}
-tions, tasks, and relationships, updating in real time so context does not have to be
-re-supplied. This compounding memory is the primary source of durable advantage
-and, as Section 8.6 develops, the substrate from which an organization-specific model
-can be distilled.
-% SOURCE: paragraph_064
-A shared storage layer, Data Drive, underlies the six components, holding files, records,
-and audit logs under the permission model of Section 11.1.
-Components communicate
-through an internal state-synchronization protocol (T2T) over a cloud-native architecture
-with RESTful integrations for email, calendar, CRM, and file storage. We note a correc-
-tion to earlier internal descriptions: the system maintains shared orchestration and memory
-state through a system-wide context store, so it is more accurate to describe coordination
-as centrally orchestrated with distributed execution than as fully broker-free. Claims of zero
-centralized state should not be made in external technical materials.
-
-% SOURCE: section_other
-\subsection{Six Components}
-\label{sec:six_components}
-% SOURCE: paragraph_065
-8
-% SOURCE: paragraph_066
-The execution loop runs from intent to action to feedback. A user enters a natural-language
-instruction in Chat, for example, “send a proposal to a named client and follow up in two
-days.” The Orchestrator parses entities, actions, and conditional logic, then assembles con-
-text from the Knowledge Graph, Data Drive, and Project Fx. It routes subtasks to special-
-ized agents that execute in parallel where possible: proposal generation, calendar scheduling,
-CRM update, internal notification. State is written back to all relevant components, and
-Chat returns a confirmation summary. If a step lacks information, the Orchestrator opens
-a resolution subflow that requests the missing input or reassigns to a human. The loop
-is event-driven: a change in one component, such as a task marked complete, can trigger
-downstream action without manual prompting. In the vocabulary of Section 3, the loop
-exists to drive the handoff sum in Equation (1) toward zero while routing every judgment
-point to a human.
-% SOURCE: paragraph_067
-A definition earns its keep when it generates artifacts. CommerceOS is the first complete
-vertical instantiation of Definition 3: BOS pre-configured for direct-to-consumer commerce
+In India, agriculture is the primary livelihood for many, partic-
+ularly in rural areas, with around 50\% of the workforce en-
+gaged in it. Fertilizers are essential in modern farming, im-
+proving soil fertility and promoting plant growth by supplying
+vital nutrients like nitrogen, phosphorus, potassium, and mi-
+cronutrients. While small family farms primarily used minimal
+chemicals before the 1950s, the rise of corporate farming has
+led to an increased reliance on chemical fertilizers. However,
+many farmers may lack understanding of the various fertilizers
+available and their proper usage, leading to imbalanced appli-
+cations. Machine learning (ML) algorithms offer significant
+benefits in fertilizer prediction by analyzing datasets, including
+soil properties, crop types, weather conditions, and historical
+yield data. This data-driven approach helps optimize fertilizer
+usage, ensuring more efficient and sustainable agricultural
+practices [18].
 
 % SOURCE: figure_001
-\begin{figure*}[htbp]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_001.png}
-\caption{BOS system architecture:
-six components linked by the internal state-
-synchronization protocol (T2T) around a central orchestration and memory layer.}
+\caption{Flow chart IV. MODEL OVERVIEW The proposed model integrates multiple computational
+techniques, including sequence analysis, feature extraction,
+and machine learning, to predict the effects of mutations on
+protein stability. 1)   Data Integration : The model starts by combining data on protein sequences, structural information, and biochemical
+properties of amino acids.}
 \label{fig:figure_001}
-\end{figure*}
+\end{figure}
 
 
-% SOURCE: section_other
-\subsection{Execution Workflow}
-\label{sec:execution_workflow}
+% SOURCE: section_methodology
+\section{M ETHODOLOGY}
+\label{sec:m_ethodology}
+% SOURCE: paragraph_028
+\section*{\textbf{Methodology}}
+% SOURCE: paragraph_029
+\begin{center}
+\begin{tabular}{|c|}
+\hline
+Sequence of Steps \\
+\hline
+\begin{itemize}
+\item Collect and preprocess data on protein sequences, mutation types, and corresponding Tm values \\
+\item Implement machine learning algorithms (e.g., random forests) to predict Tm based on input features \\
+\item Evaluate model performance using metrics such as accuracy, precision, recall, F1-score, etc. \\
+\item Compare results from different models and feature combinations to identify optimal parameters and hyperparameters \\
+\item Validate findings by comparing predicted Tms with experimental measurements where possible \\
+\item Document all steps, including code snippets, algorithm implementations, and any relevant analysis or visualization techniques used \\
+\end{itemize}
+\hline
+\end{tabular}
+\end{center}
+% SOURCE: paragraph_030
+\begin{center}
+\begin{tabular}{|c|}
+\hline 
+Code Snippet 1: Import necessary libraries and load datasets \\
+\hline
+\begin{lstlisting}[language=Python]
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+\end{lstlisting}
+\hline
+\end{tabular}
+\end{center}
 
-% SOURCE: section_other
-\subsection{Vertical Instantiation: CommerceOS}
-\label{sec:vertical_instantiation_commerceos}
-% SOURCE: paragraph_068
-9
-% SOURCE: paragraph_069
-as a closed execution loop from storefront to supplier. Orders, customer messages, supplier
-replies, and tracking updates arrive as events, are written to an immutable log, and are
-routed to exactly one owning agent among eight, covering orchestration, fulfillment, inven-
-tory and capacity, customer experience, sales, marketing, storefront changes, and escalation,
-with a defined next action and an escalation deadline on every event.
-The product re-
-quirement is Hypothesis 1 stated operationally: a single operator runs a store, fulfillment
-operations, customer experience, inventory, marketing, and storefront development included,
-without building a team, because the functions a commerce team conventionally supplies are
-internalized by the orchestration layer.
-The build encodes bounded autonomy as an engineering pattern rather than a policy
-aspiration. Agents propose actions; deterministic executors carry them out, and no irre-
-versible side effect---a refund, a charge, a purchase order transmitted to a supplier, a price
-change---executes without passing a code-level guard, with guard trips creating approval
-records for human decision. Governance is a per-organization configuration: an automatic-
-refund ceiling, approval flags for price changes and supplier delays, an order-value threshold
-above which judgment routes to a human, initialized at a designed split of roughly 80 percent
-orchestrated execution to 20 percent guarded escalation and loosened only through logged
-configuration changes as operational trust accrues. This makes the governance level  G  of
-Proposition 1 an explicit, tunable, audited parameter, and the escalation triggers---missing
-or ambiguous data, fraud signals, over-limit refunds, supplier service-level breaches, and low
-agent confidence---reproduce the intervention taxonomy of Table 10 as design rules rather
-than as observed behavior.
-The event log doubles as native DEL instrumentation. Because every workflow begins
-% SOURCE: paragraph_070
-10
-% SOURCE: paragraph_071
-as a logged event and ends at a terminal state, with every agent action recorded against the
-initiating event, decision-to-execution latency for every commerce workflow is measurable
-directly from the log, and any order’s full history can be reconstructed from the log alone.
-The vertical is therefore a running implementation of the measurement protocol that problem
-1 of Section 10 calls for. A simulation mode executes the full agent path with side effects
-suppressed, used for pre-deployment verification and for operator trust before guardrails are
-loosened.
-Status, stated plainly: CommerceOS is a build-complete specification with a staged
-implementation---spine, then fulfillment and customer experience, then the control sur-
-face---entering production. No deployment figures are reported in this paper; the commerce
-deployment joins Section 6.1 when its figures complete verification.
-% SOURCE: paragraph_072
-A second instantiation tests whether the components compose.
-AvatarOS is BOS pre-
-configured for accessible service delivery: a citizen or customer arrives, an avatar guides
-them, and the case is resolved without a human queue. The same six components recompose
-for the new domain: Chat as the service channel between user and caseworker, Project Fx
-as case tracking, review routing, and resolution workflow, Data Drive as case records, doc-
-uments, and audit logs, with four orchestrated agents---a communications agent for status
-updates and document requests, an operations agent that routes each case to the correct re-
-viewer or resolution path, a support agent that resolves common queries from the approved
-knowledge base, and an avatar agent that delivers real-time guidance in American Sign
-Language and Langue des signes qu´
-eb´
-ecoise, supported by domain skills for sign rendering,
-intake validation, and timestamped, attributed case logging. Two verticals assembled from
-one component set---commerce in Section 4.3 and public-facing service delivery here---with
-only the agent portfolio and skills changing, is the evidence that Definition 3 names a plat-
-form rather than a product: the components are generative, not bespoke.
-The domain problem is the paper’s problem in its sharpest form. Service organizations
-face two compounding loads: routine query volume that overwhelms human staff, and accessi-
-bility gaps that exclude deaf and hard-of-hearing users from equal service. In the vocabulary
-of Equation (1), public-service DEL is dominated by a single handoff class---queueing for
-human attention---and the coordination plane of Figure 4 locates these organizations in the
-maximum-tax region. The execution loop runs end to end: the user arrives in Chat and
-is greeted by the avatar agent in ASL or LSQ; intake is validated for completeness before
-routing; the operations agent routes the case to automated resolution for common patterns
-or to a human reviewer for complex ones; the decision is tracked in Project Fx; and the
-communications agent delivers the resolution in the user’s preferred format and language,
-with every step logged.
-The accessibility dimension adds a claim the commerce vertical cannot make: decision-
-to-execution latency is not experienced uniformly. For a deaf user, a service channel built
-around phone calls or scheduled interpreters converts every routine interaction into a long-
-latency handoff, so the coordination tax is regressive, falling heaviest on the users the channel
-was never designed for. Real-time sign rendering equalizes latency across users: orchestration
-here is latency equity, not only latency reduction. Bounded autonomy takes its strictest form
-
-% SOURCE: figure_004 (inline)
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_004.png}
-\caption{Coordination overhead reduction: manual steps versus BOS automated steps
-across three deployment organizations.}
-\label{fig:figure_004}
-\end{figure*}
-
+% SOURCE: section_experimental_setup
+\section{Data Collection:}
+\label{sec:data_collection}
+% SOURCE: paragraph_031
+\section*{experimental\_setup}
+% SOURCE: paragraph_032
+Collecting Data on Protein Sequences Melting Temperatures
+===========================================================
+% SOURCE: paragraph_033
+This is an example of how you can format your section title using LaTeX.
+% SOURCE: paragraph_034
+```latex
+\section*{Experimental Setup}
+Collecting data on protein sequences melting temperatures
+```
+% SOURCE: paragraph_035
+Note that I've used `\section*` instead of just `\textbackslash{}\section*`, as it's more common in LaTeX for setting headings at the same level (i.e., sections) without explicitly specifying them with numbers. The asterisk (`*`) symbol indicates that this heading should be set at the top level of the document.
+% SOURCE: paragraph_036
+Also note that there was no font specified in the original prompt, so I left the default font (e.g., Courier, Monaco, etc.) which may vary depending on your system settings. If you want to specify a particular font, please let me know what one you prefer.
 
 % SOURCE: figure_002
-\begin{figure*}[htbp]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_002.png}
-\caption{Core execution workflow: closed loop from natural-language input through parallel
-orchestrated-agent execution to state synchronization and feedback, with escalation to a
-human when information is missing.}
+\caption{Flow chart IV. MODEL OVERVIEW The proposed model integrates multiple computational
+techniques, including sequence analysis, feature extraction,
+and machine learning, to predict the effects of mutations on
+protein stability. 1)   Data Integration : The model starts by combining data on protein sequences, structural information, and biochemical
+properties of amino acids.}
 \label{fig:figure_002}
-\end{figure*}
+\end{figure}
 
 
-% SOURCE: section_other
-\subsection{Vertical Instantiation: AvatarOS}
-\label{sec:vertical_instantiation_avataros}
-% SOURCE: paragraph_073
-11
-% SOURCE: paragraph_074
-in the same domain. Caseworkers set eligibility rules, escalation thresholds, and resolution
-criteria once; the system handles routine interactions; humans are engaged exactly when a
-case requires judgment; and the avatar never makes a final decision---it guides and collects,
-humans decide, and the system executes and logs. In a public-service setting the escalation
-set is not merely prudent design but the location of legal and policy accountability, so the
-latency floor of Section 3.4 coincides with the accountability boundary.
-The deployment compounds in exactly the way the architecture predicts. Interaction
-and query-type history surfaces common blockers so service content improves; per-case-
-type resolution benchmarks, which are native DEL measurements by case class, identify
-where automation should deepen; and the avatar’s sign vocabulary expands with usage,
-improving rendering accuracy. The system delivers better service the more it runs, which
-is the compounding-memory property of Section 4.1 observed as service quality. As with
-CommerceOS, no deployment figures are reported in this paper; service-delivery deployments
-join Section 6.1 when their figures complete verification.
-% SOURCE: paragraph_075
-In the interest of honest reporting, we state maturity plainly. The core platform is live
-and in production for the functions reported here, with a free core and outcome-metered
-agents. Latency figures are engineering targets validated in the studied deployments rather
-than guarantees under arbitrary enterprise load, and load behavior at large scale has not
-been independently certified. Security and compliance posture is described in Section 11
-with target dates rather than completed certifications. Readers should treat the system as
-a validated early-stage platform, not a fully hardened enterprise product.
-% SOURCE: paragraph_076
-We follow a design-science methodology appropriate for constructing and evaluating novel
-information-systems artifacts [12], in three iterative phases: architecture design, deployment-
-based validation in real operating environments, and a controlled cohort study, complemented
-by reference deployments observed in continuous production. All measures are defined for-
-mally so that DEL and the coordination tax can be reproduced by others; standardizing this
-protocol is itself the first item of the research program in Section 10.
-% SOURCE: paragraph_077
+% SOURCE: section_experimental_setup
+\section{Data Preprocessing:}
+\label{sec:data_preprocessing}
+% SOURCE: paragraph_037
 \begin{itemize}
-\item Decision-to-execution latency (DEL):  As in Definition 1, the interval between
+\item Clean the data by filtering it based on match conditions,
 \end{itemize}
-objective definition and completion of all resulting actions, measured to the last action
-for parallel workflows.
-% SOURCE: paragraph_078
+% SOURCE: paragraph_038
+namely matching data sources, consistent pH range (6 to 8),
+and valid protein sequence positions.
+% SOURCE: paragraph_039
 \begin{itemize}
-\item Coordination overhead reduction:  The reduction in manual coordination steps
+\item Create and visualize a new feature: "target," which
 \end{itemize}
-relative to baseline, ∆ C  =  C manual - C automated , reported also as a percentage of baseline
+% SOURCE: paragraph_040
+signifies the Tm differences between the two proteins.
+% SOURCE: paragraph_041
+\begin{itemize}
+\item Feature Engineering:
+\end{itemize}
+% SOURCE: paragraph_042
+\begin{itemize}
+\item Levenshtein distance: Calculating edit distance between
+\end{itemize}
+% SOURCE: paragraph_043
+protein sequences to obtain mutations (insertions, deletions,
+replacements).
+% SOURCE: paragraph_044
+\begin{itemize}
+\item Amino acid properties: Chemical and physical properties
+\end{itemize}
+% SOURCE: paragraph_045
+(such as residue weight and pKa values) of the amino acids
+are involved in the mutations.
+% SOURCE: paragraph_046
+\begin{itemize}
+\item Blosum score: For inclusion, the substitution score
+\end{itemize}
+% SOURCE: paragraph_047
+between the amino acids so similarity can be assessed.
+% SOURCE: paragraph_048
+\begin{itemize}
+\item Feature Aggregation:
+\end{itemize}
+% SOURCE: paragraph_049
+\begin{itemize}
+\item Agglomerate extracted features (sequence changes, amino
+\end{itemize}
+% SOURCE: paragraph_050
+acid properties Blosum score, etc.) into a global dataset.
+% SOURCE: paragraph_051
+\begin{itemize}
+\item The collected features contain: Sequence changes-Amino
+\end{itemize}
+% SOURCE: paragraph_052
+acid properties-Blosum score.
+% SOURCE: paragraph_053
+\begin{itemize}
+\item Model Development:
+\end{itemize}
+% SOURCE: paragraph_054
+\begin{itemize}
+\item The results would constitute a report on the performance of
+\end{itemize}
+% SOURCE: paragraph_055
+the hard and soft models.
+% SOURCE: paragraph_056
+\begin{itemize}
+\item These features were employed to train models: Mutations +
+\end{itemize}
+% SOURCE: paragraph_057
+Structure.
+% SOURCE: paragraph_058
+\begin{itemize}
+\item Model Evaluation:
+\end{itemize}
+% SOURCE: paragraph_059
+\begin{itemize}
+\item Cross-validation was used with evaluation metrics such as
+\end{itemize}
+% SOURCE: paragraph_060
+mean squared errors (MSEs) and the R² statistic to assess
+the performance of the different predictors in the model.
+% SOURCE: paragraph_061
+\begin{itemize}
+\item Visualization:
+\end{itemize}
+% SOURCE: paragraph_062
+\begin{itemize}
+\item Visualize the results using heatmaps, scatter plots, and
+\end{itemize}
+% SOURCE: paragraph_063
+histograms
+to
+show
+relationships
+between
+protein
+% SOURCE: paragraph_064
+mutations and stability.
+% SOURCE: paragraph_065
+4)   Machine Learning Models : The extracted features are
+% SOURCE: paragraph_066
+used to train machine learning algorithms, such as linear
+regression and random forest, to predict the difference in
+melting temperature (Tm) between protein variants.
+% SOURCE: paragraph_067
+6)   Outcome : The final model allows for the prediction of
+% SOURCE: paragraph_068
+how specific mutations will impact protein stability,
+offering valuable insights into protein engineering, drug
+design, and biotechnology applications.
 
-% SOURCE: section_other
-\subsection{Maturity and Deployment Status}
-\label{sec:maturity_and_deployment_status}
-
-% SOURCE: section_methodology
-\section{Methodology}
-\label{sec:methodology}
-% SOURCE: paragraph_079
-This is a sample content for the "methodology" section title.
-% SOURCE: paragraph_080
-This is a sample content for the "methodology" section.
-
-% SOURCE: section_methodology
-\subsection{Formal Measures}
-\label{sec:formal_measures}
-% SOURCE: paragraph_081
-Workflow completion rate: WCR = (W completed / W initiated) $\times$ 100, the share of initiated workflows achieving all intended outcomes.
-% SOURCE: paragraph_082
-Human intervention rate: HIR = (N interventions / N total actions) $\times$ 100, the share of agent actions requiring human override or correction.
-% SOURCE: paragraph_083
-Agent efficacy score: E = 0.5 · S success + 0.3 · A accuracy + 0.2 · L latency
-% SOURCE: paragraph_084
-Cost efficiency: CE = (C baseline - C obs) / C baseline $\times$ 100, the monthly cost reduction relative to a fragmented tool stack.
-% SOURCE: paragraph_085
-Ablation impact: The percentage change in a metric when component j is disabled, computed relative to the full model and stated with its direction. For DEL, positive impact means the system became slower without the component; this direction-explicit convention avoids the ambiguity that arises when a single ratio formula is applied to both higher-is-better and lower-is-better metrics.
-
-% SOURCE: section_other
-\section{Measure
-Definition
-Interpretation}
-\label{sec:measure_definition_interpretation}
-% SOURCE: paragraph_086
-DEL
-T exec  - T dec
-Time from objective to completed action
-% SOURCE: paragraph_087
-∆ C,  \%∆ C
-C manual  - C automated
-Reduction in manual coordination steps
-% SOURCE: paragraph_088
-E agent
-0 . 5 S  + 0 . 3 A  + 0 . 2 L
-Composite agent performance
-% SOURCE: paragraph_089
-Ablation impact
-Percent change vs. full model, direction stated
-Effect of removing component  j
-% SOURCE: paragraph_090
-We conducted a four-week field study with three early-adopter organizations meeting three
-criteria: ten to seventy-five employees, active use of at least three separate SaaS tools,
-and willingness to migrate operations to BOS for the trial. Participants were a market-
-ing agency (22 employees), a web-development consultancy (15 employees), and an AI-
-automation agency (8 employees). Each underwent a two-day onboarding and data migra-
-tion. Baseline measurements were collected in the prior week: daily tool-switching events via
-% SOURCE: paragraph_091
-τ
-C coord
-% SOURCE: paragraph_092
-C coord  +  C prod
-% SOURCE: paragraph_093
-WCR
-W completed
-% SOURCE: paragraph_094
-HIR
-N interventions
-% SOURCE: paragraph_095
-CE
-C base  - C bos
-
-% SOURCE: section_other
-\subsection{Phase 1: Deployment-Based Validation}
-\label{sec:phase_1_deployment_based_validation}
-% SOURCE: paragraph_096
-13
-% SOURCE: paragraph_097
-Share of effort lost to coordination
-% SOURCE: paragraph_098
-W initiated
-$\times$  100
-Workflow success rate
-% SOURCE: paragraph_099
-N actions
-$\times$  100
-Where human judgment is invoked
-% SOURCE: paragraph_100
-C base
-$\times$  100
-Monthly cost reduction
-% SOURCE: paragraph_101
-browser extension, self-reported time on manual coordination, and task completion latency.
-During the trial, internal and client communication, task management, document storage,
-and basic CRM ran inside BOS, with agents configured for lead follow-up, scheduling, and
-reminders. No training beyond onboarding was provided.
-
-% SOURCE: section_other
-\section{Organization
-Industry
-Employees
-Tools replaced}
-\label{sec:organization_industry_employees_tools_replaced}
-% SOURCE: paragraph_102
-Org A
-Marketing agency
-22
-Slack, ClickUp, Google Drive
-Org B
-Web development
-15
-Slack, Asana, Google Drive
-Org C
-AI automation
-8
-Slack, ClickUp, Google Drive
-% SOURCE: paragraph_103
-System logs recorded every user action, message, task, and agent trigger. Weekly surveys
-captured perceived workload (NASA-TLX), tool satisfaction (1 to 7 Likert), and coordination
-friction. Weekly semistructured interviews with team leads captured qualitative feedback.
-% SOURCE: paragraph_104
-The second stream used a six-week cohort in which twenty non-technical operators built
-and ran live businesses entirely inside BOS, to test whether the orchestration model can
-be learned and used to produce outcomes without prior training. We note explicitly that
-this validation cohort predates and differs from the program GENIE AI currently operates
-under the BOS MBA name; the current program uses a redesigned, prize-driven, free-access
-structure. The cohort described here should be read as a research instrument, not as a
-description of the present program.
-Twenty participants were recruited by application.
-Inclusion criteria: self-identified
-founder, agency operator, or early-stage builder; no formal software-engineering or AI-
-development background; currently operating or actively developing a business; and a com-
-mitment of fifteen to twenty hours per week. The cohort comprised twelve agency founders,
-five independent consultants, and three pre-revenue startup founders.
-Mean age was 34
-years (range 24 to 51); 35 percent were women; none had an AI or engineering background.
-Participants progressed through structured weekly phases from workspace setup through live
-operation to results presentation, using only BOS for communication, CRM, documents, task
-management, and agent configuration. System telemetry captured messages, tasks, agent
-triggers, pipeline movement, and recorded revenue; weekly self-assessments captured com-
-petence and coordination overhead; and an end-of-program survey captured usability (SUS)
-and perceived value. Business outcomes were verified through transaction logs.
-% SOURCE: paragraph_105
-In addition to the instrumented field study and the controlled cohort, we report reference
-deployments observed in continuous production rather than under trial instrumentation.
-These are case observations in the design-science sense: they establish that the artifact oper-
-ates as the primary execution environment of a real organization over time, complementing
-
-% SOURCE: section_other
-\subsection{Phase 2: Controlled Cohort Validation}
-\label{sec:phase_2_controlled_cohort_validation}
-
-% SOURCE: section_other
-\subsection{Reference Deployments in Production}
-\label{sec:reference_deployments_in_production}
-% SOURCE: paragraph_106
-14
-% SOURCE: paragraph_107
-the trials, which establish measured magnitudes. The metrics available from production
-deployments are stack composition, cost, agent portfolio, and migration integrity rather
-than per-workflow latency instrumentation, and they are reported as such in Section 6.1.
-The first reference deployment is the developer’s own organization; its conflict of interest is
-stated where it is reported and again in Section 9.
-% SOURCE: paragraph_108
-To isolate component contributions, three components---the Knowledge Graph, the Agent
-Mesh, and the governance layer---were independently disabled while the rest of the archi-
-tecture remained active. The ablation ran during week three with all twenty cohort partici-
-pants, each completing a standardized set of twenty workflows (five each of sales, operations,
-support, and finance) under four counterbalanced configurations: full model, without Knowl-
-edge Graph, without Agent Mesh, and without governance layer. We measured DEL, WCR,
-HIR, and user satisfaction. We further compared BOS qualitatively against five alternative
-categories---traditional enterprise stacks, workflow automation, enterprise RPA, AI-agent
-frameworks, and single-user AI assistants---across the defining properties of Definition 3.
-% SOURCE: paragraph_109
-Normality was assessed with the Shapiro-Wilk test. Paired  t -tests were used for normally
-distributed pre-post comparisons and the Wilcoxon signed-rank test otherwise. One-way
-repeated-measures ANOVA, with Bonferroni-corrected pairwise comparisons, was used for
-the four-configuration ablation. Tests were two-tailed at  $\alpha$  = 0 . 05. Effect sizes are reported
-as Cohen’s  d  for  t -tests and partial eta-squared for ANOVA, with explicit interpretation in
-Section 6.2 of why some are extreme. Where a sample is too small for meaningful inference,
-as with the three-organization coordination-overhead comparison, we report descriptively
-and say so.
-% SOURCE: paragraph_110
-The instrumented studies of this section establish measured magnitudes. Before them, we
-report the existence proof: BOS operating a real organization in continuous production as
-its primary execution environment, not under trial conditions but as the system of record
-for daily work. The first reference deployment is deliberately chosen against ourselves: BOS
-runs its own developer.
-GENIE AI (self-deployment).  The developer’s own operations, a 28-person AI com-
-pany, previously ran on five parallel systems: Slack for communication, Notion for projects,
-ClickUp for tasks, Google Drive for files, and a standalone AI subscription---five bills and
-five contexts to keep synchronized, at a combined 1,724 USD per month. In the vocabulary
-of Section 3, every transition between those tools was a handoff term in Equation (1), and
-context died at each one. BOS replaced all five with a single system and three orchestrated
-
-% SOURCE: section_other
-\subsection{Ablation and Comparative Analysis}
-\label{sec:ablation_and_comparative_analysis}
-
-% SOURCE: section_other
-\subsection{Statistical Analysis}
-\label{sec:statistical_analysis}
-
-% SOURCE: section_results
-\section{Results}
-\label{sec:results}
-
-% SOURCE: section_results
-\subsection{Reference Deployments: Proof of Concept}
-\label{sec:reference_deployments_proof_of_concept}
-% SOURCE: paragraph_111
-15
-% SOURCE: paragraph_112
-agents in continuous production from the first day: a lead-generation agent that qualifies and follows up on inbound leads, a productivity agent that manages cross-team tasks, meeting outputs, and follow-ups, and a production agent that coordinates delivery workflows, status updates, and handoffs. The full Slack channel history and file structure were migrated into the system without context loss, and the monthly stack cost fell from 1,724 to 297 USD, an 82.8 percent measured reduction, 17,124 USD annualized, with capability added rather than removed. Table 4 summarizes.
-
-% SOURCE: table_001 (inline)
-\begin{table*}[htbp]
+% SOURCE: table_001
+\begin{table}[htbp]
 \centering
-\caption{The GENIE AI self-deployment: stack composition and cost before and under BOS.}
+\caption{Extracted table.}
+\makeatletter
+\settowidth{\@tempdima}{\begin{tabular}{lll}
+\toprule
+2) Levenshtein Edit Distance: By calculating the edit &  &  \\
+\midrule
+{}  & distance between protein sequences, the model identifies &  \\
+{}  & the specific mutations that occur between sequence pairs, &  \\
+{}  & which could potentially affect protein stability & . \\
+\bottomrule
+\end{tabular}}
+\ifdim\@tempdima>\columnwidth
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lll}
 \toprule
-Metric & Before BOS & Under BOS \\
+2) Levenshtein Edit Distance: By calculating the edit &  &  \\
 \midrule
-{} Parallel systems Monthly stack cost (USD) Annualized stack cost (USD) Agents in production Context at handoffs & 5 (Slack, Notion, ClickUp, Drive, AI subscription) 1,724 20,688 0 Carried manually across five tools & 1 297 3,564 3 (lead generation, productivity, production) Unified; full history migrated, zero loss \\
+{}  & distance between protein sequences, the model identifies &  \\
+{}  & the specific mutations that occur between sequence pairs, &  \\
+{}  & which could potentially affect protein stability & . \\
 \bottomrule
-\end{tabular}%
+\end{tabular}
 }
-\end{table*}
-
-% SOURCE: paragraph_113
-\subsection{Parallel systems}
-5 (Slack, Notion, ClickUp, Drive, AI subscription)
-1
-Monthly stack cost (USD)
-1,724
-297
-Annualized stack cost (USD)
-20,688
-3,564
-Agents in production
-0
-3 (lead generation, productivity, production)
-Context at handoffs
-Carried manually across five tools
-Unified; full history migrated, zero loss
-% SOURCE: paragraph_114
-A self-deployment is simultaneously the strongest and the weakest form of evidence, and we claim it as both.
-Strongest, because the developer bears the full operational risk of its own thesis: if the coordination tax returned, the company building the remedy would pay it first and publicly. Weakest, because no observer is less independent, which is why the figures reported here are the verifiable ones---stack composition, cost, agent portfolio, and migration integrity---and why this deployment contributes no data to the instrumented measurements that follow. The second reference deployment, a direct-to-consumer commerce operation running on the CommerceOS instantiation of Section 4.3, is in preparation and will be reported when its figures complete verification.
-% SOURCE: paragraph_115
-\subsection{Across all standardized workflow types}
-BOS achieved a mean DEL of 6.6 seconds (SD 1.3), far below the 60-second design target and within the single-digit range the theory identifies as approaching the floor for routine work. Table 5 reports per-workflow figures against the manual baseline, and Figure 3 plots them on a logarithmic scale, which is the honest way to display quantities that differ by orders of magnitude.
-A second pattern in Table 5 is as informative as the compression itself. The manual baselines span a factor of 3.2 (24.5 to 78.6 minutes) and their ordering tracks coordination structure: the slowest baseline is cross-functional coordination, the workflow with the most handoffs, and the fastest is a single-channel customer query. Under orchestration the ordering changes: lead follow-up, the fourth slowest workflow manually, becomes the third fastest, and the compressed latencies no longer scale with the manual durations. This reordering is exactly what Equation (1) predicts as the handoff sum vanishes: manual durations were set by coordination structure, orchestrated durations are set by the work itself. Execution time decouples from how an organization is wired and re-couples to what the task actually requires.
-
-% SOURCE: figure_003 (inline)
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_003.png}
-\caption{Decision-to-execution latency by workflow type on a logarithmic scale. Manual
-baselines cluster in the 10 1 --10 2   second range; orchestrated execution clusters in single-digit
-seconds.}
-\label{fig:figure_003}
-\end{figure*}
-
-
-% SOURCE: section_other
-\section{Metric
-Before BOS
-Under BOS}
-\label{sec:metric_before_bos_under_bos}
-
-% SOURCE: section_other
-\subsection{Decision-to-Execution Latency}
-\label{sec:decision_to_execution_latency}
-% SOURCE: paragraph_116
-16
-
-% SOURCE: section_other
-\section{Workflow
-Manual baseline (min)
-BOS (sec)
-Significance}
-\label{sec:workflow_manual_baseline_min_bos_sec_significance}
-% SOURCE: paragraph_117
-Sales, lead follow-up
-45 . 2  $\pm$  8 . 7
-4 . 2  $\pm$  0 . 8
-p <  0 . 001
-Sales, proposal generation
-38 . 7  $\pm$  6 . 3
-6 . 1  $\pm$  1 . 2
-p <  0 . 001
-Operations, task assignment
-28 . 4  $\pm$  5 . 1
-2 . 8  $\pm$  0 . 5
-p <  0 . 001
-Operations, schedule coordination
-34 . 2  $\pm$  7 . 2
-5 . 3  $\pm$  1 . 1
-p <  0 . 001
-Support, ticket resolution
-56 . 8  $\pm$  9 . 4
-8 . 7  $\pm$  1 . 8
-p <  0 . 001
-Support, customer query
-24 . 5  $\pm$  4 . 8
-3 . 1  $\pm$  0 . 7
-p <  0 . 001
-Finance, invoice processing
-62 . 3  $\pm$  11 . 2
-9 . 8  $\pm$  2 . 1
-p <  0 . 001
-Finance, expense reporting
-41 . 5  $\pm$  8 . 3
-6 . 7  $\pm$  1 . 4
-p <  0 . 001
-Cross-functional coordination
-78 . 6  $\pm$  14 . 2
-12 . 4  $\pm$  2 . 5
-p <  0 . 001
-% SOURCE: paragraph_118
-Overall
-45 . 6  $\pm$  8 . 4
-6 . 6  $\pm$  1 . 3
-p <  0 . 001
-% SOURCE: paragraph_119
-Manual coordination steps fell from a mean of 16.4 to 1.8 per workflow, an 89 percent
-reduction that was consistent across all three organizations (88.6 to 89.4 percent). With an
-organization-level sample of three we report this descriptively rather than inferentially; the
-consistency across independent organizations of different sizes and sectors is the informative
-
-% SOURCE: section_other
-\subsection{Coordination Overhead and the Tax}
-\label{sec:coordination_overhead_and_the_tax}
-% SOURCE: paragraph_120
-17
-% SOURCE: paragraph_121
-feature, not a  p -value. The remaining 1.8 steps were predominantly high-level approvals
-requiring human judgment, consistent with the floor identified in Section 3.4: the system
-removed the connective busywork and preserved the decisions.
-% SOURCE: paragraph_122
-Org A (marketing)
-18 . 4  $\pm$  3 . 2
-2 . 1  $\pm$  0 . 6
-88.6\%
-Org B (web dev)
-16 . 7  $\pm$  2 . 9
-1 . 8  $\pm$  0 . 5
-89.2\%
-Org C (AI automation)
-14 . 2  $\pm$  2 . 5
-1 . 5  $\pm$  0 . 4
-89.4\%
-% SOURCE: paragraph_123
-18
-
-% SOURCE: section_other
-\section{Organization
-Manual steps
-BOS steps
-Reduction}
-\label{sec:organization_manual_steps_bos_steps_reduction}
-% SOURCE: paragraph_124
-Overall
-16 . 4  $\pm$  2 . 9
-1 . 8  $\pm$  0 . 5
-89.0\%
-% SOURCE: paragraph_125
-Across 3,509 initiated workflows, 3,398 completed all intended outcomes, a completion rate
-of 96.84 percent. The remaining 3.16 percent required human intervention for edge cases,
-missing information, or complex decisions. Composite agent efficacy was 0.94 on a zero-to-
-one scale, with the Operations agent highest (0.955) on structured tasks and the Marketing
-agent lowest (0.920) on more variable creative work. Mean agent response latency was 406
-ms, within the sub-500 ms engineering target.
-
-% SOURCE: table_002
-\begin{table*}[htbp]
-\centering
-\caption{Coordination overhead reduction across the three deployment organizations ( n  = 3
-organizations, reported descriptively).}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llll}
+\else
+\begin{tabular}{lll}
 \toprule
-Org A (marketing) Org B (web dev) Org C (AI automation) & 18.4 3.2 $\pm$ 16.7 2.9 $\pm$ 14.2 2.5 $\pm$ & 2.1 0.6 $\pm$ 1.8 0.5 $\pm$ 1.5 0.4 $\pm$ & 88.6\% 89.2\% 89.4\% \\
+2) Levenshtein Edit Distance: By calculating the edit &  &  \\
 \midrule
-{} Overall & 16.4 2.9 $\pm$ & 1.8 0.5 $\pm$ & 89.0\% \\
+{}  & distance between protein sequences, the model identifies &  \\
+{}  & the specific mutations that occur between sequence pairs, &  \\
+{}  & which could potentially affect protein stability & . \\
 \bottomrule
-\end{tabular}%
-}
-\end{table*}
-
-
-% SOURCE: figure_005
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_005.png}
-\caption{Workflow completion rates by type: 96.84\% overall success.}
-\label{fig:figure_005}
-\end{figure*}
-
-
-% SOURCE: section_other
-\subsection{Workflow Completion and Agent Performance}
-\label{sec:workflow_completion_and_agent_performance}
-
-% SOURCE: section_other
-\section{Workflow type
-Initiated
-Completed
-WCR}
-\label{sec:workflow_type_initiated_completed_wcr}
-% SOURCE: paragraph_126
-19
-% SOURCE: paragraph_127
-Sales
-1,247
-1,209
-96.95\%
-Operations
-987
-958
-97.06\%
-Support
-654
-631
-96.48\%
-Finance
-432
-418
-96.76\%
-Cross-functional
-189
-182
-96.30\%
-% SOURCE: paragraph_128
-Total
-3,509
-3,398
-96.84\%
-% SOURCE: paragraph_129
-Cohort participants, none with technical backgrounds, increased self-rated system compe-
-tence from 3.2 to 8.5 out of 10 over six weeks. The end-of-program System Usability Scale
-score was 82.4, in the excellent range [4]. Perceived workload on the NASA-TLX fell from
-68.2 to 38.6, and coordination friction dropped from 5.8 to 2.1 on a 1--7 scale. Participants
-reported high trust in the system after observing its consistent execution.
-
-% SOURCE: table_003
-\begin{table}[htbp]
-\centering
-\caption{Workflow completion rates by type.}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llll}
-\toprule
-Sales Operations Support Finance Cross-functional & 1,247 987 654 432 189 & 1,209 958 631 418 182 & 96.95\% 97.06\% 96.48\% 96.76\% 96.30\% \\
-\midrule
-{} Total & 3,509 & 3,398 & 96.84\% \\
-\bottomrule
-\end{tabular}%
-}
+\end{tabular}
+\fi
+\makeatother
 \end{table}
 
 
+% SOURCE: figure_003
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_003.png}
+\caption{change in protein, same pH and pH not too far of 7}
+\label{fig:figure_003}
+\end{figure}
+
+
+% SOURCE: figure_004
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_004.png}
+\caption{Model Designing and Training 5)   Visualization and Interpretation : The results are displayed using various visualizations, such as 3D scatter
+plots and heatmaps, to interpret the relationship between
+protein mutations and their thermal stability.}
+\label{fig:figure_004}
+\end{figure}
+
+
+% SOURCE: figure_005
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_005.png}
+\caption{protein changes, independently of emplacement}
+\label{fig:figure_005}
+\end{figure}
+
+
 % SOURCE: figure_006
-\begin{figure*}[htbp]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_006.png}
-\caption{Agent response latency distribution by agent type. All agents operate below 500
-ms mean target.}
+\caption{Group by of 'WT','MUT' 3)   Feature Extraction:  The model further incorporates relevant amino acid properties, such as residue weight, pKa
+values, and other characteristics, which provide insight into
+how these properties change due to mutations.}
 \label{fig:figure_006}
-\end{figure*}
+\end{figure}
 
-
-% SOURCE: section_other
-\subsection{User Competence, Workload, and Trust}
-\label{sec:user_competence_workload_and_trust}
-% SOURCE: paragraph_130
-20
-
-% SOURCE: section_other
-\subsection{Cost Efficiency: A Measured Case and a Representative Model}
-\label{sec:cost_efficiency_a_measured_case_and_a_representative_model}
-% SOURCE: paragraph_131
-The self-deployment achieved an 82.8 percent cost reduction (Table 4). For a typical 25-
-person SMB, the baseline fragmented stack costs approximately  $ 2,605 per month (Slack,
-Google Workspace, Notion, ClickUp, AI subscriptions). BOS with three agents and usage-
-based overage costs about  $ 409 per month, yielding an 84.3 percent saving, as shown in
-Table 21.
 
 % SOURCE: figure_007
-\begin{figure*}[htbp]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_007.png}
-\caption{User competence progression over six weeks (self-rated 1--10).}
+\caption{3D Visualization amino-acids C, H, M are not used as mutations.}
 \label{fig:figure_007}
-\end{figure*}
+\end{figure}
 
-
-% SOURCE: section_other
-\section{Bounded Autonomy: Governance as a Source of Speed}
-\label{sec:bounded_autonomy_governance_as_a_source_of_speed}
-% SOURCE: paragraph_132
-Across 24,563 agent actions, humans intervened in 785 cases, a rate of 3.20 percent. The
-distribution of reasons (Table 10) shows that the overwhelming majority of interventions are
-for missing or ambiguous information (34.0
-% SOURCE: paragraph_133
-The ablation result is the most counterintuitive finding in this paper and we state it plainly.
-Removing the governance layer did not accelerate the system. It slowed it. DEL rose from
-
-% SOURCE: section_other
-\subsection{The Intervention Profile}
-\label{sec:the_intervention_profile}
-
-% SOURCE: section_other
-\subsection{Governance Pays for Itself}
-\label{sec:governance_pays_for_itself}
-% SOURCE: paragraph_134
-21
-% SOURCE: paragraph_135
-Baseline tool stack
-Slack (25 users)
-247
-Communication
-Google Workspace (25 users)
-1,180
-Email, docs, storage
-Notion + ClickUp + BI tools
-763
-Knowledge management, projects
-AI subscriptions
-415
-ChatGPT, Claude, etc.
-% SOURCE: paragraph_136
-BOS stack
-BOS Core
-0
-Free forever
-3 activated agents (200 outcomes included)
-297
-$ 99/agent/month
-Usage above threshold ( $ 0.25/outcome)
-112
-Average overage
-% SOURCE: paragraph_137
-6.6 to 8.2 seconds, a 24 percent increase, while the human intervention rate nearly tripled
-from 3.2 to 8.8 percent and completion fell from 96.8 to 93.1 percent. At the level of a single
-action, an oversight checkpoint is a delay. At the level of the system, it is a source of speed:
 
 % SOURCE: figure_008
-\begin{figure*}[htbp]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_008.png}
-\caption{Pre- and post-study perceived workload (NASA-TLX) and coordination friction.}
+\caption{Feature Extraction}
 \label{fig:figure_008}
-\end{figure*}
+\end{figure}
 
-
-% SOURCE: section_other
-\section{Cost component
-Monthly cost (USD)
-Notes}
-\label{sec:cost_component_monthly_cost_usd_notes}
-
-% SOURCE: section_other
-\section{Total baseline
-2,605}
-\label{sec:total_baseline_2_605}
-
-% SOURCE: section_other
-\section{Total BOS
-409}
-\label{sec:total_bos_409}
-
-% SOURCE: section_other
-\section{Monthly savings
-2,196}
-\label{sec:monthly_savings_2_196}
-
-% SOURCE: section_other
-\section{Cost efficiency
-84.3\%}
-\label{sec:cost_efficiency_84_3}
-% SOURCE: paragraph_138
-22
-% SOURCE: paragraph_139
-structured checkpoints intercept missing information and out-of-scope actions before they
-propagate, and without them the same problems surface later as rework, repeated execution,
-and unstructured escalation, each of which re-enters Equation (1) as additional handoffs that
-cost more than the checkpoints did.
-This is the empirical content of Proposition 1: in our deployments the observed latency
-optimum lies strictly away from zero governance, and we did not have to invoke adoption
-to reach it. Adoption reinforces the conclusion independently. The single most cited reason
-participants came to trust the system was that every action was visible, reversible, and
-% SOURCE: paragraph_140
-Missing or ambiguous information
-267
-34.0\%
-Complex decision requiring judgment
-198
-25.2\%
-Exception handling (edge cases)
-157
-20.0\%
-Policy approval required
-106
-13.5\%
-User preference override
-57
-7.3\%
-% SOURCE: paragraph_141
-23
-
-% SOURCE: figure_009
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_009.png}
-\caption{Cost efficiency comparison: baseline fragmented tool stack versus BOS.}
-\label{fig:figure_009}
-\end{figure*}
-
-
-% SOURCE: section_other
-\section{Reason for intervention
-Count
-Share}
-\label{sec:reason_for_intervention_count_share}
-% SOURCE: paragraph_142
-Total
-785
-100\%
-% SOURCE: paragraph_143
-auditable; a faster system that users will not authorize executes nothing. Bounded autonomy
-is therefore not a compromise between safety and performance. On this evidence it is the
-performance-maximizing design outright, and the burden of proof now sits with ungoverned
-autonomy, not with oversight.
-The finding also disciplines our language. We describe BOS as orchestrated rather than
-autonomous: the system executes objectives that a human set and can revoke, escalating at
-the judgment points that constitute the latency floor. Humans lead, agents support, and
-the system orchestrates. A system whose speed depends on its governance should not be
-described in the vocabulary of unsupervised autonomy, and we have used the orchestration
-vocabulary throughout.
-
-% SOURCE: figure_010
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_010.png}
-\caption{Distribution of reasons for human intervention. Escalation concentrates on infor-
-mation gaps and judgment.}
-\label{fig:figure_010}
-\end{figure*}
-
-
-% SOURCE: section_other
-\subsection{Ablation: Which Components Carry the Result}
-\label{sec:ablation_which_components_carry_the_result}
-% SOURCE: paragraph_144
-Disabling each component in turn isolates its contribution. The Agent Mesh is by a wide
-margin the most critical: without it, DEL rose to roughly 143 seconds, more than twenty-
-fold, and completion fell below half, confirming that execution capacity is the load-bearing
-element. The Knowledge Graph is second: without persistent context, DEL nearly tripled to
-18.4 seconds and interventions nearly quadrupled, confirming that shared memory is what
-keeps handoffs from re-forming at every step. The governance layer, as established above,
-% SOURCE: paragraph_145
-24
-% SOURCE: paragraph_146
-improves latency in net. Repeated-measures ANOVA showed large, significant differences
-across configurations for every dependent measure (all  p <  0 . 001, partial eta-squared above
-0.68), and every reduced configuration differed significantly from the full model.
-% SOURCE: paragraph_147
-RQ1 is supported: BOS executed standardized multi-step workflows in a mean of 6.6 seconds
-against manual paths of tens of minutes, with the framing caveats of Section 6.2 stated in
-% SOURCE: paragraph_148
-Full model
-6 . 6  $\pm$  1 . 3
-96.8\%
-3.2\%
-6.4
-Without Knowledge Graph
-18 . 4  $\pm$  3 . 7
-82.4\%
-12.5\%
-4.8
-Without Agent Mesh
-142 . 8  $\pm$  28 . 6
-45.3\%
-89.7\%
-2.9
-Without governance layer
-8 . 2  $\pm$  1 . 9
-93.1\%
-8.8\%
-5.2
-
-% SOURCE: figure_011
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_011.png}
-\caption{Ablation study results: impact on DEL, WCR, HIR, and user satisfaction.}
-\label{fig:figure_011}
-\end{figure*}
-
-
-% SOURCE: section_discussion
-\section{Discussion}
-\label{sec:discussion}
-
-% SOURCE: section_discussion
-\subsection{Answering the Research Questions}
-\label{sec:answering_the_research_questions}
-% SOURCE: paragraph_149
-25
-Configuration
-DEL (sec)
-WCR
-HIR
-Sat.
-full. RQ2 is supported: a 3.2 percent intervention rate, concentrated on information gaps
-and judgment, shows that meaningful oversight survives at speed and maps onto exactly
-the decisions humans should own. RQ3 is answered with a reversal of the expected sign:
-the Agent Mesh and Knowledge Graph carry the latency result, and governance, far from
-costing speed, contributes to it.
-% SOURCE: paragraph_150
-Hypothesis 1 predicts that lowering internal coordination cost raises a team’s effective operat-
-ing scale and enlarges the set of functions it can internalize. The cohort provides partial, sug-
-gestive evidence. Solo and very small operators reported sustaining a set of functions---live
-outreach, pipeline management, follow-up, and customer response---that conventionally re-
-quires a dedicated operations team, while their measured workload fell rather than rose.
-One participant framed it directly, observing that the system gave a solo founder capabil-
-ities associated with a company many times larger, and that persistent memory held the
-client context no single person could. This is the pattern Equation (4) predicts as  ρ  rises,
-observed at small scale. We stress that it is observational: the controlled test of the bound-
-ary hypothesis, estimating the elasticity of function count with respect to  τ  across many
-organizations, is the central item of the research program in Section 10.
-
-% SOURCE: figure_012
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_012.png}
-\caption{Radar chart showing the impact of removing each component across all perfor-
-mance metrics.}
-\label{fig:figure_012}
-\end{figure*}
-
-
-% SOURCE: section_discussion
-\subsection{Relation to the Theory of the Firm}
-\label{sec:relation_to_the_theory_of_the_firm}
-
-% SOURCE: section_discussion
-\subsection{Why the Gains Exceed Task-Level Automation}
-\label{sec:why_the_gains_exceed_task_level_automation}
-% SOURCE: paragraph_151
-Prior workflow-automation research typically reports efficiency gains in the range of 50 to 80 percent. Our latency reductions are larger because the framework targets a different term of Equation (1). Task-level automation lowers W, the cost of individual steps; orchestration eliminates the handoff sum, and it is the handoffs, not the tasks, that dominate manual DEL in fragmented organizations. The reordering result of Section 6.2 is the direct evidence: when the handoff sum vanishes, workflow durations stop tracking coordination structure entirely. This also explains why the Knowledge Graph is the second most critical component: persistent shared context is what prevents handoffs from re-forming as context loss at every step, and it connects to contemporary industry framing of a “company brain” as the missing primitive for enterprise AI [30], which our ablation supports empirically.
-% SOURCE: paragraph_152
-Definition 3 separates business orchestration systems from adjacent classes, and the separation is structural rather than promotional: each adjacent class lacks a specific defining property, and the lack predicts a specific failure mode. Table 12 states the mapping. Traditional stacks take instructions and hold no shared state, so humans remain the integration layer. Workflow-automation tools maintain trigger-action state but take no objectives and accumulate no memory. Enterprise RPA executes instructions against interfaces without cross-functional state. Agent frameworks coordinate agents but lack organizational memory and enterprise-grade bounded autonomy. Single-user assistants advise one person without executing across a team. The assessments are the authors’ and are stated as category structure, not as a benchmark; independent benchmarking is problem 2 of the research program.
-
-% SOURCE: table_005 (inline)
-\begin{table*}[htbp]
-\centering
-\caption{Ethical governance framework: principles, implementations, and validation meth-
-ods.}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lll}
-\toprule
-Principle & Implementation & Validation \\
-\midrule
-{} Human sovereignty Data stewardship Transparency Democratic access Responsible AI & Visible, reversible, auditable actions; human-in-the-loop controls; escalation outside permission scope Private data environments; organizational control; no shared model training on customer data Full audit trails; clear labeling of agent versus human actions Free core; outcome-based pricing; no-code configuration Bias testing; fairness monitoring; periodic ethical review & Override tracking; satisfaction surveys Security audits; compliance review Audit-log verification; interviews Access and adoption metrics Bias assessment; scheduled reviews \\
-\bottomrule
-\end{tabular}%
-}
-\end{table*}
-
-% SOURCE: paragraph_153
-Defining property (Definition 3)
-Traditional stack
-Workflow automation
-RPA
-Agent frameworks
-BOS
-% SOURCE: paragraph_154
-Accepts objectives, not instructions
-No
-Yes
-Partial
-Limited
-Yes
-Compounding organizational memory
-No
-No
-Limited
-Limited
-Yes
-Outcome-aligned cost structure
-No
-No
-No
-No
-Yes
-
-% SOURCE: section_discussion
-\subsection{Operationalizing the Constructs at Population Scale: A Co-
-ordination Index}
-\label{sec:operationalizing_the_constructs_at_population_scale_a_co_ordination_index}
-% SOURCE: paragraph_155
-The validation in this paper estimates DEL and the coordination tax inside instrumented
-deployments.
-Testing Hypothesis 1, however, requires observing these quantities across
-many organizations and over time, which controlled deployment cannot reach at scale. We
-therefore propose a coordination index: a scoring instrument that estimates an organization’s
-coordination tax and execution velocity from observable signals, so that the constructs of
-Section 3 can be measured at population scale.
-
-% SOURCE: section_discussion
-\subsection{The Category and Its Boundaries}
-\label{sec:the_category_and_its_boundaries}
-% SOURCE: paragraph_156
-27
-% SOURCE: paragraph_157
-The index scores each organization along dimensions corresponding to the formal constructs.
-Coordination complexity proxies the coordination tax  $\tau$  and execution velocity
-proxies inverse DEL. Supporting dimensions---reporting burden, data fragmentation, partner
-complexity, institutional-memory risk, and governance surface---map onto the components
-of coordination cost and the bounded-autonomy surface. Plotting organizations on the two
-principal axes yields the coordination plane of Figure 4, in which organizations cluster by
-type and the upper-left region, high tax and low velocity, identifies the greatest theoretical
-headroom for latency reduction.
-The instrument converts Hypothesis 1 into a tractable empirical program. A longitudinal,
-cross-organization design can estimate  $\tau$  from observable signals at baseline, record the num-
-ber of functions each organization sustains, and observe whether organizations that lower  $\tau$
-subsequently expand their effective operating scale. Two cautions carry over from the rest
-of this paper. Index scores derived from public signals are proxies, not instrumented mea-
-surements, and must be validated against ground-truth latency wherever both are available.
-And public evidence carries selection and disclosure bias, because organizations that report
-on their coordination challenges are not a random sample. A population-scale instrument is
-useful only if its proxies are treated as proxies.
-
-% SOURCE: table_004
-\begin{table*}[htbp]
-\centering
-\caption{Defining properties of the category against adjacent system classes. Assessments
-are the authors’ from documentation and deployment observation.}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llllll}
-\toprule
-Defining property (Definition 3) & Traditional stack & Workflow automation & RPA & Agent frameworks & BOS \\
-\midrule
-{} Accepts objectives, not instructions Cross-functional shared state Compounding organizational memory Bounded autonomy with escalation Outcome-aligned cost structure & No No No Human-only No & No Limited No Partial No & No Partial Limited Partial No & Partial Limited Limited Limited No & Yes Yes Yes Yes Yes \\
-\bottomrule
-\end{tabular}%
-}
-\end{table*}
-
-
-% SOURCE: section_discussion
-\subsection{From Organizational Memory to Organizational Model}
-\label{sec:from_organizational_memory_to_organizational_model}
-% SOURCE: paragraph_158
-The Knowledge Graph has appeared throughout this paper as compounding context: the memory that keeps handoffs from re-forming (Section 7.3) and the record that improves service with operation (Section 4.4). Its trajectory runs further. Every workflow the system executes appends a structured, attributed example to the organizational record---the objective that was set, the actions taken, the escalations raised, and the outcome achieved---which is precisely the form of data from which a model can be distilled. The architecture is therefore designed so that an organization’s accumulated record becomes the training corpus for a small language model of its own: private to the organization, trained exclusively on its own operational record and never pooled across customers, deployable self-hosted or in the cloud under the organization’s control, and continuously updated as operations run. The “company brain” that contemporary industry framing calls for [30] is, on this trajectory, not a search layer over documents but a model distilled from executed work.
-% SOURCE: paragraph_159
-The economics of this trajectory extend the theory of Section 3.
-% SOURCE: paragraph_160
-Under fragmented tooling, operational knowledge depreciates: it lives in individuals, dies at handoffs, and leaves when people do, which is why institutional-memory risk is a scored dimension of the coordination index of Section 8.5.
-% SOURCE: paragraph_161
-Under orchestration the same knowledge appreciates:
-each executed workflow adds to an asset that becomes more complete, more current, and more specific to the organization that produced it. A model distilled from that record is firm-specific capital in Williamson’s [26] sense, an asset whose value is highest inside the organization whose operations produced it, and because it is owned, it is also transferable: exportable under commercial terms the owner sets, licensable, and appraisable in valuation or succession. Orchestration thus converts the coordination record from an operating expense into a balance-sheet asset, and organizational knowledge from something a firm loses by default into something it can price.
-% SOURCE: paragraph_162
-Two commitments already stated in this paper make the trajectory governable. The
-% SOURCE: paragraph_163
-28
-% SOURCE: paragraph_164
-data-stewardship principle of Section 11---no shared model training on customer data---is
-not in tension with per-organization models but fulfilled by them: each model is trained
-on one organization’s record and no other. And exportability answers the lock-in objection
-directly: an organization that owns its data owns anything distilled from it and can leave
-with both, which gives the ownership philosophy of Section 11.1 its economic teeth. We state
-this subsection as an architectural and economic trajectory, not an evaluated capability:
-% SOURCE: paragraph_165
-29
-% SOURCE: paragraph_166
-no organization-specific model is measured in this paper, and the evaluation of distilled
-organizational models---their fidelity, their latency, and their marginal value over the shared
-foundation models they complement---belongs to the research program of Section 10.
-% SOURCE: paragraph_167
-We state the limitations that bear directly on how much weight the results can carry, because
-a metric proposed as a fundamental unit must be reported conservatively to be adopted.
-% SOURCE: paragraph_168
-\begin{itemize}
-\item Baseline-to-treatment unit mismatch.  The headline reduction compares a manual
-\end{itemize}
-baseline measured in minutes against BOS measured in seconds, which inflates both
-the percentage reduction and the standardized effect size. The credible claim is single-
-digit-second execution of multi-step workflows, not the near-100-percent figure the unit
-mismatch produces.
-% SOURCE: paragraph_169
-\begin{itemize}
-\item No concurrent control group.  The design lacks a matched group completing the
-\end{itemize}
-same workflows on a conventional stack over the same period.
-Without it, causal
-attribution is weaker than the effect sizes imply, and novelty or attention effects cannot
-be ruled out.
-% SOURCE: paragraph_170
-\begin{itemize}
-\item Post hoc pattern analysis.  The reordering observation of Section 6.2---that work-
-\end{itemize}
-flow rankings change under orchestration---was identified after data collection and
-should be treated as hypothesis-generating until replicated under a pre-registered design.
-% SOURCE: paragraph_171
-\begin{itemize}
-\item Small organization-level samples.  The coordination-overhead result rests on three
-\end{itemize}
-organizations and is reported descriptively. The deployment sample is drawn from
-agencies and small operators and may not generalize to large or regulated enterprises.
-% SOURCE: paragraph_172
-\begin{itemize}
-\item Single-vendor evaluation.  The system was designed and evaluated by its developers.
-\end{itemize}
-The category assessments of Table 12 are the authors’ own, from documentation and
-observation, not independent benchmarks, and carry an inherent favorability risk.
-% SOURCE: paragraph_173
-\begin{itemize}
-\item Self-deployment bias.  The primary reference deployment is the developer’s own or-
-\end{itemize}
-ganization. We report it because a vendor running its entire operations on its own sys-
-tem is itself evidence of confidence and fitness, but no observer is less independent. Its
-figures---stack composition, cost, agent portfolio, and migration integrity---are verifi-
-able claims by a maximally motivated party rather than third-party measurements, and
-the deployment contributes no instrumented latency data to Sections 6.2 through 6.5.
-% SOURCE: paragraph_174
-\begin{itemize}
-\item Cohort and Hawthorne effects.  Cohort participants self-selected, were highly en-
-\end{itemize}
-gaged, and knew they were being studied, all of which can inflate competence and
-satisfaction gains. The cohort also predates the program GENIE AI currently runs
-and should not be read as describing it.
-
-% SOURCE: figure_013
-\begin{figure*}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_013.png}
-\caption{The coordination plane. Organizations are positioned by coordination tax (verti-
-cal) and execution velocity (horizontal). The upper-left region marks the greatest theoretical
-headroom for latency reduction. Positions are illustrative of organizational archetypes, not
-measured values.}
-\label{fig:figure_013}
-\end{figure*}
-
-
-% SOURCE: section_other
-\section{Threats to Validity}
-\label{sec:threats_to_validity}
-% SOURCE: paragraph_175
-30
-% SOURCE: paragraph_176
-\begin{itemize}
-\item Maturity and infrastructure claims.  Latency targets are engineering figures val-
-\end{itemize}
-idated in the studied deployments rather than guarantees under arbitrary load, and
-security certifications are in progress rather than complete (Section 11). Internal de-
-scriptions of broker-free state synchronization overstated the architecture and have
-been corrected here.
-% SOURCE: paragraph_177
-\begin{itemize}
-\item Duration and outcome scope.  Validation spanned weeks, not the quarters or years
-\end{itemize}
-needed to observe sustained adoption, drift, and second-order effects on innovation
-and organizational learning. Metrics emphasize efficiency and completion rather than
-creativity or long-run value.
-% SOURCE: paragraph_178
-None of these undermines the central proposal, which is that DEL is a measurable and
-useful unit and that orchestration can compress it while preserving, and in net benefiting
-from, human oversight. They bound the strength of the present evidence and motivate the
-program that follows.
-% SOURCE: paragraph_179
-A founding measurement claim is only as valuable as the field that can build on it. We state
-five open problems whose resolution would settle how far the results of this paper generalize,
-in rough order of dependency.
-% SOURCE: paragraph_180
-\begin{itemize}
-\item Standardization of the unit.  A reference protocol for measuring DEL: what marks
-\end{itemize}
-the decision timestamp, what counts as action completion, how parallel branches and
-human wait states are attributed, and how  τ  is estimated from logs. Without a shared
-protocol, cross-system DEL numbers will not be comparable and the unit will frag-
-ment before it matures. The CommerceOS event log of Section 4.3 is a first running
-implementation of such a protocol in one vertical.
-% SOURCE: paragraph_181
-\begin{itemize}
-\item Causal identification.
-\end{itemize}
-Matched-control and stepped-wedge trials estimating the
-DEL and  τ  reductions attributable to orchestration itself, separated from novelty,
-selection, and attention effects. This is the study our threats section says we could not
-run, and it is the study the field needs most.
-% SOURCE: paragraph_182
-\begin{itemize}
-\item The elasticity of scale.  Estimating how much operating scope a team gains per point
-\end{itemize}
-of coordination tax removed---the quantitative form of Hypothesis 1. If the elasticity
-is materially positive across sectors, the firm-boundary claim moves from hypothesis
-to demonstrated result.
-% SOURCE: paragraph_183
-\begin{itemize}
-\item The governance optimum.
-\end{itemize}
-Mapping system latency and adoption as functions
-of governance level to locate the optimum of Proposition 1 across domains, and de-
-termining whether the result of Section 7.2---that governance improves latency in
-net---generalizes beyond our deployments or is specific to their error structure.
-% SOURCE: paragraph_184
-\begin{itemize}
-\item Population-scale measurement.  Validating coordination-index proxies against in-
-\end{itemize}
-strumented ground truth, characterizing their selection biases, and running the longi-
-tudinal firm-boundary study across hundreds of organizations rather than three.
-
-% SOURCE: section_other
-\section{A Research Program}
-\label{sec:a_research_program}
-% SOURCE: paragraph_185
-31
-% SOURCE: paragraph_186
-We commit the instruments described in this paper---the measurement protocol, the
-index methodology, and the deployment telemetry schema---to that program, and we invite
-replication, including hostile replication, of every number reported here.
-% SOURCE: paragraph_187
-Because the framework executes work on behalf of organizations, governance is integral to
-its design rather than an overlay, and Section 7 established that it is integral to performance
-as well: the mechanisms cataloged below are the same ones that made the governed config-
-uration the fastest one. We first describe the control mechanisms by the layer at which they
-are enforced, then state the principles they serve and the compliance posture, honestly, as
-elsewhere in this paper.
-% SOURCE: paragraph_188
-Data layer.  All operational data lives in Data Drive, a permission-controlled environment
-with role-based access control, file-level permissions, and structured per-customer folders
-for offers, documents, communications, and signed agreements. Every change carries audit
-history, document sharing is controlled, and the organization retains full ownership of its
-records, with no uncontrolled third-party storage and full data portability. The operating
-philosophy is stated plainly: businesses should own their operational intelligence, and owner-
-ship extends to derivatives: any model distilled from the organizational record, as developed
-in Section 8.6, belongs to the organization and is deployable and exportable on its terms.
-Agent layer.  Every agent operates inside an explicit permission boundary set by the
-organization: an allowed action set (for a sales-administration agent: generating offers, send-
-ing communications, creating customer folders, updating records, and scheduling follow-ups)
-and a restricted set (modifying pricing rules, approving discounts beyond limits, signing con-
-tracts, issuing financial approvals). A request outside the boundary is neither attempted nor
-silently dropped; it escalates to the responsible human with the reason stated---for exam-
-ple, a customer requesting a price reduction beyond the approved threshold---which is the
-policy-approval category of Table 10 occurring by design. Agents are additionally grounded
-in approved knowledge sources---sales templates, product specifications, pricing rules, and
-policy documentation---and cannot generate outside those sources without approval, which
-converts hallucination risk from a model property into a permission problem. Documents
-are generated only from approved, version-controlled templates and are stored with full
-traceability.
-Action layer.
-Critical decision points---price changes, contract approvals, financing
-adjustments, and custom negotiations---require human confirmation regardless of agent con-
-fidence: the system executes, and humans retain decision authority. Communications route
-only through channels the organization has authorized, and every interaction is recorded to
-the customer communication log.
-Lifecycle layer.  Administrators can pause an agent, modify its permissions, retrain it,
-revoke its access, or archive its history at any time. Governance is therefore adjustable at
-runtime, which is what makes the governance level  G  of Proposition 1 a managed operating
-
-% SOURCE: section_other
-\section{Security and Ethical Governance}
-\label{sec:security_and_ethical_governance}
-
-% SOURCE: section_other
-\subsection{The Governance Stack}
-\label{sec:the_governance_stack}
-% SOURCE: paragraph_189
-32
-% SOURCE: paragraph_190
-parameter rather than a fixed design property, and it is the same per-organization tuning that
-Section 4.3 initializes at a designed execution-to-escalation split and loosens only through
-logged configuration change.
-Provenance layer.  Every agent action is logged with the actor, the task performed, the
-information sources used, the sequence of decisions taken, and any human approvals that
-influenced the outcome. Explainability is thus a recorded property of execution rather than
-a post-hoc reconstruction, and the same log serves three purposes at once: the regulator’s
-audit trail, the operator’s accountability record, and the researcher’s DEL instrumentation.
-In this system, security, governance, and measurement are one architecture, not three.
-% SOURCE: paragraph_191
-The mechanisms above serve five principles, each with an implementation and a validation
-method.
-
-% SOURCE: section_other
-\section{Principle
-Implementation
-Validation}
-\label{sec:principle_implementation_validation}
-% SOURCE: paragraph_192
-Human sovereignty
-Visible, reversible, auditable actions; human-in-the-loop controls; escalation outside permission scope
-Override tracking; satisfaction surveys
-Data stewardship
-Private data environments; organizational control; no shared model training on customer data
-Security audits; compliance review
-Transparency
-Full audit trails; clear labeling of agent versus human actions
-Audit-log verification; interviews
-Democratic access
-Free core; outcome-based pricing; no-code configuration
-Access and adoption metrics
-Responsible AI
-Bias testing; fairness monitoring; periodic ethical review
-Bias assessment; scheduled reviews
-% SOURCE: paragraph_193
-We report status honestly. Control design is aligned with SOC 2 style frameworks---controlled
-access to sensitive data, secure document and communication infrastructure, monitored
-system activity, and strict management of user and agent permissions---and privacy prac-
-tices are consistent with GDPR and PIPEDA expectations---organizational data ownership,
-permission-controlled access to personal information, and structured retention of customer
-communications. Alignment is a design claim, not a certificate: the SOC 2 Type II audit is
-in progress with a target in 2027, and ISO 27001 alignment is underway. These are targets
-and should be represented as such in any external or governmental submission. Deployment
-supports secure cloud, enterprise-managed, and controlled internal-network environments,
-integrating with existing CRM, document, and communication systems rather than requir-
-ing wholesale replacement. The study itself was conducted under institutional research-ethics
-approval, with informed consent, anonymized analysis, and the right to withdraw without
-penalty.
-% SOURCE: paragraph_194
-This paper named a quantity. Decision-to-execution latency is the time an organization
-takes to turn intent into completed action, and the coordination tax is the share of its
-effort consumed getting there.
-Both have been theorized for ninety years, from Coase’s
-
-% SOURCE: section_other
-\subsection{Principles and Validation}
-\label{sec:principles_and_validation}
-
-% SOURCE: section_other
-\subsection{Compliance Posture}
-\label{sec:compliance_posture}
 
 % SOURCE: section_conclusion
-\section{Conclusion}
-\label{sec:conclusion}
-% SOURCE: paragraph_195
-33
-% SOURCE: paragraph_196
-coordination costs through Simon’s information-processing view of the firm; neither had
-a
-unit, an instrument, or a measurement program until the coordination layer of organizations
-became something software could execute. We supplied all three, together with the theory
-of what compressing the quantity does: it moves the boundary of the firm, enlarging the
-set of functions a team of fixed size can operate, which is the precise mechanism by which
-orchestration levels the ground between small organizations and large ones.
-The evidence is early and we have bounded it honestly: single-digit-second execution
-across nine workflow types, an 89 percent reduction in coordination steps consistent across
-three organizations, a 96.8 percent completion rate, a production self-deployment in which
-the system runs its own developer’s 28-person operations at a measured 82.8 percent cost
-reduction, an intervention profile concentrated exactly where human judgment belongs, and
-one genuinely surprising result---that removing governance made the system slower, placing
-the latency optimum at bounded autonomy rather than at ungoverned speed. The program
-that would settle the larger claims is stated in five problems, and the instruments to run it
-are committed.
-If the firm-boundary hypothesis survives that program, the consequence is larger than
-faster workflows.
-The minimum viable size of an ambitious organization falls, the long-
-standing coupling between scale and capability weakens, and the question Coase asked in
-1937---why firms are the size they are---acquires a new empirical answer measured in seconds.
-In the limit of full orchestration, the residual latency of an organization is the latency of its
-judgment. Everything above that floor is now an engineering problem, and this paper is the
-unit, the instrument, and the invitation to solve it.
-% SOURCE: paragraph_197
-\subsection{Author Contributions}
+\section{C ONCLUSION}
+\label{sec:c_onclusion}
+% SOURCE: paragraph_069
+In this study, we developed a model to predict the impact of protein mutations on their thermal stability (Tm) using a combination of sequence analysis, feature engineering, and machine-learning techniques. After the data preprocessing step and extraction of relevant features - levenshtein distance, amino acid properties, and Blosum scores - we trained an artificial neural network model, which predicts differences in Tm of mutated protein sequences. The ANN power model established has very strong performance and, hence, an accuracy of $89.23$. This directs us to understand complex relationships captured by the model with respect to proteins, proteins that mutations can affect thermal stability, and the intrinsic properties of the proteins. The model's success could be applied to protein engineering, drug design, and biotechnology, where the effects of mutations on protein function are of critical importance. Lastly, the approach integrates the might of machine learning with biochemical insights to give a pretty solid approach towards predicting protein stability, making it an important tool for researchers in this particular field.
 
-% SOURCE: section_other
-\section{Declarations}
-\label{sec:declarations}
-% SOURCE: paragraph_198
-34
-% SOURCE: paragraph_199
-[1] Alavi, M., and Leidner, D. E. (2001). Knowledge management and knowledge man-
-agement systems: conceptual foundations and research issues.  MIS Quarterly , 25(1),
-107--136.
-% SOURCE: paragraph_200
-[2] Alqahtani, H., and Kumar, G. (2025). A comprehensive review of generative AI tech-
-niques and their impact on cybersecurity.  Soft Computing , 29, 4945--4982.
-% SOURCE: paragraph_201
-[3] Alva, L. R., and Pandey, B. (2026). Agentic AI systems in the age of generative mod-
-els: architectures, cloud scalability, and real-world applications.  Artificial Intelligence
-Review , 59(3), 88.
-% SOURCE: paragraph_202
-[4] Bangor, A., Kortum, P., and Miller, J. (2009). Determining what individual SUS scores
-mean: adding an adjective rating scale.  Journal of Usability Studies , 4(3), 114--123.
-% SOURCE: paragraph_203
-[5] Brynjolfsson, E. (1993). The productivity paradox of information technology.  Commu-
-nications of the ACM , 36(12), 66--77.
-% SOURCE: paragraph_204
-Section 11.
-
-% SOURCE: figure_014
-\begin{figure*}[htbp]
+% SOURCE: figure_009
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figure_014.png}
-\caption{Summary of key results: DEL, coordination overhead reduction, completion rate,
-intervention rate, agent efficacy, cost efficiency, and ablation impact.}
-\label{fig:figure_014}
-\end{figure*}
+\includegraphics[width=\linewidth]{figure_009.png}
+\caption{Validation Graph}
+\label{fig:figure_009}
+\end{figure}
 
 
-\bibliographystyle{model1-num-names}
-\bibliographystyle{cas-model2-names}
-
-% Loading bibliography database
-\bibliography{cas-refs}
-
-% Biography
-%\bio{}
-% Here goes the biography details.
-%\endbio
-
-%\bio{pic1}
-% Here goes the biography details.
-%\endbio
+% SOURCE: figure_010
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_010.png}
+\caption{Validation Graph}
+\label{fig:figure_010}
+\end{figure}
 
 
 \begin{thebibliography}{10}
-\bibitem{ref1} 35
-\bibitem{ref2} Coase, R. H. (1937). The nature of the firm.  Economica , 4(16), 386--405.
-\bibitem{ref3} Cova Suazo, N., and Orozco Aguirre, J. O. (2005). Aspect-oriented web services or- chestration.  2nd International Conference on Electrical and Electronics Engineering (ICEEE) , 72--76.
-\bibitem{ref4} Dellermann, D., Ebel, P., Soellner, M., and Leimeister, J. M. (2019). Hybrid intelligence. Business and Information Systems Engineering , 61(5), 637--643.
-\bibitem{ref5} Di Sano, M. (2014). Business intelligence as a service: a new approach to manage business processes in the cloud.  IEEE 23rd International WETICE Conference , 155--160.
-\bibitem{ref6} Dumas, M., La Rosa, M., Mendling, J., and Reijers, H. A. (2018).  Fundamentals of Business Process Management  (2nd ed.). Springer.
-\bibitem{ref7} Galbraith, J. R. (1974). Organization design: an information processing view.  Interfaces , 4(3), 28--36.
-\bibitem{ref8} Hevner, A. R., March, S. T., Park, J., and Ram, S. (2004). Design science in information systems research.  MIS Quarterly , 28(1), 75--105.
-\bibitem{ref9} Jennings, N. R., Sycara, K., and Wooldridge, M. (1998). A roadmap of agent research and development.  Autonomous Agents and Multi-Agent Systems , 1(1), 7--38.
-\bibitem{ref10} Kampik, T., Malhi, A., and Framling, K. (2019). Agent-based business process orches- tration for IoT.  IEEE/WIC/ACM International Conference on Web Intelligence (WI) , 393--397.
-\bibitem{ref11} Krupaviciute, A., and Fayn, J. (2010). Ontology driven approach enhancing business ser- vices orchestration.  2nd International Conference on Computational Intelligence, Com- munication Systems and Networks (CICSyN) , 344--348.
-\bibitem{ref12} Li, B., Lin, Q., Lai, W., and Dong, L. (2023). Dynamic service orchestration scheme based on JBPM.  International Conference on Telecommunications, Electronics and In- formatics (ICTEI) , 787--791.
-\bibitem{ref13} Malone, T. W., Yates, J., and Benjamin, R. I. (1987). Electronic markets and electronic hierarchies.  Communications of the ACM , 30(6), 484--497.
-\bibitem{ref14} Mohammadi, N., Heidary Dahooie, J., Bengari, A., et al. (2025). Mapping the tech- nological evolution of generative AI: a patent network analysis.  Scientific Reports , 15, 45690.
-\bibitem{ref15} Nonaka, I., and Takeuchi, H. (1995).  The Knowledge-Creating Company . Oxford Uni- versity Press.
-\bibitem{ref16} Shahin, M., Hosseinzadeh, A., and Chen, F. F. (2025). Generative artificial intelligence in manufacturing: applications, case studies, and future directions for next-generation intelligent production systems.  International Journal of Advanced Manufacturing Tech- nology , 141, 1159--1265.
-\bibitem{ref17} 36
-\bibitem{ref18} Shneiderman, B. (2020). Human-centered artificial intelligence: reliable, safe and trust- worthy.  International Journal of Human-Computer Interaction , 36(6), 495--504.
-\bibitem{ref19} Sienkiewicz, K., Latoszek, W., and Krawiec, P. (2018). Services orchestration within 5G networks: challenges and solutions.  Baltic URSI Symposium (URSI) , 265--268.
-\bibitem{ref20} Simon, H. A. (1947).  Administrative Behavior: A Study of Decision-Making Processes in Administrative Organization . Macmillan.
-\bibitem{ref21} van der Aalst, W. M. P. (2013). Business process management: a comprehensive survey. ISRN Software Engineering , 2013, 1--37.
-\bibitem{ref22} Wang, L., Ma, C., Feng, X., et al. (2023). A survey on large language model based autonomous agents.  arXiv preprint arXiv:2308.11432 .
-\bibitem{ref23} Williamson, O. E. (1985).  The Economic Institutions of Capitalism . Free Press.
-\bibitem{ref24} Wooldridge, M. (2009).  An Introduction to MultiAgent Systems  (2nd ed.). Wiley.
-\bibitem{ref25} Wu, Q., Bansal, G., Zhang, J., et al. (2023). AutoGen: enabling next-generation LLM applications via multi-agent conversation.  arXiv preprint arXiv:2308.08155 .
-\bibitem{ref26} Xi, Z., Chen, W., Guo, X., et al. (2023). The rise and potential of large language model based agents: a survey.  arXiv preprint arXiv:2309.07864 .
-\bibitem{ref27} Y Combinator (2026). Requests for Startups, Summer 2026: the company brain. Y Combinator.
-\bibitem{ref28} 37
+\bibitem{ref1} 1)   Y.   Y ANG  ET AL .,   " N ONINVASIVE  B LOOD  G LUCOSE  D ETECTION  S YSTEM  W ITH  I NFRARED P ULSE  S ENSOR AND  H YBRID  F EATURE  N EURAL  N ETWORK ,"  IN  IEEE   S ENSORS  J OURNAL ,  VOL .   24, NO .   8,  PP .   13385-13394,   15   A PRIL 15,   2024,  DOI :   10.1109/JSEN.2024.3373048.
+\bibitem{ref2} 2)T.   L IU ET AL .,   "N UMERICAL  D IFFERENTIATION  F ROM  N OISY  S IGNALS :   A   K ERNEL
+\bibitem{ref3} R EGULARIZATION  M ETHOD TO  I MPROVE  T RANSIENT -S TATE  F EATURES FOR THE  E LECTRONIC N OSE ,"  IN  IEEE   T RANSACTIONS ON  S YSTEMS ,   M AN ,  AND  C YBERNETICS :   S YSTEMS ,  VOL .   54,  NO .   6,  PP . 3497-3511,   J UNE  2024,  DOI :   10.1109/TSMC.2024.3362067.
+\bibitem{ref4} 3)X.   W ANG ,   X.   Y ANG ,   X.   Z HANG AND  Y.   C HEN ,   "ROI-B ASED  M ULTIMODAL  N EUROIMAGING F EATURE  F USION  M ETHOD AND  I TS  G RAPH  N EURAL  N ETWORK  D IAGNOSTIC  M ODEL ,"  IN  IEEE A CCESS ,  DOI :   10.1109/ACCESS.2024.3435433.
+\bibitem{ref5} 4)S.   F ANG ,   R.   Z HENG ,   C.   L EI ,   J.   W ANG ,   R.   Z HOU AND  M.   L I ,   "I N  S ILICO  P REDICTION OF  N EW M UTATIONS  T HAT  C AN  I MPROVE THE  B INDING  A BILITIES  B ETWEEN  2019- N C O V   C ORONAVIRUS AND  H UMAN  ACE2,"  IN  IEEE/ACM   T RANSACTIONS ON  C OMPUTATIONAL  B IOLOGY AND
+\bibitem{ref6} B IOINFORMATICS , VOL . 19, NO . 3, PP . 1694-1702, 1 M AY -J UNE 2022, DOI :
+\bibitem{ref7} 10.1109/TCBB.2021.3058265.
+\bibitem{ref8} 5)J.   J OSEPH ,   S.   M.   C RASTA ,   S.   E.   D SOUZA ,   E.   L OBO ,   S.   H.   S  AND  S.   R EGO ,   "P REDICTING B IOACTIVITY  U SING  C HEMICAL  F INGERPRINT  M ODELS  &   C ELL  M ORPHOLOGY WITH  D EEP  N EURAL N ETWORKS ,"   2024   IEEE   I NTERNATIONAL  C ONFERENCE ON  D ISTRIBUTED  C OMPUTING ,   VLSI, E LECTRICAL  C IRCUITS AND  R OBOTICS  (DISCOVER) ,   M ANGALORE ,   I NDIA ,   2024,  PP .   309-315,  DOI : 10.1109/DISCOVER62353.2024.10750662
+\bibitem{ref9} 6)J.   D.   E LLIS ,   R.   I QBAL AND  K.   Y OSHIMATSU ,   "D EEP  Q-L EARNING -B ASED  M OLECULAR  G RAPH G ENERATION FOR  C HEMICAL  S TRUCTURE  P REDICTION  F ROM  I NFRARED  S PECTRA ,"  IN  IEEE T RANSACTIONS ON  A RTIFICIAL  I NTELLIGENCE ,  VOL .   5,  NO .   2,  PP .   634-646,   F EB .   2024,  DOI : 10.1109/TAI.2023.3287947.
+\bibitem{ref10} 7)T.   P ADMAVATHY ,   M.   T HENMOZHI AND  T.   M ADHAVAN ,   "A N  E FFICIENT  D ILATED  DTCN  WITH R ESIDUAL  LSTM- BASED  A LLERGENICITY  P REDICTION FOR  C HEMICAL  C OMPOUNDS USING O PTIMAL  W EIGHTED  F EATURE  S ELECTION AND  I MPROVED  O PTIMIZATION  M ECHANISM ,"   2024   2 ND I NTERNATIONAL  C ONFERENCE ON  N ETWORKING AND  C OMMUNICATIONS  (ICNWC) ,   C HENNAI ,   I NDIA , 2024,  PP .   1-17,  DOI :   10.1109/ICNWC60771.2024.10537543.
+\bibitem{ref11} 8)H.   J IANG ,   W.   Y ANG ,   Z.   S UN ,   S.   Z HANG AND  J.   L IU ,   "R EINFORCEMENT  A IDED  L ATENT  T EMPORAL F EATURE  T RANSFER  L EARNING :   T IME  S ERIES  P REDICTION  W ITH  I NSUFFICIENT  L ABELED  D ATA FOR I NDUSTRIAL  C HEMICAL  P ROCESS ,"  IN  IEEE   A CCESS ,  VOL .   12,  PP .   165094-165104,   2024,  DOI : 10.1109/ACCESS.2024.3492707.
+\bibitem{ref12} 9)N.   W ANG  ET AL .,   "D YNAMIC  P ERSONALIZED  G RAPH  N EURAL  O RDINARY  D IFFERENTIAL E QUATION  N ETWORK FOR  M ULTIVARIATE  T IME  S ERIES  P REDICTION OF  C HEMICAL  P ROCESSES ," 2024   IEEE   13 TH  D ATA  D RIVEN  C ONTROL AND  L EARNING  S YSTEMS  C ONFERENCE  (DDCLS) ,   K AIFENG , C HINA ,   2024,  PP .   2044-2049,  DOI :   10.1109/DDCLS61622.2024.10606557.
+\bibitem{ref13} 10)A.   K.   M ISHRA AND  O.   P.   P ATRI ,   "A  STRUCTURE - MOTIVATED HYBRID MACHINE FOR PREDICTION OF BIOLOGICAL ACTIVITY OF CHEMICAL COMPOUNDS ,"   2010   A NNUAL  IEEE   I NDIA  C ONFERENCE (INDICON) ,   K OLKATA ,   I NDIA ,   2010,  PP .   1-4,  DOI :   10.1109/INDCON.2010.5712599.
+\bibitem{ref14} 11)E.   M ERZLIKINA ,   P.   L OZBICHEVA AND  A.   S YDYKOV ,   "I MPROVEMENT OF  C ORRECTIVE  A GENTS D ISPENSING  C ONTROL  S YSTEMS FOR  T HERMAL  P OWER  P LANTS ,"   2024   I NTERNATIONAL  U RAL C ONFERENCE ON  E LECTRICAL  P OWER  E NGINEERING  (U RAL C ON ) ,   M AGNITOGORSK ,   R USSIAN F EDERATION ,   2024,  PP .   515-519,  DOI :   10.1109/U RAL C ON 62137.2024.10718898.
+\bibitem{ref15} 12)M.   Z HANG ,   "R ESEARCH ON  M OLECULAR  P ROPERTY  P REDICTION  M ODEL  B ASE ON  R ANDOM F OREST AND  LSTM   N ETWORK ,"   2024   IEEE   2 ND  I NTERNATIONAL  C ONFERENCE ON  S ENSORS , E LECTRONICS AND  C OMPUTER  E NGINEERING  (ICSECE) ,   J INZHOU ,   C HINA ,   2024,  PP .   291-294,  DOI : 10.1109/ICSECE61636.2024.10729454.
+\bibitem{ref16} 13)Z.   Z HAO ,   M.   L I AND  J.   D ENG ,   "C OMPOSITIONAL  S TUDY OF  A NCIENT  G LASSWARE  B ASED ON  K- M EAN  C LUSTER  A NALYSIS AND  L OGISTIC  R EGRESSION  A LGORITHM ,"   2024   IEEE   2 ND I NTERNATIONAL  C ONFERENCE ON  I MAGE  P ROCESSING AND  C OMPUTER  A PPLICATIONS  (ICIPCA) , S HENYANG ,   C HINA ,   2024,  PP .   1504-1509,  DOI :   10.1109/ICIPCA61593.2024.10709137.
+\bibitem{ref17} 14)R.   Y.   S ADOVNIKOV ,   T.   A.   B ARBASOVA AND  D.   A.   S HNAIDER ,   "P REDICTION OF THE  D EGREE OF M ETALLIZATION OF  H OT  B RIQUETTED  I RON ,"   2024   I NTERNATIONAL  R USSIAN  S MART  I NDUSTRY C ONFERENCE  (S MART I NDUSTRY C ON ) ,   S OCHI ,   R USSIAN  F EDERATION ,   2024,  PP .   311-315,  DOI : 10.1109/S MART I NDUSTRY C ON 61328.2024.10516033.
+\bibitem{ref18} 15)J.   K.   N ØLAND AND  S.   T HORVALDSEN ,   "T HE  E XACT  S TOCHASTIC  P ROCESS OF THE  H APLOID M ULTI -A LLELIC  W RIGHT -F ISHER  M UTATION  M ODEL ," IN  IEEE/ACM   T RANSACTIONS ON
+\bibitem{ref19} C OMPUTATIONAL  B IOLOGY AND  B IOINFORMATICS ,  VOL .   21,  NO .   1,  PP .   69-83,   J AN .-F EB .   2024,  DOI : 10.1109/TCBB.2023.3336850.
+\bibitem{ref20} 16)W.   Z HAO ,   M.   Y ANG AND  J.   M AO ,   "R ESEARCH ON  C OMPOSITE  M ATERIAL  S TRENGTH P REDICTION BASED ON  D EEP  L EARNING ,"   2024   5 TH  I NTERNATIONAL  C ONFERENCE ON  C OMPUTER V ISION ,   I MAGE AND  D EEP  L EARNING  (CVIDL) ,   Z HUHAI ,   C HINA ,   2024,  PP .   1307-1310,  DOI : 10.1109/CVIDL62147.2024.10603646.
+\bibitem{ref21} 17)G.   L I ,   M.   S HI ,   T.   H AO ,   P.   W ANG ,   Y.   M A AND  Y.   H AN ,   "A   H YBRID  F RAMEWORK FOR  A NCIENT G LASS  C LASSIFICATION AND  R ECOGNITION :   C OMBINING  B INARY  N UTCRACKER  O PTIMIZATION A LGORITHM WITH  KNN   M ETHOD ,"   2024   9 TH  I NTERNATIONAL  C ONFERENCE ON  C ONTROL AND R OBOTICS E NGINEERING (ICCRE) , O SAKA , J APAN , 2024, PP . 345-351, DOI :
+\bibitem{ref22} 10.1109/ICCRE61448.2024.10589876.
+\bibitem{ref23} 18)M.   V IMALADEVI ,   T.   R,   D.   K,   K.   G  AND  A.   S,   "F ERTI F ORECAST :   I DENTIFICATION OF  F ERTILIZER B ASED ON  NPK   L EVELS USING  M ACHINE  L EARNING  A LGORITHMS ,"   2024   I NTERNATIONAL C ONFERENCE ON  C OMPUTING AND  D ATA  S CIENCE  (ICCDS) ,   C HENNAI ,   I NDIA ,   2024,  PP .   1-6,  DOI : 10.1109/ICCDS60734.2024.10560386.
 \end{thebibliography}
-\end{document}
+\bigskip
+\noindent This was produced by typing:
+\medskip
+\begin{verbatim}
+\begin{thebibliography}{10}
+\bibitem{ref1} 1)   Y.   Y ANG  ET AL .,   " N ONINVASIVE  B LOOD  G LUCOSE  D ETECTION  S YSTEM  W ITH  I NFRARED P ULSE  S ENSOR AND  H YBRID  F EATURE  N EURAL  N ETWORK ,"  IN  IEEE   S ENSORS  J OURNAL ,  VOL .   24, NO .   8,  PP .   13385-13394,   15   A PRIL 15,   2024,  DOI :   10.1109/JSEN.2024.3373048.
+\bibitem{ref2} 2)T.   L IU ET AL .,   "N UMERICAL  D IFFERENTIATION  F ROM  N OISY  S IGNALS :   A   K ERNEL
+\bibitem{ref3} R EGULARIZATION  M ETHOD TO  I MPROVE  T RANSIENT -S TATE  F EATURES FOR THE  E LECTRONIC N OSE ,"  IN  IEEE   T RANSACTIONS ON  S YSTEMS ,   M AN ,  AND  C YBERNETICS :   S YSTEMS ,  VOL .   54,  NO .   6,  PP . 3497-3511,   J UNE  2024,  DOI :   10.1109/TSMC.2024.3362067.
+\bibitem{ref4} 3)X.   W ANG ,   X.   Y ANG ,   X.   Z HANG AND  Y.   C HEN ,   "ROI-B ASED  M ULTIMODAL  N EUROIMAGING F EATURE  F USION  M ETHOD AND  I TS  G RAPH  N EURAL  N ETWORK  D IAGNOSTIC  M ODEL ,"  IN  IEEE A CCESS ,  DOI :   10.1109/ACCESS.2024.3435433.
+\bibitem{ref5} 4)S.   F ANG ,   R.   Z HENG ,   C.   L EI ,   J.   W ANG ,   R.   Z HOU AND  M.   L I ,   "I N  S ILICO  P REDICTION OF  N EW M UTATIONS  T HAT  C AN  I MPROVE THE  B INDING  A BILITIES  B ETWEEN  2019- N C O V   C ORONAVIRUS AND  H UMAN  ACE2,"  IN  IEEE/ACM   T RANSACTIONS ON  C OMPUTATIONAL  B IOLOGY AND
+\bibitem{ref6} B IOINFORMATICS , VOL . 19, NO . 3, PP . 1694-1702, 1 M AY -J UNE 2022, DOI :
+\bibitem{ref7} 10.1109/TCBB.2021.3058265.
+\bibitem{ref8} 5)J.   J OSEPH ,   S.   M.   C RASTA ,   S.   E.   D SOUZA ,   E.   L OBO ,   S.   H.   S  AND  S.   R EGO ,   "P REDICTING B IOACTIVITY  U SING  C HEMICAL  F INGERPRINT  M ODELS  &   C ELL  M ORPHOLOGY WITH  D EEP  N EURAL N ETWORKS ,"   2024   IEEE   I NTERNATIONAL  C ONFERENCE ON  D ISTRIBUTED  C OMPUTING ,   VLSI, E LECTRICAL  C IRCUITS AND  R OBOTICS  (DISCOVER) ,   M ANGALORE ,   I NDIA ,   2024,  PP .   309-315,  DOI : 10.1109/DISCOVER62353.2024.10750662
+\bibitem{ref9} 6)J.   D.   E LLIS ,   R.   I QBAL AND  K.   Y OSHIMATSU ,   "D EEP  Q-L EARNING -B ASED  M OLECULAR  G RAPH G ENERATION FOR  C HEMICAL  S TRUCTURE  P REDICTION  F ROM  I NFRARED  S PECTRA ,"  IN  IEEE T RANSACTIONS ON  A RTIFICIAL  I NTELLIGENCE ,  VOL .   5,  NO .   2,  PP .   634-646,   F EB .   2024,  DOI : 10.1109/TAI.2023.3287947.
+\bibitem{ref10} 7)T.   P ADMAVATHY ,   M.   T HENMOZHI AND  T.   M ADHAVAN ,   "A N  E FFICIENT  D ILATED  DTCN  WITH R ESIDUAL  LSTM- BASED  A LLERGENICITY  P REDICTION FOR  C HEMICAL  C OMPOUNDS USING O PTIMAL  W EIGHTED  F EATURE  S ELECTION AND  I MPROVED  O PTIMIZATION  M ECHANISM ,"   2024   2 ND I NTERNATIONAL  C ONFERENCE ON  N ETWORKING AND  C OMMUNICATIONS  (ICNWC) ,   C HENNAI ,   I NDIA , 2024,  PP .   1-17,  DOI :   10.1109/ICNWC60771.2024.10537543.
+\bibitem{ref11} 8)H.   J IANG ,   W.   Y ANG ,   Z.   S UN ,   S.   Z HANG AND  J.   L IU ,   "R EINFORCEMENT  A IDED  L ATENT  T EMPORAL F EATURE  T RANSFER  L EARNING :   T IME  S ERIES  P REDICTION  W ITH  I NSUFFICIENT  L ABELED  D ATA FOR I NDUSTRIAL  C HEMICAL  P ROCESS ,"  IN  IEEE   A CCESS ,  VOL .   12,  PP .   165094-165104,   2024,  DOI : 10.1109/ACCESS.2024.3492707.
+\bibitem{ref12} 9)N.   W ANG  ET AL .,   "D YNAMIC  P ERSONALIZED  G RAPH  N EURAL  O RDINARY  D IFFERENTIAL E QUATION  N ETWORK FOR  M ULTIVARIATE  T IME  S ERIES  P REDICTION OF  C HEMICAL  P ROCESSES ," 2024   IEEE   13 TH  D ATA  D RIVEN  C ONTROL AND  L EARNING  S YSTEMS  C ONFERENCE  (DDCLS) ,   K AIFENG , C HINA ,   2024,  PP .   2044-2049,  DOI :   10.1109/DDCLS61622.2024.10606557.
+\bibitem{ref13} 10)A.   K.   M ISHRA AND  O.   P.   P ATRI ,   "A  STRUCTURE - MOTIVATED HYBRID MACHINE FOR PREDICTION OF BIOLOGICAL ACTIVITY OF CHEMICAL COMPOUNDS ,"   2010   A NNUAL  IEEE   I NDIA  C ONFERENCE (INDICON) ,   K OLKATA ,   I NDIA ,   2010,  PP .   1-4,  DOI :   10.1109/INDCON.2010.5712599.
+\bibitem{ref14} 11)E.   M ERZLIKINA ,   P.   L OZBICHEVA AND  A.   S YDYKOV ,   "I MPROVEMENT OF  C ORRECTIVE  A GENTS D ISPENSING  C ONTROL  S YSTEMS FOR  T HERMAL  P OWER  P LANTS ,"   2024   I NTERNATIONAL  U RAL C ONFERENCE ON  E LECTRICAL  P OWER  E NGINEERING  (U RAL C ON ) ,   M AGNITOGORSK ,   R USSIAN F EDERATION ,   2024,  PP .   515-519,  DOI :   10.1109/U RAL C ON 62137.2024.10718898.
+\bibitem{ref15} 12)M.   Z HANG ,   "R ESEARCH ON  M OLECULAR  P ROPERTY  P REDICTION  M ODEL  B ASE ON  R ANDOM F OREST AND  LSTM   N ETWORK ,"   2024   IEEE   2 ND  I NTERNATIONAL  C ONFERENCE ON  S ENSORS , E LECTRONICS AND  C OMPUTER  E NGINEERING  (ICSECE) ,   J INZHOU ,   C HINA ,   2024,  PP .   291-294,  DOI : 10.1109/ICSECE61636.2024.10729454.
+\bibitem{ref16} 13)Z.   Z HAO ,   M.   L I AND  J.   D ENG ,   "C OMPOSITIONAL  S TUDY OF  A NCIENT  G LASSWARE  B ASED ON  K- M EAN  C LUSTER  A NALYSIS AND  L OGISTIC  R EGRESSION  A LGORITHM ,"   2024   IEEE   2 ND I NTERNATIONAL  C ONFERENCE ON  I MAGE  P ROCESSING AND  C OMPUTER  A PPLICATIONS  (ICIPCA) , S HENYANG ,   C HINA ,   2024,  PP .   1504-1509,  DOI :   10.1109/ICIPCA61593.2024.10709137.
+\bibitem{ref17} 14)R.   Y.   S ADOVNIKOV ,   T.   A.   B ARBASOVA AND  D.   A.   S HNAIDER ,   "P REDICTION OF THE  D EGREE OF M ETALLIZATION OF  H OT  B RIQUETTED  I RON ,"   2024   I NTERNATIONAL  R USSIAN  S MART  I NDUSTRY C ONFERENCE  (S MART I NDUSTRY C ON ) ,   S OCHI ,   R USSIAN  F EDERATION ,   2024,  PP .   311-315,  DOI : 10.1109/S MART I NDUSTRY C ON 61328.2024.10516033.
+\bibitem{ref18} 15)J.   K.   N ØLAND AND  S.   T HORVALDSEN ,   "T HE  E XACT  S TOCHASTIC  P ROCESS OF THE  H APLOID M ULTI -A LLELIC  W RIGHT -F ISHER  M UTATION  M ODEL ," IN  IEEE/ACM   T RANSACTIONS ON
+\bibitem{ref19} C OMPUTATIONAL  B IOLOGY AND  B IOINFORMATICS ,  VOL .   21,  NO .   1,  PP .   69-83,   J AN .-F EB .   2024,  DOI : 10.1109/TCBB.2023.3336850.
+\bibitem{ref20} 16)W.   Z HAO ,   M.   Y ANG AND  J.   M AO ,   "R ESEARCH ON  C OMPOSITE  M ATERIAL  S TRENGTH P REDICTION BASED ON  D EEP  L EARNING ,"   2024   5 TH  I NTERNATIONAL  C ONFERENCE ON  C OMPUTER V ISION ,   I MAGE AND  D EEP  L EARNING  (CVIDL) ,   Z HUHAI ,   C HINA ,   2024,  PP .   1307-1310,  DOI : 10.1109/CVIDL62147.2024.10603646.
+\bibitem{ref21} 17)G.   L I ,   M.   S HI ,   T.   H AO ,   P.   W ANG ,   Y.   M A AND  Y.   H AN ,   "A   H YBRID  F RAMEWORK FOR  A NCIENT G LASS  C LASSIFICATION AND  R ECOGNITION :   C OMBINING  B INARY  N UTCRACKER  O PTIMIZATION A LGORITHM WITH  KNN   M ETHOD ,"   2024   9 TH  I NTERNATIONAL  C ONFERENCE ON  C ONTROL AND R OBOTICS E NGINEERING (ICCRE) , O SAKA , J APAN , 2024, PP . 345-351, DOI :
+\bibitem{ref22} 10.1109/ICCRE61448.2024.10589876.
+\bibitem{ref23} 18)M.   V IMALADEVI ,   T.   R,   D.   K,   K.   G  AND  A.   S,   "F ERTI F ORECAST :   I DENTIFICATION OF  F ERTILIZER B ASED ON  NPK   L EVELS USING  M ACHINE  L EARNING  A LGORITHMS ,"   2024   I NTERNATIONAL C ONFERENCE ON  C OMPUTING AND  D ATA  S CIENCE  (ICCDS) ,   C HENNAI ,   I NDIA ,   2024,  PP .   1-6,  DOI : 10.1109/ICCDS60734.2024.10560386.
+\end{thebibliography}
+\end{verbatim}
+\bigskip
+\noindent Each entry takes the form:
+\begin{verbatim}
+\bibitem{key}%n Bibliography entry
+\end{verbatim}
+where `\texttt{key}' is the tag that is to be used as an argument for the \verb"\cite{}" commands in the text of the article and `\texttt{Bibliography entry}' is the material that is to appear in the list of references, suitably formatted. The commands
+\begin{verbatim}
+\usepackage[numbers,sort&compress]{natbib}
+\bibpunct[, ]{[}{]}{,}{n}{,}{,}
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}
+\end{verbatim}
+need to be included in the preamble of your .tex file in order to generate the citations and bibliography as described above.
 
+Instead of typing the bibliography by hand, you may prefer to create the list of references using a \textsc{Bib}\TeX\ database. In order to do this, the \texttt{tfq.bst} file needs to be in your working folder or an appropriate directory, and the lines
+\begin{verbatim}
+\bibliographystyle{tfq}
+\bibliography{interacttfqsample}
+\end{verbatim}
+included where the list of references is to appear, where \texttt{tfq.bst} is the name of the \textsc{Bib}\TeX\ bibliography style file for Taylor \& Francis' Reference Style Q and \texttt{interacttfqsample.bib} is the bibliographic database included with the \textsf{Interact}-TFQ \LaTeX\ bundle (to be replaced with the name of your own .bib file). \LaTeX/\textsc{Bib}\TeX\ will extract from your .bib file only those references that are cited in your .tex file and list them in the References section.
+
+Please include a copy of your .bib file and/or the final generated .bbl file among your source files if your .tex file does not contain a reference list in a \texttt{thebibliography} environment.
+
+
+\section{Appendices}
+
+Any appendices should be placed after the list of references, beginning with the command \verb"\appendix" followed by the command \verb"\section" for each appendix title, e.g.
+\begin{verbatim}
+\appendix
+\section{This is the title of the first appendix}
+\section{This is the title of the second appendix}
+\end{verbatim}
+produces:\medskip
+
+\noindent\textbf{Appendix A. This is the title of the first appendix}\medskip
+
+\noindent\textbf{Appendix B. This is the title of the second appendix}\medskip
+
+\noindent Subsections, equations, figures, tables, etc.\ within appendices will then be automatically numbered as appropriate. Some theorem-like environments may need to have their counters reset manually (e.g.\ if they are not numbered within sections in the main text). You can achieve this by using \verb"\numberwithin{remark}{section}" (for example) just after the \verb"\appendix" command.
+
+Note that if the \verb"endfloat" package is used on a document containing any appendices, the \verb"\processdelayedfloats" command must be included immediately before the \verb"\appendix" command in order to ensure that the floats belonging to the main body of the text are numbered as such.
+
+%\processdelayedfloats %%% See above for an explanation of why this command might be needed here.
+
+\appendix
+
+\section{Troubleshooting}
+
+Authors may occasionally encounter problems with the preparation of a manuscript using \LaTeX. The appropriate action to take will depend on the nature of the problem:
+\begin{enumerate}
+\item[(i)] If the problem is with \LaTeX\ itself, rather than with the actual macros, please consult an appropriate \LaTeXe\ manual for initial advice. If the solution cannot be found, or if you suspect that the problem does lie with the macros, then please contact Taylor \& Francis for assistance (\texttt{latex.helpdesk@tandf.co.uk}), clearly stating the title of the journal to which you are submitting.
+\item[(ii)] Problems with page make-up (e.g.\ occasional overlong lines of text; figures or tables appearing out of order): please do not try to fix these using `hard' page make-up commands -- the typesetter will deal with such problems. (You may, if you wish, draw attention to particular problems when submitting the final version of your manuscript.)
+\item[(iii)] If a required font is not available on your system, allow \TeX\ to substitute the font and specify which font is required in a covering letter accompanying your files.
+\end{enumerate}
+
+
+\section{Obtaining the template and class file}
+
+\subsection{Via the Taylor \& Francis website}
+
+This article template and the \texttt{interact} class file may be obtained via the `Instructions for Authors' pages of selected Taylor \& Francis journals.
+
+Please note that the class file calls up the open-source \LaTeX\ packages booktabs.sty, epsfig.sty and rotating.sty, which will, for convenience, unpack with the downloaded template and class file. The template calls for natbib.sty and subfig.sty, which are also supplied for convenience.
+
+
+\subsection{Via e-mail}
+
+This article template, the \texttt{interact} class file and the associated open-source \LaTeX\ packages are also available via e-mail. Requests should be addressed to \texttt{latex.helpdesk@tandf.co.uk}, clearly stating for which journal you require the template and class file.
+
+\end{document}

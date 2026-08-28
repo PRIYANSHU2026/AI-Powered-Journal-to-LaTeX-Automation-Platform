@@ -15,8 +15,121 @@ import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import FullscreenIcon from '@mui/icons-material/Fullscreen';
+import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import ReviewClassification from './ReviewClassification';
 import AIChatPanel from '../components/AIChatPanel';
+
+const _escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Locate the AI's "old" excerpt inside the live editor content.
+ *
+ * Local/quantized models are unreliable at reproducing text
+ * character-for-character, so requiring a byte-exact match (the previous
+ * behavior) made most edits fail outright even when the model clearly
+ * identified the right spot. This tries three tiers, each strictly safer
+ * than guessing blindly:
+ *   1. Exact match.
+ *   2. Whitespace-normalized match — every non-whitespace character must
+ *      still match exactly; this only tolerates the model collapsing the
+ *      source's newlines/indentation into single spaces (the single most
+ *      common transcription drift), so it can't land on the wrong text.
+ *   3. Fuzzy best-match via trigram similarity — a conservative safety net
+ *      for a word or two of paraphrasing. Requires both a high absolute
+ *      similarity AND a clear margin over the next-best candidate, so an
+ *      ambiguous or weak match is refused rather than guessed at.
+ * Returns null if nothing safe enough was found.
+ */
+function _tokenize(text) {
+  const tokens = [];
+  const re = /\S+/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    tokens.push({ text: m[0], start: m.index, end: m.index + m[0].length });
+  }
+  return tokens;
+}
+
+function _trigramSet(s) {
+  const set = new Set();
+  for (let i = 0; i < s.length - 2; i++) set.add(s.slice(i, i + 3));
+  return set;
+}
+
+function findEditAnchor(fullText, oldText) {
+  if (!oldText) return null;
+
+  const exactIdx = fullText.indexOf(oldText);
+  if (exactIdx !== -1) {
+    return { start: exactIdx, end: exactIdx + oldText.length, fuzzy: false };
+  }
+
+  const words = oldText.trim().split(/\s+/).filter(Boolean).map(_escapeRegExp);
+  if (words.length > 0) {
+    try {
+      const re = new RegExp(words.join('\\s+'));
+      const m = fullText.match(re);
+      if (m && typeof m.index === 'number') {
+        return { start: m.index, end: m.index + m[0].length, fuzzy: false };
+      }
+    } catch {
+      // Pattern too large/pathological — fall through to fuzzy search.
+    }
+  }
+
+  // Fuzzy tier: search token-aligned windows (never splits a word or a
+  // LaTeX command like \end{abstract} in half, unlike a raw character
+  // sliding window) for the best trigram-similarity match to the target.
+  const targetTokens = oldText.trim().split(/\s+/).filter(Boolean);
+  if (targetTokens.length < 4) return null; // too short to fuzzy-match safely
+
+  const fullTokens = _tokenize(fullText);
+  const targetTri = _trigramSet(targetTokens.join(' ').toLowerCase());
+
+  const N = targetTokens.length;
+  const lenVariants = [...new Set([N, Math.max(1, N - 1), N + 1, Math.max(1, Math.round(N * 0.85)), Math.round(N * 1.15)])];
+  // Coarsen the search step on very large documents to keep this bounded —
+  // exact/whitespace-normalized matches above already cover the common case,
+  // so this fuzzy tier only needs to be a "best effort" last resort.
+  const outerStep = fullTokens.length > 4000 ? 3 : fullTokens.length > 1500 ? 2 : 1;
+
+  const candidates = [];
+  let best = null;
+  for (const winLen of lenVariants) {
+    for (let i = 0; i + winLen <= fullTokens.length; i += outerStep) {
+      const windowTokens = fullTokens.slice(i, i + winLen);
+      const candTri = _trigramSet(windowTokens.map(t => t.text).join(' ').toLowerCase());
+      let intersection = 0;
+      for (const g of candTri) if (targetTri.has(g)) intersection++;
+      const union = targetTri.size + candTri.size - intersection;
+      const score = union === 0 ? 0 : intersection / union;
+      const cand = { score, tokenStart: i, tokenEnd: i + winLen, start: windowTokens[0].start, end: windowTokens[windowTokens.length - 1].end };
+      candidates.push(cand);
+      if (!best || score > best.score) best = cand;
+    }
+  }
+  if (!best) return null;
+
+  // Ambiguity guard: compare the winner against the best-scoring candidate
+  // that does NOT overlap its token range. Nearby/overlapping windows are
+  // near-duplicates of the same match (off by a token or two) and always
+  // score almost as high, so including them here would make every match
+  // look "ambiguous" even when it's the only real candidate.
+  let secondScore = 0;
+  for (const c of candidates) {
+    const overlaps = c.tokenStart < best.tokenEnd && c.tokenEnd > best.tokenStart;
+    if (!overlaps && c.score > secondScore) secondScore = c.score;
+  }
+
+  const CONFIDENT_THRESHOLD = 0.6;
+  const MARGIN = 0.15;
+  if (best.score >= CONFIDENT_THRESHOLD && best.score - secondScore >= MARGIN) {
+    return { start: best.start, end: best.end, fuzzy: true };
+  }
+
+  return null;
+}
 
 export default function LatexEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -32,6 +145,7 @@ export default function LatexEditorPage() {
   const saveTimerRef = useRef(null);
   const [projectData, setProjectData] = useState(null);
   const [showSidebar, setShowSidebar] = useState(true);
+  const [editorMaximized, setEditorMaximized] = useState(false);
   const [sidebarTab, setSidebarTab] = useState('review'); // 'review' | 'sources' | 'template'
   const [pdfPath, setPdfPath] = useState(null);
   const [pdfKey, setPdfKey] = useState(Date.now());
@@ -289,7 +403,7 @@ export default function LatexEditorPage() {
           borderBottom: '1px solid var(--surface-border)',
         }}
       >
-        <button onClick={() => setShowSidebar(!showSidebar)} className="btn btn-secondary" style={{ fontSize: '0.8rem', marginRight: '0.5rem' }}>
+        <button onClick={() => setShowSidebar(!showSidebar)} disabled={editorMaximized} className="btn btn-secondary" style={{ fontSize: '0.8rem', marginRight: '0.5rem' }} title={editorMaximized ? 'Restore the editor first to toggle sources' : undefined}>
           {showSidebar ? 'Hide Sources' : 'Show Sources'}
         </button>
         <button onClick={handleGenerate} disabled={generating || !projectId} className="btn btn-secondary" style={{ fontSize: '0.8rem' }} title="Instant, zero-AI copy-paste">
@@ -374,7 +488,7 @@ export default function LatexEditorPage() {
       <div style={{ flex: 1, display: 'flex', position: 'relative', overflow: 'hidden' }}>
         
         {/* Sidebar (Sources or Classification) */}
-        {showSidebar && (
+        {showSidebar && !editorMaximized && (
           <div style={{ 
             width: sidebarTab === 'review' ? 450 : 320, 
             background: 'var(--surface-bg)', 
@@ -584,19 +698,29 @@ export default function LatexEditorPage() {
               <PanelGroup direction="horizontal">
                 
                 {/* Left: Editor */}
-                <Panel defaultSize={pdfPath ? 50 : 100} minSize={20}>
-                  <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', borderRight: pdfPath ? '1px solid var(--surface-border)' : 'none' }}>
+                <Panel defaultSize={(pdfPath && !editorMaximized) ? 50 : 100} minSize={20}>
+                  <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', borderRight: (pdfPath && !editorMaximized) ? '1px solid var(--surface-border)' : 'none' }}>
                     <div style={{ padding: '0.5rem 1rem', background: 'var(--surface-card)', borderBottom: '1px solid var(--surface-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                         <CodeIcon sx={{ fontSize: 16, verticalAlign: 'middle', marginRight: '6px' }} />
                         LaTeX Source
                       </span>
-                      {diffMode && (
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          <button onClick={() => { setLatexContent(proposedContent); setDiffMode(false); setProposedContent(''); setSaved(false); }} className="btn btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Accept</button>
-                          <button onClick={() => { setDiffMode(false); setProposedContent(''); }} className="btn btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Reject</button>
-                        </div>
-                      )}
+                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        {diffMode && (
+                          <>
+                            <button onClick={() => { setLatexContent(proposedContent); setDiffMode(false); setProposedContent(''); setSaved(false); }} className="btn btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Accept</button>
+                            <button onClick={() => { setDiffMode(false); setProposedContent(''); }} className="btn btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Reject</button>
+                          </>
+                        )}
+                        <button
+                          onClick={() => setEditorMaximized(m => !m)}
+                          className="btn btn-icon btn-secondary"
+                          style={{ padding: '0.2rem 0.4rem' }}
+                          title={editorMaximized ? 'Restore split view' : 'Maximize editor (hide sources & preview)'}
+                        >
+                          {editorMaximized ? <FullscreenExitIcon style={{ fontSize: 16 }} /> : <FullscreenIcon style={{ fontSize: 16 }} />}
+                        </button>
+                      </div>
                     </div>
                     <div style={{ flex: 1, overflow: 'hidden' }}>
                       {diffMode ? (
@@ -608,7 +732,7 @@ export default function LatexEditorPage() {
                   </div>
                 </Panel>
                 
-                {activePreview && (
+                {activePreview && !editorMaximized && (
                   <>
                     <PanelResizeHandle style={{ width: '4px', background: 'var(--surface-border)', cursor: 'col-resize', transition: 'background 0.2s' }} />
                     
@@ -673,28 +797,35 @@ export default function LatexEditorPage() {
             selectedText={editorSelectedText}
             activeSection={null}
             selectedModel={selectedModel}
+            templateType={searchParams.get('template') || 'ieee'}
+            customTemplateCode={templateCode}
             onApplyEdit={(content) => {
               if (editorRef.current) {
                 const editor = editorRef.current;
                 const selection = editor.getSelection();
                 const model = editor.getModel();
-                let newFullContent = '';
+                let newFullContent;
 
                 if (typeof content === 'object') {
                   // It's a JSON patch!
                   const oldText = content.old;
-                  const newText = content.new;
+                  const newText = content.new ?? '';
                   const fullText = model.getValue();
-                  
-                  if (oldText && fullText.includes(oldText)) {
-                      newFullContent = fullText.replace(oldText, newText);
-                  } else {
-                      // Fallback: If 'old' wasn't found or 'old' was not provided, just append to cursor
-                      const position = editor.getPosition();
-                      const before = model.getValueInRange({ startLineNumber: 1, startColumn: 1, endLineNumber: position.lineNumber, endColumn: position.column });
-                      const after = model.getValueInRange({ startLineNumber: position.lineNumber, startColumn: position.column, endLineNumber: model.getLineCount(), endColumn: model.getLineMaxColumn(model.getLineCount()) });
-                      newFullContent = before + `\n% AI Inserted:\n${newText}\n` + after;
-                      alert("Warning: AI's 'old' text was not found exactly in the editor. The new text was inserted at your cursor position instead. Please review the diff.");
+
+                  const anchor = findEditAnchor(fullText, oldText);
+                  if (!anchor) {
+                      // Local models are unreliable at exact verbatim reproduction,
+                      // so findEditAnchor already tries whitespace-tolerant and
+                      // fuzzy matching before giving up. If it still found nothing
+                      // safe, inserting "new" anyway would just duplicate content
+                      // next to whatever it was supposed to replace — so refuse
+                      // instead of silently mutating the document.
+                      toast.error("Couldn't locate the text to replace, even with fuzzy matching. Select the text you want changed in the editor and try again.");
+                      return;
+                  }
+                  newFullContent = fullText.slice(0, anchor.start) + newText + fullText.slice(anchor.end);
+                  if (anchor.fuzzy) {
+                    toast("Applied via approximate match — double-check the diff before accepting.", { icon: '⚠️' });
                   }
                 } else {
                   // Fallback for simple string output

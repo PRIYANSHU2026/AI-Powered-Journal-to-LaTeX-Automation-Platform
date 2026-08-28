@@ -27,6 +27,7 @@ from app.models.image import Image
 from app.services.document_parser import document_parser
 from app.services.docx_parser import docx_parser
 from app.services.section_classifier import classify_sections
+from app.services import heading_hierarchy
 from app.repositories.project_repo import project_repo
 
 logger = logging.getLogger(__name__)
@@ -239,6 +240,11 @@ class UploadService:
         else:
             raise BadRequestError(f"Re-extraction isn't supported for '{ext}' files")
 
+        # Best-effort lightweight-model fallback for whatever few sections
+        # the regex classifier still couldn't place — fails open instantly
+        # if Ollama isn't running, so this never blocks re-extraction.
+        document_ir = await heading_hierarchy.resolve_unknown_categories(document_ir)
+
         doc.content_text = document_ir.raw_text
         await self._apply_document_ir(db, project_id, document_ir, source_label=doc.original_filename, replace=True)
         return document_ir.audit
@@ -300,6 +306,11 @@ class UploadService:
 
         # ─── Process DocumentIR: save images, update project metadata ───
         if document_ir and not is_scanned:
+            # Best-effort lightweight-model fallback for whatever few
+            # sections the regex classifier still couldn't place — fails
+            # open instantly if Ollama isn't running, so this never blocks
+            # upload.
+            document_ir = await heading_hierarchy.resolve_unknown_categories(document_ir)
             await self._apply_document_ir(db, project_id, document_ir, source_label=file.filename)
 
         doc = Document(
