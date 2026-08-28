@@ -396,10 +396,14 @@ class DocumentIR(BaseModel):
             content = "\n\n".join(child_texts)
 
             sections_list.append({
+                "id": sec.id,
                 "type": sec.section_type if sec.section_type and sec.section_type != "uncategorized" else "other",  # None/"uncategorized" -> "other" for template_filler/frontend compatibility
                 "heading": sec.heading,
                 "content": content,
                 "level": sec.level,
+                "parent_id": sec.parent_id,
+                "numbering": sec.numbering,
+                "category_source": sec.category_source,
                 "page_range": sorted(page_set) if page_set else [],
                 "page_y_ranges": {str(k): v for k, v in page_y_ranges.items()},
             })

@@ -15,6 +15,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.models.document_ir import DocumentIR, SectionElement
 from app.services import heading_hierarchy as hh
 from app.services.template_filler import fill_template
+from app.services.document_parser import (
+    _match_heading,
+    _is_abstract_contamination_fragment,
+    _bbox_overlap_ratio,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -98,6 +103,130 @@ def test_generic_heading_rejects_numbered_prose():
 def test_generic_heading_rejects_plain_prose():
     text = "The proposed method achieves higher accuracy than baseline models."
     assert hh.looks_like_generic_heading(text) is False
+
+
+def test_generic_heading_rejects_parenthetical_abbreviation():
+    # A bare table cell like "(WER)" must never be promoted to its own
+    # section just because it happens to be all-caps.
+    assert hh.looks_like_generic_heading("(WER)") is False
+    assert hh.looks_like_generic_heading("(WER)", is_bold=True) is False
+
+
+def test_generic_heading_rejects_plain_numbered_list_item():
+    # "1. Integration of Voice Biometrics..." under a "Future Work" heading
+    # must stay a paragraph, not become its own spurious sibling section
+    # that breaks category inheritance for the whole list.
+    text = "1. Integration of Voice Biometrics into an existing system"
+    assert hh.looks_like_generic_heading(text) is False
+
+
+def test_generic_heading_rejects_quantity_looking_like_number_prefix():
+    assert hh.looks_like_generic_heading("200 pre-defined commands") is False
+
+
+def test_generic_heading_single_level_number_needs_visual_prominence():
+    assert hh.looks_like_generic_heading("5 Methodology") is False
+    assert hh.looks_like_generic_heading("5 Methodology", is_bold=True) is True
+    assert hh.looks_like_generic_heading("5 Methodology", font_size=14, body_font_size=10) is True
+
+
+def test_generic_heading_multilevel_numbering_still_needs_no_bold():
+    # Regression guard: dotted numbering alone must remain sufficient.
+    assert hh.looks_like_generic_heading("5.7 Tools and Technologies") is True
+
+
+# ---------------------------------------------------------------------------
+# _match_heading — alias coverage + multi-line abstract capture
+# ---------------------------------------------------------------------------
+
+def test_match_heading_abstract_captures_full_multiline_body():
+    text = "Abstract—This paper proposes a new method.\nWe show it works well.\nResults are strong."
+    section_type, remainder = _match_heading(text)
+    assert section_type == "abstract"
+    assert "We show it works well." in remainder
+    assert "Results are strong." in remainder
+
+
+def test_match_heading_previous_work_maps_to_literature_review():
+    assert _match_heading("Previous Work")[0] == "literature_review"
+
+
+def test_match_heading_singular_reference_maps_to_references():
+    assert _match_heading("Reference")[0] == "references"
+
+
+def test_match_heading_does_not_hijack_prose_starting_with_reference():
+    text = "Reference to prior work is made throughout this section to establish context."
+    assert _match_heading(text) is None
+
+
+def test_match_heading_bare_limitations_maps_to_discussion():
+    assert _match_heading("Limitations")[0] == "discussion"
+
+
+def test_match_heading_limitations_and_future_work_still_maps_to_future_work():
+    assert _match_heading("Limitations and Future Work")[0] == "future_work"
+
+
+def test_match_heading_materials_and_methods_maps_to_methodology():
+    assert _match_heading("Materials and Methods")[0] == "methodology"
+
+
+def test_match_heading_dataset_subsection_aliases_map_to_experimental_setup():
+    assert _match_heading("Data Collection")[0] == "experimental_setup"
+    assert _match_heading("Data Preprocessing")[0] == "experimental_setup"
+    assert _match_heading("Implementation Details")[0] == "experimental_setup"
+
+
+def test_match_heading_funding_and_conflict_of_interest_map_to_acknowledgments():
+    assert _match_heading("Funding")[0] == "acknowledgments"
+    assert _match_heading("Conflicts of Interest")[0] == "acknowledgments"
+    assert _match_heading("Data Availability Statement")[0] == "acknowledgments"
+
+
+# ---------------------------------------------------------------------------
+# Abstract contamination filtering
+# ---------------------------------------------------------------------------
+
+def test_short_affiliation_fragment_is_filtered():
+    assert _is_abstract_contamination_fragment(
+        "Dept. of Computer Science, XYZ University", is_opening_paragraph=False
+    ) is True
+
+
+def test_full_abstract_paragraph_mentioning_university_is_kept():
+    # The exact reported regression: a real abstract paragraph must never be
+    # dropped wholesale just because it mentions "university" in passing.
+    text = (
+        "In this work we collected data from three University Hospitals and "
+        "trained a deep learning model on over 10,000 patient records to "
+        "predict early onset of sepsis, demonstrating significant improvement "
+        "over existing institute baseline methods."
+    )
+    assert len(text) >= 60
+    assert _is_abstract_contamination_fragment(text, is_opening_paragraph=False) is False
+
+
+def test_place_fragment_exempts_only_the_opening_paragraph():
+    frag = "Bengaluru, Karnataka, India"
+    assert _is_abstract_contamination_fragment(frag, is_opening_paragraph=True) is False
+    assert _is_abstract_contamination_fragment(frag, is_opening_paragraph=False) is True
+
+
+# ---------------------------------------------------------------------------
+# Table-bbox exclusion helper
+# ---------------------------------------------------------------------------
+
+def test_bbox_overlap_ratio_full_containment():
+    assert _bbox_overlap_ratio([100, 100, 150, 120], [50, 50, 300, 300]) == 1.0
+
+
+def test_bbox_overlap_ratio_no_overlap():
+    assert _bbox_overlap_ratio([0, 0, 10, 10], [100, 100, 200, 200]) == 0.0
+
+
+def test_bbox_overlap_ratio_partial():
+    assert abs(_bbox_overlap_ratio([0, 0, 10, 10], [5, 5, 20, 20]) - 0.25) < 1e-6
 
 
 # ---------------------------------------------------------------------------
@@ -250,6 +379,21 @@ def test_ai_formatted_content_is_not_re_escaped_but_braces_are_balanced():
 
     # The truncated command got its closing brace restored.
     assert r"\textbf{cut off by a token limit}" in latex
+
+
+def test_duplicate_abstract_type_keeps_first_nonempty():
+    # If two sections ever end up classified as "abstract" (e.g. a
+    # misdetected duplicate), the later empty one must never silently
+    # clobber the real one.
+    classified = {
+        "title": "T", "authors": "A", "author_elements": [],
+        "sections": [
+            {"id": "s0", "type": "abstract", "heading": "Abstract", "content": "Real abstract text.", "level": 1, "page_range": []},
+            {"id": "s1", "type": "abstract", "heading": "Abstract", "content": "", "level": 1, "page_range": []},
+        ],
+    }
+    latex = fill_template(classified, template_type="ieee")
+    assert "Real abstract text." in latex
 
 
 if __name__ == "__main__":

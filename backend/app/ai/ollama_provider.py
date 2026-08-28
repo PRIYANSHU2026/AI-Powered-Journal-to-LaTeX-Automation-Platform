@@ -11,6 +11,28 @@ from app.core import settings
 logger = logging.getLogger(__name__)
 
 
+def _is_stuck_repeating(text: str, min_period: int = 24, max_period: int = 400) -> bool:
+    """Detect whether the tail of `text` is a block of `min_period`..`max_period`
+    characters immediately repeating against itself.
+
+    A fixed-size "compare the last N chars to the N before that" check only
+    catches repeats whose period happens to divide N evenly — a model
+    looping on a 67-char sentence won't trip a check comparing two 200-char
+    halves, since 200 isn't a multiple of 67. Scanning candidate period
+    lengths catches a repeat regardless of how long the repeated unit is.
+    `min_period` is set high enough to not flag legitimate short repeats
+    (numbered list markers, table rules).
+    """
+    n = len(text)
+    upper = min(max_period, n // 2)
+    if upper < min_period:
+        return False
+    for period in range(upper, min_period - 1, -1):
+        if text[n - period:] == text[n - 2 * period:n - period]:
+            return True
+    return False
+
+
 class OllamaProvider(LLMProvider):
     """Ollama-based LLM provider for local model inference."""
 
@@ -41,6 +63,7 @@ class OllamaProvider(LLMProvider):
         temperature: float = 0.3,
         max_tokens: int = 4096,
         model_name: str | None = None,
+        num_ctx: int = 8192,
     ) -> str:
         """Generate text using Ollama."""
         await self._ensure_model()
@@ -61,7 +84,13 @@ class OllamaProvider(LLMProvider):
                         "options": {
                             "temperature": temperature,
                             "num_predict": max_tokens,
-                            "num_ctx": 8192,
+                            "num_ctx": num_ctx,
+                            # Local/quantized models are prone to degenerating into
+                            # repeating the same phrase once they lose the thread —
+                            # this discourages the sampler from re-picking recently
+                            # used tokens.
+                            "repeat_penalty": 1.15,
+                            "repeat_last_n": 256,
                         },
                     },
                 )
@@ -79,6 +108,7 @@ class OllamaProvider(LLMProvider):
         temperature: float = 0.3,
         max_tokens: int = 4096,
         model_name: str | None = None,
+        num_ctx: int = 8192,
     ):
         """Generate text completion as an async stream using Ollama."""
         import json
@@ -88,6 +118,13 @@ class OllamaProvider(LLMProvider):
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
         messages.append({"role": "user", "content": prompt})
+
+        # Repetition circuit breaker: once a local model starts looping it
+        # tends to cycle the same block of text verbatim rather than drifting,
+        # so a repeated window is a reliable "stuck" signal. Without this the
+        # request just runs silently to max_tokens with the UI looking hung.
+        generated = ""
+        last_check_len = 0
 
         try:
             async with httpx.AsyncClient(timeout=120.0) as client:
@@ -101,7 +138,9 @@ class OllamaProvider(LLMProvider):
                         "options": {
                             "temperature": temperature,
                             "num_predict": max_tokens,
-                            "num_ctx": 8192,
+                            "num_ctx": num_ctx,
+                            "repeat_penalty": 1.15,
+                            "repeat_last_n": 256,
                         },
                     },
                 ) as response:
@@ -112,10 +151,22 @@ class OllamaProvider(LLMProvider):
                         try:
                             data = json.loads(line)
                             content = data.get("message", {}).get("content", "")
-                            if content:
-                                yield content
                         except json.JSONDecodeError:
-                            pass
+                            continue
+                        if not content:
+                            continue
+                        generated += content
+                        yield content
+                        if len(generated) - last_check_len >= 50 and len(generated) >= 200:
+                            last_check_len = len(generated)
+                            if _is_stuck_repeating(generated):
+                                logger.warning("Ollama stream repetition loop detected — aborting stream early")
+                                yield (
+                                    "\n\n❌ Stopped: the model got stuck repeating "
+                                    "itself. Try a shorter, more specific request, "
+                                    "or select the exact text you want changed."
+                                )
+                                return
         except httpx.HTTPError as e:
             logger.error(f"Ollama streaming API error: {e}")
             raise RuntimeError(f"Ollama streaming API error: {e}")

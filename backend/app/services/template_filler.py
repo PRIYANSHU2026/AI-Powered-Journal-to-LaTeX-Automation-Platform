@@ -459,11 +459,16 @@ def fill_template(
     sections = classified.get("sections", [])
     author_elements = classified.get("author_elements", [])
 
-    # Build sections lookup
+    # Build sections lookup. First-non-empty-wins: if two sections ever share
+    # a type (e.g. a duplicate/misdetected "abstract"), a later empty one
+    # must never silently clobber a real, already-populated one.
     sections_by_type = {}
     for sec in sections:
-        sections_by_type[sec["type"]] = sec
-        
+        t = sec["type"]
+        existing = sections_by_type.get(t)
+        if existing is None or not (existing.get("content") or "").strip():
+            sections_by_type[t] = sec
+
     # Inject structural metadata into sections_by_type so templates can access them
     sections_by_type["tables"] = classified.get("tables", [])
     sections_by_type["figures"] = classified.get("figures", [])

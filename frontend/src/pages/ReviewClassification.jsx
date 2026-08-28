@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { latexAPI, projectsAPI, templatesAPI, uploadAPI } from '../api/client';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -13,6 +13,9 @@ import SmartToyIcon from '@mui/icons-material/SmartToy';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import FunctionsIcon from '@mui/icons-material/Functions';
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 
 const SECTION_TYPES = [
   { value: 'abstract', label: 'Abstract' },
@@ -65,6 +68,9 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
   const [showDocPreview, setShowDocPreview] = useState(false);
   const [documentId, setDocumentId] = useState(null);
   const [reextracting, setReextracting] = useState(false);
+  const [showBlueprint, setShowBlueprint] = useState(true);
+  const titleRef = useRef(null);
+  const authorsRef = useRef(null);
 
 
 
@@ -156,6 +162,32 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
   const handleAuthorsChange = (value) => {
     setClassified(prev => ({ ...prev, authors: value }));
   };
+
+  // Grow the Title/Authors boxes to fit their actual content instead of
+  // clipping it inside a fixed-height box — a fixed rows={3} textarea cut
+  // off the last author on any paper with more than 3 authors. Height is
+  // capped so a genuinely huge author list still scrolls instead of taking
+  // over the page.
+  const autoResize = (el, maxHeight) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    const needed = el.scrollHeight;
+    if (needed > maxHeight) {
+      el.style.height = `${maxHeight}px`;
+      el.style.overflowY = 'auto';
+    } else {
+      el.style.height = `${needed}px`;
+      el.style.overflowY = 'hidden';
+    }
+  };
+
+  useEffect(() => {
+    autoResize(titleRef.current, 150);
+  }, [classified?.title]);
+
+  useEffect(() => {
+    autoResize(authorsRef.current, 260);
+  }, [classified?.authors]);
 
   const addSection = () => {
     setClassified(prev => ({
@@ -385,9 +417,11 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
         <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary-400)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: '0.5rem' }}>
           Paper Title
         </label>
-        <input
+        <textarea
+          ref={titleRef}
           value={classified.title}
           onChange={(e) => handleTitleChange(e.target.value)}
+          rows={1}
           style={{
             width: '100%',
             padding: '0.625rem 0.75rem',
@@ -397,6 +431,9 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
             color: 'var(--text-primary)',
             fontSize: '1rem',
             fontWeight: 600,
+            resize: 'vertical',
+            fontFamily: 'inherit',
+            lineHeight: 1.4,
           }}
         />
       </div>
@@ -406,6 +443,7 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
           Authors
         </label>
         <textarea
+          ref={authorsRef}
           value={classified.authors}
           onChange={(e) => handleAuthorsChange(e.target.value)}
           rows={3}
@@ -421,6 +459,99 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
             fontFamily: 'inherit',
           }}
         />
+      </div>
+
+      {/* Document Blueprint: full hierarchical sequence as extracted from the
+          source (numbering-derived level + inherited/original category) —
+          the same structural blueprint fed to high-end reasoning models
+          (Qwen, DeepSeek, etc.) so they preserve nesting instead of
+          flattening it during full-paper generation. */}
+      <div style={{ marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+          <h3 style={{ fontSize: '1rem' }}>
+            <AccountTreeIcon fontSize="small" style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
+            Document Blueprint ({classified.sections.length})
+          </h3>
+          <button
+            onClick={() => setShowBlueprint(v => !v)}
+            className="btn btn-secondary"
+            style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+          >
+            {showBlueprint ? <ExpandLessIcon style={{ fontSize: 16 }} /> : <ExpandMoreIcon style={{ fontSize: 16 }} />}
+            {showBlueprint ? 'Collapse' : 'Expand'}
+          </button>
+        </div>
+        {showBlueprint && (
+          <div className="card" style={{ padding: '1rem' }}>
+            <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+              Full structural sequence in reading order — indentation reflects the source document's own heading numbering, never flattened. This is what a high-end reasoning model sees when planning a full-paper draft.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', maxHeight: 360, overflowY: 'auto' }}>
+              {classified.sections.map((sec, idx) => {
+                const level = sec.level || 1;
+                const color = SECTION_COLORS[sec.type] || '#94a3b8';
+                const typeLabel = SECTION_TYPES.find(t => t.value === sec.type)?.label || sec.type;
+                return (
+                  <div
+                    key={sec.id || idx}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      paddingLeft: `${(level - 1) * 1.25}rem`,
+                      padding: '0.3rem 0.4rem',
+                      borderRadius: 'var(--radius-sm)',
+                      fontSize: '0.78rem',
+                    }}
+                  >
+                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                    {sec.numbering && (
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.68rem', color: 'var(--text-muted)', flexShrink: 0 }}>
+                        {sec.numbering}
+                      </span>
+                    )}
+                    <span
+                      style={{
+                        color: 'var(--text-primary)',
+                        fontWeight: level === 1 ? 600 : 400,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {sec.heading || '(untitled)'}
+                    </span>
+                    <span
+                      style={{
+                        marginLeft: 'auto',
+                        fontSize: '0.62rem',
+                        padding: '0.1rem 0.4rem',
+                        borderRadius: 999,
+                        background: `${color}22`,
+                        border: `1px solid ${color}55`,
+                        color,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {typeLabel}
+                    </span>
+                    {sec.category_source === 'inherited' && (
+                      <span title="Category inherited from the nearest classified ancestor section" style={{ fontSize: '0.6rem', color: 'var(--text-muted)', flexShrink: 0 }}>
+                        ↳ inherited
+                      </span>
+                    )}
+                    {(sec.category_source === 'uncategorized' || (!sec.category_source && sec.type === 'other')) && (
+                      <span title="Could not be classified automatically — review manually" style={{ fontSize: '0.6rem', color: 'var(--color-warning)', flexShrink: 0 }}>
+                        ⚠ uncategorized
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Sections */}

@@ -72,14 +72,32 @@ Output ONLY valid JSON.
         return TransformationPlan()
 
     def _summarize_ir_for_llm(self, ir: DocumentIR) -> str:
-        """Create a compact graph summary for the LLM prompt."""
+        """Create a compact graph summary for the LLM prompt — a structural
+        blueprint of the whole document (section hierarchy + category first,
+        then the flat reading-order element list) so a high-capability
+        reasoning model can plan an accurate, structure-preserving mapping
+        instead of only seeing sections as an undifferentiated flat list.
+        """
         summary = []
         summary.append(f"Title: {ir.title}")
         summary.append(f"Total Authors: {len(ir.authors)}")
         summary.append(f"Total Figures: {len(ir.figures)}")
         summary.append(f"Total Tables: {len(ir.tables)}")
         summary.append(f"Total Equations: {len(ir.equations)}")
-        
+
+        if ir.sections:
+            summary.append(
+                "\nDOCUMENT BLUEPRINT (section hierarchy, in reading order — "
+                "indentation is the nesting level. This structure comes from "
+                "the source document's own numbering; preserve it exactly — "
+                "never flatten a subsection to top level or invent sections "
+                "that aren't listed here):"
+            )
+            for sec in sorted(ir.sections, key=lambda s: s.order):
+                indent = "  " * max(sec.level - 1, 0)
+                category = f" [category: {sec.section_type}]" if sec.section_type else " [category: uncategorized]"
+                summary.append(f"{indent}- {sec.heading}{category} (id: {sec.id}, level {sec.level})")
+
         summary.append("\nElements in Reading Order:")
         
         all_elements = []
