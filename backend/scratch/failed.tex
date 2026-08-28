@@ -51,13 +51,10 @@
 \@ifpackageloaded{natbib}{\setcitestyle{numbers}}{}
 \makeatother
 
-\title{LSRF: A Hybrid LSTM-Random Forest Model for Enhanced Salary Prediction in Data Science: A Novel Approach to Improving Accuracy and Interpretability}
-\author{Priyanshu Tiwari¹*, Himanshu Tiwari², S. Ambareesh³, Akshat Sharma⁴, and Rishabh Raj⁵
-¹Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru, India
-²Department of Computer Science and Information Engineering, National Taiwan University of Science and Technology, Taipei, Taiwan
-³Department of Artificial Intelligence and Machine Learning, Sir M. Visvesvaraya Institute of Technology, Bengaluru, India
-⁴Mifos Initiative, India
-⁵Department of Information Science and Engineering, India Sir M. Visvesvaraya Institute of Technology, Bengaluru, India}
+\title{The Latency of Organizations: Decision-to-Execution
+Time, the Coordination Tax, and the Boundary of the
+Firm in Orchestrated Human-AI Execution}
+\author{Bilal Shafi \and Priyanshu Tiwari \and Suraj Rammohan \and Ritwik Joshi}
 \begin{document}
 
 \let\WriteBookmarks\relax
@@ -156,9 +153,7 @@
 
 % Here goes the abstract
 \begin{abstract}
-This paper examines the multifaceted determinants of salary differentials in the fast-paced field of data science, proposing a novel hybrid model named LSRF (LSTM-Random Forest) to improve prediction accuracy and interpretability. Using a rich dataset containing variables such as experience, job type, company size, location, and remote work proportions, we aim to estimate and predict salary ranges while identifying key factors that influence compensation in this domain.
-Traditional machine learning models like Logistic Regression, Random Forest, and Gradient Boosting Classifier were initially employed, with the Gradient Boosting Classifier achieving the highest accuracy of 0.32. However, these models struggled to capture the complex, non-linear relationships inherent in the dataset. To overcome these limitations, we introduce the LSRF model, which leverages the temporal learning capabilities of LSTM and the ensemble learning strengths of Random Forest. This hybrid approach not only improves accuracy but also provides deeper insights into feature importance, enabling a more nuanced understanding of salary determinants.
-Our proposed LSRF model demonstrates superior performance, achieving an accuracy of 0.42, significantly outperforming the baseline models. The model also incorporates a robust pseudocode framework for training and validation, ensuring transparency and reproducibility. This study offers actionable insights for both individuals and organizations, providing a systematic approach to understanding salary patterns and laying a strong foundation for future research in salary prediction models. The LSRF model represents a significant advancement in the field, combining the strengths of deep learning and ensemble methods to deliver more accurate and interpretable predictions.
+This is an abstract for a paper.
 \end{abstract}
 
 % Use if graphical abstract is present
@@ -185,943 +180,1879 @@ Our proposed LSRF model demonstrates superior performance, achieving an accuracy
 % Main text
 
 % SOURCE: section_other
-\subsubsection{Indexed Terms:- Data Science, SalariesPrediction,Machine Learning in Salary Analysis,Logistic Regression in Data Science,Random Forest for Salary Forecasting,Gradient Boosting Classifier in Salary Prediction,Experience Level and Salary Trends}
-\label{sec:indexed_terms_data_science_salariesprediction_machine_learning_in_salary_analysis_logistic_regression_in_data_science_random_forest_for_salary_forecasting_gradient_boosting_classifier_in_salary_prediction_experience_level_and_salary_trends}
+\section{June 2026}
+\label{sec:june_2026}
+% SOURCE: paragraph_001
+A modern organization can make a decision in seconds. Turning that decision into completed
+work routinely takes hours or days. The interval between the two is consumed not by the
+work itself but by the coordination of the work: drafting the communications, assigning the
+tasks, updating the records, chasing the status, and carrying context by hand across systems
+that do not share it. Every performance domain that came to matter eventually acquired
+a defining latency unit. Networks have round-trip time, the web has page load, databases
+have query latency, markets have execution latency. Organizational execution, the process
+by which intent becomes completed action, never did. This paper supplies one.
+The absence is not an accident of neglect; until recently there was little one could do
+about the quantity, so there was little reason to measure it. Enterprises operate across ten
+to twenty disconnected systems for communication, knowledge, customer records, projects,
+and analysis, and human workers serve as the integration layer that carries state between
+them. Teams feel perpetually busy while output stalls, a modern echo of the productivity
+paradox [5]. The arrival of AI agents that can plan, act, and maintain state changes the
+situation: the coordination layer of an organization is, for the first time, an engineering
+surface. What can be engineered should be measured, and what is measured needs a unit.
+We name the unit decision-to-execution latency (DEL), the elapsed time between the
+definition of an objective and the completion of every action it requires, and we pair it with
+the coordination tax  τ , the fraction of organizational effort consumed by coordination rather
+than by productive work. Section 3 shows that the two are projections of the same underlying
+quantity, the density and delay of handoffs, one measured in effort and one in time. Naming
+the quantity reframes the problem. The dominant framing treats tool fragmentation as a
+feature gap to be closed with integrations or another assistant. The latency framing treats
+it as a cost with measurable structure, a floor, and, through the economic theory of the
+firm, structural consequences: Coase [6] argued that internal coordination cost is what sets
+the boundary of the firm, so a technology that compresses that cost does not merely make
+existing firms faster. It changes which functions a team of a given size can operate at all.
+The paper investigates three questions.  RQ1:  can an orchestration system reduce DEL
+on standardized business workflows from tens of minutes to single-digit seconds while com-
+pleting the overwhelming majority of workflows without human correction?
+RQ2:  can
+meaningful human oversight be preserved at that speed, and what does the resulting in-
+tervention profile reveal about where human judgment is genuinely required?  RQ3:  which
+architectural components carry the latency reduction, and what does governance cost?
+The answers, in brief: yes, with a mean measured DEL of 6.6 seconds across nine workflow
+types; yes, with a 3.2 percent intervention rate concentrated on missing information and
+consequential choices, which is precisely the profile a well-drawn boundary of judgment
+should have; and, unexpectedly, governance costs nothing in net. Removing the oversight
+layer in our ablation made the system 24 percent slower while nearly tripling interventions,
+because structured checkpoints prevent the rework that unstructured errors cause. We call
+the resulting principle bounded autonomy and argue it is the performance-maximizing design,
+not the cautious one.
+Our contributions are as follows. We formalize DEL and the coordination tax as mea-
+surable constructs, with a decomposition that connects them (Section 3).
+We derive a
 
-% SOURCE: table_001
-\begin{table}[htbp]
-\centering
-\caption{Comparative Analysis of Literature Survey}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llll}
-\toprule
-Reference & Methodology & Merits & Demerits \\
-\midrule
-{} Vemulapati et al. [16] & Deep learning models (LSTM, Stacked LSTM, Bidirectional LSTM, ConvLSTM). & Handles sequential/spatial-temporal data; captures long-term dependencies. & Computationally intensive; sensitive to hyperparameters; requires large data. \\
-{} Putra et al. [17] & Random Forest, Gradient Boosting Tree (GBT), Decision Tree, Naïve Bayes. & High accuracy (GBT: 88.81\%); handles diverse data types. & Struggles with imbalanced data; lacks interpretability (GBT). \\
-{} Lazaga et al. [18] & CART and ANN models for fiber optic demand prediction. & Interpretable feature importance (CART); handles non-linear relationships. & ANN lacks interpretability; CART prone to overfitting. \\
-{} Chandrakant et al. [19] & VR/AR/MR integration with IoT and business systems. & Enhances data visualization, real-time monitoring, and user interaction. & Latency, scalability, and hardware limitations. \\
-{} Guo et al. [20] & BP Neural Network (BPNN) for university HRM systems. & High accuracy (<5\% error); handles non-linear relationships. & Slow convergence; prone to local minima. \\
-{} Peña et al. [21] & Soft computing (evolutionary algorithms) for content generation in games. & Generates adaptive content; balances player skills and salaries. & Bias in game dynamics; lacks wage negotiation mechanisms. \\
-{} Wang et al. [22] & Adam-optimized DNN with Word2vec and LDA for salary prediction. & High accuracy (96.71\%); scalable for real-time predictions. & Long response times under high concurrency; relies on web-crawled data. \\
-{} Sun et al. [23] & Cooperative Composition Neural Network (SSCN) for job skill valuation. & Quantifies skill value dynamically; highly interpretable. & Relies on limited recruitment platform data; lacks ground truth validation. \\
-{} Tran et al. [24] & Difference-in-Differences (DID) model for teacher salary structures. & Provides nuanced insights into salary structures and retention. & District-level data may mask individual dynamics; potential selection bias. \\
-{} Li et al. [25] & Hybrid model (MLE, Jeffreys prior, KL risk function, GMM) for salary prediction. & Improved accuracy; reduced complexity; robust to multimodal data. & Requires optimization for specific datasets; limited interpretability. \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
+% SOURCE: section_introduction
+\section{Introduction}
+\label{sec:introduction}
+% SOURCE: paragraph_002
+2
+% SOURCE: paragraph_003
+firm-boundary hypothesis from transaction-cost economics, giving orchestration a testable
+structural prediction rather than only an efficiency claim. We give the first formal definition
+of a business orchestration system as a category of software (Definition 3) and instantiate it
+in a six-component architecture evaluated under real operating conditions, including a con-
+tinuous self-deployment in which the system runs its own developer’s operations and vertical
+instantiations for direct-to-consumer commerce and accessible public-facing service delivery.
+We establish the bounded-autonomy result empirically and state it as a proposition about
+the latency-minimizing level of governance. We report all results with an explicit threats-to-
+validity analysis, propose a population-scale coordination index as the measurement program
+for the theory, and close with five open problems that define the research field this paper
+intends to start. Throughout, we hold to one discipline: a unit is only useful if others can
+trust it, so we separate what the data support from what the framing inflates at every point
+where the two diverge.
+% SOURCE: paragraph_004
+The intellectual foundations of this paper are ninety years old.
+Coase [6] explained the
+existence and extent of firms by the cost of coordinating activity inside them relative to
+transacting for it in the market. Simon [23] recast organizations as information-processing
+systems whose performance is bounded by the attention and rationality of their members,
+and located the irreducible core of management in judgment under those bounds.
+Gal-
+braith [11] made the mechanism explicit: coordination cost grows with task uncertainty,
+and organizational structure is the design response to information load. Malone, Yates, and
+Benjamin [17] showed that when information technology lowers coordination cost, economic
+activity reorganizes around the new cost structure. Williamson [26] supplied the governance
+conditions under which internalizing an activity dominates contracting for it.
+This lineage theorized coordination cost but could rarely observe it directly; the quantity
+lived in case studies and survey proxies. The present paper continues the lineage with a
+measurement claim: the cost these authors reasoned about can now be observed as latency,
+at the level of the individual workflow, because the coordination layer itself has become
+instrumented and executable. DEL is the information-processing view of the firm expressed
+as a number with a unit.
+% SOURCE: paragraph_005
+Modern systems work provides the components.
+Multi-agent systems research has long
+studied coordination among autonomous entities [27, 13], and large language models have
+produced a generation of capable agents [25, 29], with frameworks such as AutoGen [28],
+CrewAI, and LangGraph supplying infrastructure for agent teams. Workflow research for-
+malized business-process modeling and execution [24, 10]. Human-AI collaboration research
+examined AI as tool, teammate, and decision support [21, 8], and knowledge-management
+research examined the capture of organizational knowledge [1, 19].
 
+% SOURCE: section_literature_review
+\section{Background}
+\label{sec:background}
+% SOURCE: paragraph_006
+and Related Work
 
-% SOURCE: figure_001
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_001.png}
-\caption{Job Distribution between(Management , Data Architecture , Machine learning , other , Data science , Data Engineering )}
-\label{fig:figure_001}
-\end{figure}
+% SOURCE: section_literature_review
+\subsection{The Information-Processing Lineage}
+\label{sec:the_information_processing_lineage}
+% SOURCE: paragraph_007
+\subsection{General Principles of Literature Review}
+% SOURCE: paragraph_008
+The literature review is a crucial component of any research paper, as it provides an overview of the existing knowledge in a particular field and serves as a foundation for the rest of the paper. A well-structured literature review can help to identify gaps in current research, highlight areas of agreement among researchers, and provide a framework for the proposed study.
+% SOURCE: paragraph_009
+\subsection{Types of Literature Reviews}
+% SOURCE: paragraph_010
+There are several types of literature reviews, including:
+% SOURCE: paragraph_011
+\begin{itemize}
+    \item Systematic review: This type of literature review involves a comprehensive search of multiple databases to identify relevant studies.
+    \item Meta-analysis: This type of literature review involves combining the results of multiple studies to draw conclusions.
+    \item Narrative review: This type of literature review provides an overview of the existing knowledge in a particular field, often with a focus on the gaps and limitations of current research.
+% SOURCE: paragraph_012
+\end{itemize}
+% SOURCE: paragraph_013
+\subsection{Importance of Literature Reviews}
+% SOURCE: paragraph_014
+Literature reviews are essential for several reasons:
+% SOURCE: paragraph_015
+\begin{itemize}
+    \item They provide an overview of the existing knowledge in a particular field.
+    \item They help to identify gaps in current research and highlight areas of agreement among researchers.
+    \item They serve as a framework for the proposed study, providing a clear direction and focus.
+\end{itemize}
 
+% SOURCE: section_literature_review
+\subsection{Orchestration and Agent Systems}
+\label{sec:orchestration_and_agent_systems}
+% SOURCE: paragraph_016
+3
+% SOURCE: paragraph_017
+Applied orchestration research has advanced in parallel, sector by sector. Dynamic ser-
+vice orchestration on workflow engines such as JBPM addressed the maintenance burden of
+traditional platforms, with a queuing approach to allocation reported at 91 percent correct-
+ness [16], though without native AI integration or a unified communication-and-execution
+layer. Hybrid agent-and-process architectures were demonstrated for industrial IoT supply
+chains [14] but stayed within that domain. Context-aware ontologies supported reconfig-
+urable service orchestration and personalized decision support [15]; aspect-oriented tech-
+niques separated cross-cutting concerns from core process logic in web-service orchestration
+[7]; cloud-hosted business intelligence narrowed the gap between strategy and IT realization
+while remaining analytical rather than operational [9]; and 5G service orchestration surfaced
+lifecycle, security, and integration principles at the network layer [22] that we adapt to the
+business layer.
+% SOURCE: paragraph_018
+Across these literatures, multi-agent coordination, workflow orchestration, human-AI collab-
+oration, and knowledge management are treated in isolation, and none formalizes the latency
+of organizational execution as the quantity to optimize. Table 1 positions representative re-
+cent work and the gap each leaves open. The gap is not a missing feature but a missing
+synthesis: no prior framework orchestrates humans, agents, workflows, and organizational
+knowledge in one execution environment, measured by one unit, under one theory of what
+compressing that unit does to the organization.
 
-% SOURCE: equation_001
+% SOURCE: section_other
+\section{Source
+Focus
+Contribution
+Gap addressed here}
+\label{sec:source_focus_contribution_gap_addressed_here}
+% SOURCE: paragraph_019
+Agent framework with-
+out
+unified
+business-
+system
+integration
+(CRM, chat, docs)
+Alqahtani
+and
+Kumar (2025)
+Generative
+AI
+for
+cybersecu-
+rity
+% SOURCE: paragraph_020
+Security-specific;
+no
+process orchestration or
+human-AI workforce
+Mohammadi
+et
+al. (2025)
+Patent-network
+analysis of gen-
+erative AI
+% SOURCE: paragraph_021
+Maps
+20,000+
+patents
+and technology trends
+Descriptive
+mapping;
+no actionable orchestra-
+tion system
+Shahin
+et
+al.
+(2025)
+Generative AI in
+manufacturing
+Cases in design,
+main-
+tenance, quality, supply
+chain
+
+% SOURCE: section_other
+\subsection{The Synthesis Gap}
+\label{sec:the_synthesis_gap}
+% SOURCE: paragraph_022
+Alva
+and
+Pandey (2026)
+Holistic agentic
+AI framework
+Persistent
+memory,
+se-
+mantic routing, modular
+orchestration
+% SOURCE: paragraph_023
+4
+% SOURCE: paragraph_024
+Review of GAN and VAE
+methods for offensive and
+defensive use
+% SOURCE: paragraph_025
+Manufacturing-specific;
+does not address SMB
+coordination overhead
+% SOURCE: paragraph_026
+This section develops the formal core of the paper. We define the two primitives, derive
+the relationship between them, state the firm-boundary hypothesis with the inequality that
+moves, identify the floor toward which latency compresses, and state the bounded-autonomy
+proposition that the evidence of Section 7 will test.
+% SOURCE: paragraph_027
+Definition 1  (Decision-to-execution latency) .  DEL is the elapsed time between the definition
+of an objective and the completion of all actions the objective requires:
+% SOURCE: paragraph_028
+For workflows whose actions execute in parallel, DEL is measured to the completion of the
+last action.
+% SOURCE: paragraph_029
+Any workflow decomposes into productive steps and the handoffs between them. Let
+W  denote the inherent work time of a workflow, the time consumed by computation, by
+genuinely required human judgment, and by external waits that no coordination technology
+can remove, and let  h j  denote the delay at the  j -th of  m  handoffs: queueing for a person’s
+attention, re-establishing context, switching tools, seeking status. Then
+% SOURCE: paragraph_030
+In a fragmented organization  m  is large and each handoff waits on human attention,
+so the expected handoff delay is measured in minutes to days while  W  for routine business
+workflows is measured in seconds to minutes. The sum of handoff delays therefore dominates:
+manual DEL is, to first order, a property of an organization’s coordination structure rather
+than of its work.
+% SOURCE: paragraph_031
+Definition 2  (Coordination tax) .  The coordination tax  τ  is the fraction of total organiza-
+tional effort consumed by coordination rather than by productive work:
+% SOURCE: paragraph_032
+The two primitives are projections of the same object.
+The handoffs that appear in
+Equation (1) as elapsed time appear in Definition 2 as effort: every  h j  is simultaneously a wait
+on the clock and a demand on someone’s attention. Define the latency share  $\lambda$  =   P   h j / DEL,
+the fraction of a workflow’s elapsed time attributable to handoffs. Then  τ  and  $\lambda$  are the
+effort projection and the time projection of the same handoff structure, and both go to zero
+together as handoffs are automated. This is why one instrument can measure both, and why
+compressing one compresses the other.
+
+% SOURCE: equation_001 (inline)
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-(D={Xi,yi}i=1n)
+j =1
+h j .
 $}
+\tag{1}
 \label{eq:equation_001}
 \end{equation}
 
 
-% SOURCE: section_introduction
-\subsubsection{INTRODUCTION}
-\label{sec:introduction}
-% SOURCE: paragraph_001
-\subsection{Background and Motivation}
-% SOURCE: paragraph_002
-The field of data science has emerged as a cornerstone of innovation, driving decision-making and value creation across industries such as technology, finance, healthcare, and e-commerce. This growth has led to an unprecedented demand for skilled professionals, accompanied by significant variations in salary structures influenced by multiple factors. Understanding these salary trends is crucial for aspiring professionals seeking to navigate career opportunities and for organizations aiming to attract and retain top talent in an increasingly competitive landscape.
-% SOURCE: paragraph_003
-\subsection{Study Objectives}
-% SOURCE: paragraph_004
-This study delves into the intricate dynamics of salary determination within the data science profession, focusing on key variables such as experience level, employment type, job title, company size, geographical location, and the rise of remote work. Each of these factors contributes uniquely to shaping salary outcomes, reflecting broader trends in the global economy, labor market, and organizational priorities.
-% SOURCE: paragraph_005
-\subsection{Methodology}
-% SOURCE: paragraph_006
-To address these complexities, we employ advanced machine learning techniques, including Logistic Regression, Random Forest, and Gradient Boosting Classifier. These models are particularly suited for analyzing datasets that combine categorical and numerical features, offering robustness against overfitting and the ability to capture non-linear relationships. Beyond prediction, these models enable us to assess feature importance, providing valuable insights into the relative impact of various factors on salary levels.
-% SOURCE: paragraph_007
-\subsection{Results}
-% SOURCE: paragraph_008
-The motivation behind this analysis extends beyond prediction accuracy. By systematically evaluating salary trends, we aim to equip professionals with actionable insights to make informed career decisions and help organizations design competitive compensation structures. Additionally, this study contributes to the broader understanding of how technological advancements, shifts in work culture, and economic fluctuations influence wage structures in the data science domain.
-% SOURCE: paragraph_009
-\subsection{Conclusion}
-% SOURCE: paragraph_010
-Through this analysis, we seek to bridge the gap between data-driven insights and practical applications, offering a comprehensive perspective on the salary trajectories of data science professionals. This research also lays a foundation for future investigations into salary trends, enabling deeper exploration of the interplay between evolving market dynamics and individual professional attributes.
-% SOURCE: paragraph_011
-\subsection{Related Work}
-% SOURCE: paragraph_012
-Previous research on salary prediction has employed a variety of machine learning and statistical techniques to analyze the relationship between socio-demographic factors, experience, and income. Satpute et al. [1] explored the use of Multiple Linear Regression (MLR) and Random Forest Regression (RFR) for predicting employee salaries, highlighting RFR's superior ability to capture non-linear relationships compared to MLR. However, they identified limitations in handling imbalanced datasets and unstructured data, such as job descriptions, and called for more globally applicable models.
-% SOURCE: paragraph_013
-Wang et al. [2] utilized regression models like Ridge and Lasso to address multicollinearity in salary prediction, noting that while these models improved accuracy, their linear assumptions limited their ability to capture real-world complexities.
-% SOURCE: paragraph_014
-B. C. M et al. [3] compared Logistic Regression with a Novel Gated Residual Neural Network (NGRNN) for income prediction, with NGRNN achieving significantly higher accuracy (95.46\%) compared to Logistic Regression (74\%). They emphasized the trade-off between interpretability and performance in complex datasets.
-% SOURCE: paragraph_015
-Niknejad et al. [4] analyzed data professional salaries, noting that non-linear models like Polynomial Regression and Decision Trees outperformed linear models in capturing complex salary trends. They identified gaps in handling imbalanced data and integrating unstructured data like job descriptions.
-% SOURCE: paragraph_016
-Stoilova et al. [5] applied time series models like ARIMA for salary prediction, emphasizing the need for advanced techniques to handle geographical and cultural variations in salary trends.
-% SOURCE: paragraph_017
-Sukumar et al. [6] enhanced salary projections using supervised machine learning, deploying models like Decision Trees and Random Forests, and stressed the importance of interpretability and handling imbalanced datasets.
-% SOURCE: paragraph_018
-Huang et al. [7] integrated knowledge graphs with Large Language Models (LLMs) for salary analytics, achieving improved interpretability and accuracy. However, they noted computational challenges and the need for diverse datasets.
-% SOURCE: paragraph_019
-Rafif et al. [8] leveraged XGBoost for NBA salary classification, identifying key performance metrics like Value Over Replacement Player (VORP) as significant predictors. They highlighted the need for advanced metrics and improved model robustness.
-% SOURCE: paragraph_020
-Mittal et al. [9] analyzed data scientist salaries using machine learning, noting the superiority of ensemble methods like Random Forests. They emphasized the need for real-world applicability and interpretability.
-% SOURCE: paragraph_021
-N. P et al. [10] used machine learning to predict IPL player costs, identifying batting average and strike rate as key predictors. They suggested incorporating social media sentiment and injury history for improved accuracy.
-% SOURCE: paragraph_022
-Aheer et al. [11] combined Geometric Brownian Motion (GBM) with Feedforward Neural Networks (FFNN) for stock price prediction and portfolio optimization, highlighting the potential of integrating additional data sources like social media sentiment.
-% SOURCE: paragraph_023
-Golande et al. [12] applied machine learning to predict employee attrition, with Random Forests achieving high accuracy. They emphasized the need for retention strategies and real-time datasets.
-% SOURCE: paragraph_024
-Zhang et al. [13] developed machine learning models for online recruitment fraud detection, achieving high accuracy with ensemble methods. They called for improved model robustness and scalability.
-% SOURCE: paragraph_025
-Recilla et al. [14] used Genetic Algorithms (GAs) for employee turnover prediction, demonstrating their effectiveness in feature selection. They suggested hybrid models for future research.
-% SOURCE: paragraph_026
-Arromrit et al. [15] applied supervised machine learning to predict employee turnover, identifying factors like salary and workload as key predictors. They highlighted challenges with imbalanced datasets and generalizability.
+% SOURCE: section_other
+\section{A Theory of Organizational Latency}
+\label{sec:a_theory_of_organizational_latency}
 
-% SOURCE: figure_002
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_002.png}
-\caption{Probability Plot  ordered value or Theoretical Value.}
-\label{fig:figure_002}
-\end{figure}
+% SOURCE: section_other
+\subsection{Two Primitives and Their Common Structure}
+\label{sec:two_primitives_and_their_common_structure}
+% SOURCE: paragraph_033
+DEL =  T exec  - T dec .
 
+% SOURCE: section_other
+\section{DEL =  W  +}
+\label{sec:del_w}
+% SOURCE: paragraph_034
+τ  =
+C coord
+% SOURCE: paragraph_035
+with  τ  $\in$ [0 ,  1] .
+% SOURCE: paragraph_036
+5
+% SOURCE: paragraph_037
+m
+X
+% SOURCE: paragraph_038
+C coord  +  C prod
+,
+% SOURCE: paragraph_039
+The coordination tax discounts nominal capacity. A team of nominal productive capacity
+K  that loses fraction  τ  of its effort to coordination operates at an effective scale of
+% SOURCE: paragraph_040
+As  τ  falls toward zero, effective scale approaches nominal capacity: the team operates at the
+full strength of its headcount rather than at a coordination-discounted fraction of it. The
+interesting economics, however, are not in the level but in the boundary this level controls.
+% SOURCE: paragraph_041
+Transaction-cost economics gives the boundary condition. A team internalizes a business
+function  f  when the cost of coordinating it internally is below the cost of obtaining it in the
+market [6, 26]:
+C int ( f )  < C mkt ( f ) .
+(3)
+% SOURCE: paragraph_042
+An orchestration layer that removes fraction  ρ  of internal coordination cost rescales the
+left side. The set of functions a team can profitably internalize becomes
+% SOURCE: paragraph_043
+which is monotonically increasing in  ρ : every point of coordination cost removed strictly
+enlarges the set of functions available to a team of fixed size. Malone, Yates, and Benjamin
+[17] established the pattern for an earlier generation of information technology, showing that
+cheaper coordination reorganizes activity between hierarchies and markets. Orchestration
+applies the same force from inside the firm.
+% SOURCE: paragraph_044
+Hypothesis 1  (Firm boundary) .  For a fixed team, lowering internal coordination cost
+through orchestration increases the number of business functions the team can operate at
+acceptable quality without adding headcount, raising its effective operating scale toward that
+of a substantially larger conventionally coordinated organization.  Prediction:  teams adopting
+orchestration expand the set of functions they run in-house at constant headcount, and the
+expansion is increasing in the compression  ρ  they achieve.
+% SOURCE: paragraph_045
+The hypothesis is falsifiable and quantitative: its empirical form is the elasticity of func-
+tion count with respect to  τ . The present study measures the compression directly and
+observes the expansion only qualitatively (Section 8.2); the population-scale program that
+can estimate the elasticity is defined in Sections 8.5 and 10.
+% SOURCE: paragraph_046
+Equation (1) implies an asymptote. As handoffs are automated,   P   h j  $\rightarrow$ 0 and DEL  $\rightarrow$ W .
+The inherent work time  W  itself decomposes into machine time, which is milliseconds, and
+the time of genuinely required human judgment, which is not compressible by coordination
+technology and should not be. The limit is therefore sharp:
 
 % SOURCE: equation_002
 \begin{equation}
 \resizebox{\columnwidth}{!}{$ \displaystyle
-( n ):
+S eff  =  K  ·  (1   -  τ ) .
 $}
+\tag{2}
 \label{eq:equation_002}
 \end{equation}
 
 
 % SOURCE: section_other
-\subsubsection{4.5. Description of LSRF Pseudocode}
-\label{sec:4_5_description_of_lsrf_pseudocode}
-% SOURCE: paragraph_027
-The LSRF (LSTM-Random Forest) model integrates Long Short-Term Memory (LSTM) networks and Random Forest (RF) for robust salary prediction. Initially, the dataset undergoes normalization and is split into training and testing sets. An LSTM network, comprising two hidden layers (64 and 32 units) with dropout regularization, is trained to capture temporal dependencies in sequential data. The LSTM’s hidden states are extracted as temporal features, which are concatenated with the original input features to form an enhanced feature set. A Random Forest model, configured with 100 trees and a maximum depth of 10, is then trained on this augmented dataset to predict salaries. Performance is evaluated using metrics such as Mean Absolute Error (MAE), Mean Squared Error (MSE), and R-squared (R²). Feature importance analysis from the RF identifies key predictors [27], while the finalized hybrid model is deployed for real-time salary estimation, leveraging the complementary strengths of LSTM’s temporal pattern recognition and RF’s non-linear regression capabilities.
-% SOURCE: paragraph_028
-Pseudocode:
-% SOURCE: paragraph_029
-The LSRF model is implemented using the following pseudocode, which outlines the key steps in the workflow:
-% SOURCE: paragraph_030
-\textbf{Pseudocode for LSRF (LSTM-Random Forest) Model}
-% SOURCE: paragraph_031
-\textbf{Step 1: Data Preprocessing}
-% SOURCE: paragraph_032
-\textbf{Step 2: LSTM Model Training}
-% SOURCE: paragraph_033
-\textbf{Step 3: Feature Extraction using LSTM}
-% SOURCE: paragraph_034
-\textbf{Step 4: Random Forest Model Training}
-% SOURCE: paragraph_035
-\textbf{Step 5: Model Evaluation}
-% SOURCE: paragraph_036
-\textbf{Step 6: Feature Importance Analysis}
-% SOURCE: paragraph_037
-\textbf{Step 7: Model Deployment}
-% SOURCE: paragraph_038
-\textbf{End of Pseudocode}
-% SOURCE: paragraph_039
-4.6. Feature Normalization
-% SOURCE: paragraph_040
-4.7. Evaluation Metrics
-% SOURCE: paragraph_041
-Model performance is evaluated using the following metrics in Equation (11),(12) and (13):
-
-% SOURCE: equation_011 (inline)
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-Ly,y=1ni=1nEyi,yi(E)
-$}
-\label{eq:equation_011}
-\end{equation}
-
-% SOURCE: paragraph_042
-By formulating the problem with these equations and implementing the specified models, this study aims to accurately predict salary outcomes while uncovering key insights into the data science profession.
-% SOURCE: paragraph_043
-5.1. Data Cleaning and Transformation
-% SOURCE: paragraph_044
-5.2. Adjusting Salaries for Inflation
-% SOURCE: paragraph_045
-To ensure fair comparison across years, salaries were adjusted to 2023 values using defined inflation rates for the US and global currencies in Equation (14) .
-
-% SOURCE: equation_014 (inline)
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-(fmX)is the(m)-th model,(η)(gmX)
-$}
-\label{eq:equation_014}
-\end{equation}
-
-% SOURCE: paragraph_046
-Where:
-% SOURCE: paragraph_047
-5.3. Univariate Analysis
-% SOURCE: paragraph_048
-5.4. Salary Distribution Analysis
-% SOURCE: paragraph_049
-Where:
-% SOURCE: paragraph_050
-5.5. Bivariate Analysis
-% SOURCE: paragraph_051
-5.6. Visualization and Statistical Summaries
-% SOURCE: paragraph_052
-This methodology ensures a comprehensive analysis of the dataset, providing actionable insights while ensuring accuracy through inflation adjustments and clear categorization.
+\subsection{Effective Operating Scale}
+\label{sec:effective_operating_scale}
 
 % SOURCE: section_other
-\subsubsection{5.7. Tools and Technologies}
-\label{sec:5_7_tools_and_technologies}
-% SOURCE: paragraph_053
-In this study, we employed a suite of modern tools and libraries to facilitate robust data analysis, insightful visualizations, and accurate machine learning predictions as shown in Table 2. Below is a detailed description of the key technologies and their roles in the research workflow:
+\subsection{The Firm-Boundary Hypothesis}
+\label{sec:the_firm_boundary_hypothesis}
 
-% SOURCE: table_002 (inline)
-\begin{table}[htbp]
+% SOURCE: section_other
+\subsection{The Floor of Latency}
+\label{sec:the_floor_of_latency}
+% SOURCE: paragraph_047
+6
+% SOURCE: paragraph_048
+F ( ρ ) =  { f  : (1  - ρ )  C int ( f )  < C mkt ( f ) }  ,
+(4)
+% SOURCE: paragraph_049
+In the limit of full orchestration, the residual latency of an organization is the
+latency of its judgment.
+% SOURCE: paragraph_050
+This is Simon’s [23] boundary expressed as a limit: what remains when coordination is
+removed is exactly the domain that bounded rationality reserves for human decision. The
+claim has an observable signature. If a system approaches the floor, its residual human
+interventions should concentrate on missing information and consequential choices rather
+than on routine handling, and its latency should track the work content of tasks rather than
+their coordination structure. Sections 6.2 and 7.1 test both signatures.
+% SOURCE: paragraph_051
+The conventional assumption in enterprise AI is that oversight trades against speed: every
+checkpoint is a delay, so the fastest system is the least governed one. The decomposition
+above suggests otherwise. Governance affects latency through two channels of opposite sign:
+checkpoints add oversight delay per action, but they also intercept errors, missing inputs,
+and out-of-scope actions before those propagate into rework, ad hoc escalation, and repeated
+execution, all of which re-enter Equation (1) as additional handoffs.
+% SOURCE: paragraph_052
+Proposition 1  (Bounded autonomy) .  Let  G  denote the level of governance, with per-action
+oversight delay increasing in  G  and downstream rework decreasing in  G . System-level latency
+L ( G )  is the sum of the two.
+If at  G  = 0  the marginal rework prevented by additional
+governance exceeds the marginal oversight delay it adds, then  L  is decreasing at zero and
+attains its minimum at some interior  G ∗ >  0 : the latency-minimizing system is a governed
+one. Adoption, which increases in  G  through trust, reinforces the same conclusion at the
+level of realized organizational value.
+% SOURCE: paragraph_053
+Proposition 1 turns governance from an ethical constraint into a performance parameter
+with an optimum. Section 7 reports the ablation that tests it: in our deployments, removing
+governance raised system latency by 24 percent, placing the observed optimum strictly away
+from zero.
+% SOURCE: paragraph_054
+The theory requires an instrument, and the instrument defines a category. We state the
+category first, because the definition, not any single product feature, is what separates
+orchestration from the adjacent classes of software it is commonly confused with.
+% SOURCE: paragraph_055
+Definition 3  (Business orchestration system) .  A business orchestration system is an execu-
+tion environment that (i) accepts objectives rather than instructions, (ii) decomposes them
+into actions executed across humans, AI agents, and existing tools while maintaining shared
+state across all of them, (iii) accumulates organizational memory that compounds across exe-
+cutions, and (iv) operates under bounded autonomy, escalating to human authority at defined
+judgment points. A system lacking any one property falls into an adjacent class: without (i)
+it is a workflow tool, without (ii) an assistant, without (iii) an automation script, and without
+(iv) an ungoverned agent.
+
+% SOURCE: section_other
+\subsection{Bounded Autonomy}
+\label{sec:bounded_autonomy}
+
+% SOURCE: section_other
+\section{System Architecture}
+\label{sec:system_architecture}
+% SOURCE: paragraph_056
+7
+% SOURCE: paragraph_057
+BOS instantiates the definition as a modular system designed to minimize the coordina-
+tion tax by collapsing the handoffs between communication, task management, knowledge,
+and execution into one orchestrated loop. Design principles were derived from three months
+of observational analysis of five agency teams of ten to fifty employees, documenting work-
+flow fragmentation, tool-switching frequency, and manual coordination. Four requirements
+emerged: a single conversation layer as the primary interface, unified task and data man-
+agement, native AI-agent execution, and bidirectional integration with existing tools.
+% SOURCE: paragraph_058
+\begin{itemize}
+\item iWork (AI workspace layer).  A research, drafting, and execution environment em-
+\end{itemize}
+bedded in the workspace. Replaces standalone research tools by bringing AI capability
+into the workflow context, with output saved and source-attributed automatically.
+% SOURCE: paragraph_059
+\begin{itemize}
+\item BOS Chat (conversation-to-action layer).  Real-time channels, threads, file shar-
+\end{itemize}
+ing, and voice or video. Messages are parsed for intent and can trigger actions through
+natural-language pipelines. Agents operate inside channels, and conversations become
+tasks, follow-ups, and updates.
+% SOURCE: paragraph_060
+\begin{itemize}
+\item Project Fx (unified task and CRM layer).  Tasks, deal records, pipeline, and
+\end{itemize}
+workflow automation, created and updated from chat activity and agent actions rather
+than manual entry.
+% SOURCE: paragraph_061
+\begin{itemize}
+\item Agent Mesh (deployable workforce).  A no-code interface for configuring agents by
+\end{itemize}
+goals, permitted actions, permissions, and triggers. Preconfigured agents cover Sales,
+Operations, Communications, Finance, Support, Customer Experience, and Avatar
+services.
+% SOURCE: paragraph_062
+\begin{itemize}
+\item Orchestrator (coordination layer).  Reads an objective, decomposes it into a se-
+\end{itemize}
+quenced action plan, routes each step to the correct agent or person, and maintains
+state across the full conversation thread. Engineering latency target is sub-500 ms for
+standard routing actions.
+% SOURCE: paragraph_063
+\begin{itemize}
+\item Knowledge Graph (organizational memory).  Maps people, decisions, conversa-
+\end{itemize}
+tions, tasks, and relationships, updating in real time so context does not have to be
+re-supplied. This compounding memory is the primary source of durable advantage
+and, as Section 8.6 develops, the substrate from which an organization-specific model
+can be distilled.
+% SOURCE: paragraph_064
+A shared storage layer, Data Drive, underlies the six components, holding files, records,
+and audit logs under the permission model of Section 11.1.
+Components communicate
+through an internal state-synchronization protocol (T2T) over a cloud-native architecture
+with RESTful integrations for email, calendar, CRM, and file storage. We note a correc-
+tion to earlier internal descriptions: the system maintains shared orchestration and memory
+state through a system-wide context store, so it is more accurate to describe coordination
+as centrally orchestrated with distributed execution than as fully broker-free. Claims of zero
+centralized state should not be made in external technical materials.
+
+% SOURCE: section_other
+\subsection{Six Components}
+\label{sec:six_components}
+% SOURCE: paragraph_065
+8
+% SOURCE: paragraph_066
+The execution loop runs from intent to action to feedback. A user enters a natural-language
+instruction in Chat, for example, “send a proposal to a named client and follow up in two
+days.” The Orchestrator parses entities, actions, and conditional logic, then assembles con-
+text from the Knowledge Graph, Data Drive, and Project Fx. It routes subtasks to special-
+ized agents that execute in parallel where possible: proposal generation, calendar scheduling,
+CRM update, internal notification. State is written back to all relevant components, and
+Chat returns a confirmation summary. If a step lacks information, the Orchestrator opens
+a resolution subflow that requests the missing input or reassigns to a human. The loop
+is event-driven: a change in one component, such as a task marked complete, can trigger
+downstream action without manual prompting. In the vocabulary of Section 3, the loop
+exists to drive the handoff sum in Equation (1) toward zero while routing every judgment
+point to a human.
+% SOURCE: paragraph_067
+A definition earns its keep when it generates artifacts. CommerceOS is the first complete
+vertical instantiation of Definition 3: BOS pre-configured for direct-to-consumer commerce
+
+% SOURCE: figure_001
+\begin{figure*}[htbp]
 \centering
-\caption{overview of Kaggle dataset}
+\includegraphics[width=\linewidth]{figure_001.png}
+\caption{BOS system architecture:
+six components linked by the internal state-
+synchronization protocol (T2T) around a central orchestration and memory layer.}
+\label{fig:figure_001}
+\end{figure*}
+
+
+% SOURCE: section_other
+\subsection{Execution Workflow}
+\label{sec:execution_workflow}
+
+% SOURCE: section_other
+\subsection{Vertical Instantiation: CommerceOS}
+\label{sec:vertical_instantiation_commerceos}
+% SOURCE: paragraph_068
+9
+% SOURCE: paragraph_069
+as a closed execution loop from storefront to supplier. Orders, customer messages, supplier
+replies, and tracking updates arrive as events, are written to an immutable log, and are
+routed to exactly one owning agent among eight, covering orchestration, fulfillment, inven-
+tory and capacity, customer experience, sales, marketing, storefront changes, and escalation,
+with a defined next action and an escalation deadline on every event.
+The product re-
+quirement is Hypothesis 1 stated operationally: a single operator runs a store, fulfillment
+operations, customer experience, inventory, marketing, and storefront development included,
+without building a team, because the functions a commerce team conventionally supplies are
+internalized by the orchestration layer.
+The build encodes bounded autonomy as an engineering pattern rather than a policy
+aspiration. Agents propose actions; deterministic executors carry them out, and no irre-
+versible side effect---a refund, a charge, a purchase order transmitted to a supplier, a price
+change---executes without passing a code-level guard, with guard trips creating approval
+records for human decision. Governance is a per-organization configuration: an automatic-
+refund ceiling, approval flags for price changes and supplier delays, an order-value threshold
+above which judgment routes to a human, initialized at a designed split of roughly 80 percent
+orchestrated execution to 20 percent guarded escalation and loosened only through logged
+configuration changes as operational trust accrues. This makes the governance level  G  of
+Proposition 1 an explicit, tunable, audited parameter, and the escalation triggers---missing
+or ambiguous data, fraud signals, over-limit refunds, supplier service-level breaches, and low
+agent confidence---reproduce the intervention taxonomy of Table 10 as design rules rather
+than as observed behavior.
+The event log doubles as native DEL instrumentation. Because every workflow begins
+% SOURCE: paragraph_070
+10
+% SOURCE: paragraph_071
+as a logged event and ends at a terminal state, with every agent action recorded against the
+initiating event, decision-to-execution latency for every commerce workflow is measurable
+directly from the log, and any order’s full history can be reconstructed from the log alone.
+The vertical is therefore a running implementation of the measurement protocol that problem
+1 of Section 10 calls for. A simulation mode executes the full agent path with side effects
+suppressed, used for pre-deployment verification and for operator trust before guardrails are
+loosened.
+Status, stated plainly: CommerceOS is a build-complete specification with a staged
+implementation---spine, then fulfillment and customer experience, then the control sur-
+face---entering production. No deployment figures are reported in this paper; the commerce
+deployment joins Section 6.1 when its figures complete verification.
+% SOURCE: paragraph_072
+A second instantiation tests whether the components compose.
+AvatarOS is BOS pre-
+configured for accessible service delivery: a citizen or customer arrives, an avatar guides
+them, and the case is resolved without a human queue. The same six components recompose
+for the new domain: Chat as the service channel between user and caseworker, Project Fx
+as case tracking, review routing, and resolution workflow, Data Drive as case records, doc-
+uments, and audit logs, with four orchestrated agents---a communications agent for status
+updates and document requests, an operations agent that routes each case to the correct re-
+viewer or resolution path, a support agent that resolves common queries from the approved
+knowledge base, and an avatar agent that delivers real-time guidance in American Sign
+Language and Langue des signes qu´
+eb´
+ecoise, supported by domain skills for sign rendering,
+intake validation, and timestamped, attributed case logging. Two verticals assembled from
+one component set---commerce in Section 4.3 and public-facing service delivery here---with
+only the agent portfolio and skills changing, is the evidence that Definition 3 names a plat-
+form rather than a product: the components are generative, not bespoke.
+The domain problem is the paper’s problem in its sharpest form. Service organizations
+face two compounding loads: routine query volume that overwhelms human staff, and accessi-
+bility gaps that exclude deaf and hard-of-hearing users from equal service. In the vocabulary
+of Equation (1), public-service DEL is dominated by a single handoff class---queueing for
+human attention---and the coordination plane of Figure 4 locates these organizations in the
+maximum-tax region. The execution loop runs end to end: the user arrives in Chat and
+is greeted by the avatar agent in ASL or LSQ; intake is validated for completeness before
+routing; the operations agent routes the case to automated resolution for common patterns
+or to a human reviewer for complex ones; the decision is tracked in Project Fx; and the
+communications agent delivers the resolution in the user’s preferred format and language,
+with every step logged.
+The accessibility dimension adds a claim the commerce vertical cannot make: decision-
+to-execution latency is not experienced uniformly. For a deaf user, a service channel built
+around phone calls or scheduled interpreters converts every routine interaction into a long-
+latency handoff, so the coordination tax is regressive, falling heaviest on the users the channel
+was never designed for. Real-time sign rendering equalizes latency across users: orchestration
+here is latency equity, not only latency reduction. Bounded autonomy takes its strictest form
+
+% SOURCE: figure_004 (inline)
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_004.png}
+\caption{Coordination overhead reduction: manual steps versus BOS automated steps
+across three deployment organizations.}
+\label{fig:figure_004}
+\end{figure*}
+
+
+% SOURCE: figure_002
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_002.png}
+\caption{Core execution workflow: closed loop from natural-language input through parallel
+orchestrated-agent execution to state synchronization and feedback, with escalation to a
+human when information is missing.}
+\label{fig:figure_002}
+\end{figure*}
+
+
+% SOURCE: section_other
+\subsection{Vertical Instantiation: AvatarOS}
+\label{sec:vertical_instantiation_avataros}
+% SOURCE: paragraph_073
+11
+% SOURCE: paragraph_074
+in the same domain. Caseworkers set eligibility rules, escalation thresholds, and resolution
+criteria once; the system handles routine interactions; humans are engaged exactly when a
+case requires judgment; and the avatar never makes a final decision---it guides and collects,
+humans decide, and the system executes and logs. In a public-service setting the escalation
+set is not merely prudent design but the location of legal and policy accountability, so the
+latency floor of Section 3.4 coincides with the accountability boundary.
+The deployment compounds in exactly the way the architecture predicts. Interaction
+and query-type history surfaces common blockers so service content improves; per-case-
+type resolution benchmarks, which are native DEL measurements by case class, identify
+where automation should deepen; and the avatar’s sign vocabulary expands with usage,
+improving rendering accuracy. The system delivers better service the more it runs, which
+is the compounding-memory property of Section 4.1 observed as service quality. As with
+CommerceOS, no deployment figures are reported in this paper; service-delivery deployments
+join Section 6.1 when their figures complete verification.
+% SOURCE: paragraph_075
+In the interest of honest reporting, we state maturity plainly. The core platform is live
+and in production for the functions reported here, with a free core and outcome-metered
+agents. Latency figures are engineering targets validated in the studied deployments rather
+than guarantees under arbitrary enterprise load, and load behavior at large scale has not
+been independently certified. Security and compliance posture is described in Section 11
+with target dates rather than completed certifications. Readers should treat the system as
+a validated early-stage platform, not a fully hardened enterprise product.
+% SOURCE: paragraph_076
+We follow a design-science methodology appropriate for constructing and evaluating novel
+information-systems artifacts [12], in three iterative phases: architecture design, deployment-
+based validation in real operating environments, and a controlled cohort study, complemented
+by reference deployments observed in continuous production. All measures are defined for-
+mally so that DEL and the coordination tax can be reproduced by others; standardizing this
+protocol is itself the first item of the research program in Section 10.
+% SOURCE: paragraph_077
+\begin{itemize}
+\item Decision-to-execution latency (DEL):  As in Definition 1, the interval between
+\end{itemize}
+objective definition and completion of all resulting actions, measured to the last action
+for parallel workflows.
+% SOURCE: paragraph_078
+\begin{itemize}
+\item Coordination overhead reduction:  The reduction in manual coordination steps
+\end{itemize}
+relative to baseline, ∆ C  =  C manual - C automated , reported also as a percentage of baseline
+
+% SOURCE: section_other
+\subsection{Maturity and Deployment Status}
+\label{sec:maturity_and_deployment_status}
+
+% SOURCE: section_methodology
+\section{Methodology}
+\label{sec:methodology}
+% SOURCE: paragraph_079
+This is a sample content for the "methodology" section title.
+% SOURCE: paragraph_080
+This is a sample content for the "methodology" section.
+
+% SOURCE: section_methodology
+\subsection{Formal Measures}
+\label{sec:formal_measures}
+% SOURCE: paragraph_081
+Workflow completion rate: WCR = (W completed / W initiated) $\times$ 100, the share of initiated workflows achieving all intended outcomes.
+% SOURCE: paragraph_082
+Human intervention rate: HIR = (N interventions / N total actions) $\times$ 100, the share of agent actions requiring human override or correction.
+% SOURCE: paragraph_083
+Agent efficacy score: E = 0.5 · S success + 0.3 · A accuracy + 0.2 · L latency
+% SOURCE: paragraph_084
+Cost efficiency: CE = (C baseline - C obs) / C baseline $\times$ 100, the monthly cost reduction relative to a fragmented tool stack.
+% SOURCE: paragraph_085
+Ablation impact: The percentage change in a metric when component j is disabled, computed relative to the full model and stated with its direction. For DEL, positive impact means the system became slower without the component; this direction-explicit convention avoids the ambiguity that arises when a single ratio formula is applied to both higher-is-better and lower-is-better metrics.
+
+% SOURCE: section_other
+\section{Measure
+Definition
+Interpretation}
+\label{sec:measure_definition_interpretation}
+% SOURCE: paragraph_086
+DEL
+T exec  - T dec
+Time from objective to completed action
+% SOURCE: paragraph_087
+∆ C,  \%∆ C
+C manual  - C automated
+Reduction in manual coordination steps
+% SOURCE: paragraph_088
+E agent
+0 . 5 S  + 0 . 3 A  + 0 . 2 L
+Composite agent performance
+% SOURCE: paragraph_089
+Ablation impact
+Percent change vs. full model, direction stated
+Effect of removing component  j
+% SOURCE: paragraph_090
+We conducted a four-week field study with three early-adopter organizations meeting three
+criteria: ten to seventy-five employees, active use of at least three separate SaaS tools,
+and willingness to migrate operations to BOS for the trial. Participants were a market-
+ing agency (22 employees), a web-development consultancy (15 employees), and an AI-
+automation agency (8 employees). Each underwent a two-day onboarding and data migra-
+tion. Baseline measurements were collected in the prior week: daily tool-switching events via
+% SOURCE: paragraph_091
+τ
+C coord
+% SOURCE: paragraph_092
+C coord  +  C prod
+% SOURCE: paragraph_093
+WCR
+W completed
+% SOURCE: paragraph_094
+HIR
+N interventions
+% SOURCE: paragraph_095
+CE
+C base  - C bos
+
+% SOURCE: section_other
+\subsection{Phase 1: Deployment-Based Validation}
+\label{sec:phase_1_deployment_based_validation}
+% SOURCE: paragraph_096
+13
+% SOURCE: paragraph_097
+Share of effort lost to coordination
+% SOURCE: paragraph_098
+W initiated
+$\times$  100
+Workflow success rate
+% SOURCE: paragraph_099
+N actions
+$\times$  100
+Where human judgment is invoked
+% SOURCE: paragraph_100
+C base
+$\times$  100
+Monthly cost reduction
+% SOURCE: paragraph_101
+browser extension, self-reported time on manual coordination, and task completion latency.
+During the trial, internal and client communication, task management, document storage,
+and basic CRM ran inside BOS, with agents configured for lead follow-up, scheduling, and
+reminders. No training beyond onboarding was provided.
+
+% SOURCE: section_other
+\section{Organization
+Industry
+Employees
+Tools replaced}
+\label{sec:organization_industry_employees_tools_replaced}
+% SOURCE: paragraph_102
+Org A
+Marketing agency
+22
+Slack, ClickUp, Google Drive
+Org B
+Web development
+15
+Slack, Asana, Google Drive
+Org C
+AI automation
+8
+Slack, ClickUp, Google Drive
+% SOURCE: paragraph_103
+System logs recorded every user action, message, task, and agent trigger. Weekly surveys
+captured perceived workload (NASA-TLX), tool satisfaction (1 to 7 Likert), and coordination
+friction. Weekly semistructured interviews with team leads captured qualitative feedback.
+% SOURCE: paragraph_104
+The second stream used a six-week cohort in which twenty non-technical operators built
+and ran live businesses entirely inside BOS, to test whether the orchestration model can
+be learned and used to produce outcomes without prior training. We note explicitly that
+this validation cohort predates and differs from the program GENIE AI currently operates
+under the BOS MBA name; the current program uses a redesigned, prize-driven, free-access
+structure. The cohort described here should be read as a research instrument, not as a
+description of the present program.
+Twenty participants were recruited by application.
+Inclusion criteria: self-identified
+founder, agency operator, or early-stage builder; no formal software-engineering or AI-
+development background; currently operating or actively developing a business; and a com-
+mitment of fifteen to twenty hours per week. The cohort comprised twelve agency founders,
+five independent consultants, and three pre-revenue startup founders.
+Mean age was 34
+years (range 24 to 51); 35 percent were women; none had an AI or engineering background.
+Participants progressed through structured weekly phases from workspace setup through live
+operation to results presentation, using only BOS for communication, CRM, documents, task
+management, and agent configuration. System telemetry captured messages, tasks, agent
+triggers, pipeline movement, and recorded revenue; weekly self-assessments captured com-
+petence and coordination overhead; and an end-of-program survey captured usability (SUS)
+and perceived value. Business outcomes were verified through transaction logs.
+% SOURCE: paragraph_105
+In addition to the instrumented field study and the controlled cohort, we report reference
+deployments observed in continuous production rather than under trial instrumentation.
+These are case observations in the design-science sense: they establish that the artifact oper-
+ates as the primary execution environment of a real organization over time, complementing
+
+% SOURCE: section_other
+\subsection{Phase 2: Controlled Cohort Validation}
+\label{sec:phase_2_controlled_cohort_validation}
+
+% SOURCE: section_other
+\subsection{Reference Deployments in Production}
+\label{sec:reference_deployments_in_production}
+% SOURCE: paragraph_106
+14
+% SOURCE: paragraph_107
+the trials, which establish measured magnitudes. The metrics available from production
+deployments are stack composition, cost, agent portfolio, and migration integrity rather
+than per-workflow latency instrumentation, and they are reported as such in Section 6.1.
+The first reference deployment is the developer’s own organization; its conflict of interest is
+stated where it is reported and again in Section 9.
+% SOURCE: paragraph_108
+To isolate component contributions, three components---the Knowledge Graph, the Agent
+Mesh, and the governance layer---were independently disabled while the rest of the archi-
+tecture remained active. The ablation ran during week three with all twenty cohort partici-
+pants, each completing a standardized set of twenty workflows (five each of sales, operations,
+support, and finance) under four counterbalanced configurations: full model, without Knowl-
+edge Graph, without Agent Mesh, and without governance layer. We measured DEL, WCR,
+HIR, and user satisfaction. We further compared BOS qualitatively against five alternative
+categories---traditional enterprise stacks, workflow automation, enterprise RPA, AI-agent
+frameworks, and single-user AI assistants---across the defining properties of Definition 3.
+% SOURCE: paragraph_109
+Normality was assessed with the Shapiro-Wilk test. Paired  t -tests were used for normally
+distributed pre-post comparisons and the Wilcoxon signed-rank test otherwise. One-way
+repeated-measures ANOVA, with Bonferroni-corrected pairwise comparisons, was used for
+the four-configuration ablation. Tests were two-tailed at  $\alpha$  = 0 . 05. Effect sizes are reported
+as Cohen’s  d  for  t -tests and partial eta-squared for ANOVA, with explicit interpretation in
+Section 6.2 of why some are extreme. Where a sample is too small for meaningful inference,
+as with the three-organization coordination-overhead comparison, we report descriptively
+and say so.
+% SOURCE: paragraph_110
+The instrumented studies of this section establish measured magnitudes. Before them, we
+report the existence proof: BOS operating a real organization in continuous production as
+its primary execution environment, not under trial conditions but as the system of record
+for daily work. The first reference deployment is deliberately chosen against ourselves: BOS
+runs its own developer.
+GENIE AI (self-deployment).  The developer’s own operations, a 28-person AI com-
+pany, previously ran on five parallel systems: Slack for communication, Notion for projects,
+ClickUp for tasks, Google Drive for files, and a standalone AI subscription---five bills and
+five contexts to keep synchronized, at a combined 1,724 USD per month. In the vocabulary
+of Section 3, every transition between those tools was a handoff term in Equation (1), and
+context died at each one. BOS replaced all five with a single system and three orchestrated
+
+% SOURCE: section_other
+\subsection{Ablation and Comparative Analysis}
+\label{sec:ablation_and_comparative_analysis}
+
+% SOURCE: section_other
+\subsection{Statistical Analysis}
+\label{sec:statistical_analysis}
+
+% SOURCE: section_results
+\section{Results}
+\label{sec:results}
+
+% SOURCE: section_results
+\subsection{Reference Deployments: Proof of Concept}
+\label{sec:reference_deployments_proof_of_concept}
+% SOURCE: paragraph_111
+15
+% SOURCE: paragraph_112
+agents in continuous production from the first day: a lead-generation agent that qualifies and follows up on inbound leads, a productivity agent that manages cross-team tasks, meeting outputs, and follow-ups, and a production agent that coordinates delivery workflows, status updates, and handoffs. The full Slack channel history and file structure were migrated into the system without context loss, and the monthly stack cost fell from 1,724 to 297 USD, an 82.8 percent measured reduction, 17,124 USD annualized, with capability added rather than removed. Table 4 summarizes.
+
+% SOURCE: table_001 (inline)
+\begin{table*}[htbp]
+\centering
+\caption{The GENIE AI self-deployment: stack composition and cost before and under BOS.}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{llllllllllll}
+\begin{tabular}{lll}
 \toprule
-S. No. & work\_year & experience\_ level & employment\_type & job\_title & salary & Salary \_currency & salary\_ in\_usd & employee\_ residence & remote\_ratio & company\_location & company\_size \\
+Metric & Before BOS & Under BOS \\
 \midrule
-{} 0 & 2023 & SE & FT & Principal Data Scientist & 80000 & EUR & 85847 & ES & 100 & ES & L \\
-{} 1 & 2023 & MI & CT & ML Engineer & 30000 & USD & 30000 & US & 100 & US & S \\
-{} 2 & 2023 & MI & CT & ML Engineer & 25500 & USD & 25500 & US & 100 & US & S \\
-{} 3 & 2023 & SE & FT & Data Scientist & 175000 & USD & 175000 & CA & 100 & CA & M \\
-{} 4 & 2023 & SE & FT & Data Scientist & 120000 & USD & 120000 & CA & 100 & CA & M \\
+{} Parallel systems Monthly stack cost (USD) Annualized stack cost (USD) Agents in production Context at handoffs & 5 (Slack, Notion, ClickUp, Drive, AI subscription) 1,724 20,688 0 Carried manually across five tools & 1 297 3,564 3 (lead generation, productivity, production) Unified; full history migrated, zero loss \\
 \bottomrule
 \end{tabular}%
 }
-\end{table}
+\end{table*}
 
+% SOURCE: paragraph_113
+\subsection{Parallel systems}
+5 (Slack, Notion, ClickUp, Drive, AI subscription)
+1
+Monthly stack cost (USD)
+1,724
+297
+Annualized stack cost (USD)
+20,688
+3,564
+Agents in production
+0
+3 (lead generation, productivity, production)
+Context at handoffs
+Carried manually across five tools
+Unified; full history migrated, zero loss
+% SOURCE: paragraph_114
+A self-deployment is simultaneously the strongest and the weakest form of evidence, and we claim it as both.
+Strongest, because the developer bears the full operational risk of its own thesis: if the coordination tax returned, the company building the remedy would pay it first and publicly. Weakest, because no observer is less independent, which is why the figures reported here are the verifiable ones---stack composition, cost, agent portfolio, and migration integrity---and why this deployment contributes no data to the instrumented measurements that follow. The second reference deployment, a direct-to-consumer commerce operation running on the CommerceOS instantiation of Section 4.3, is in preparation and will be reported when its figures complete verification.
+% SOURCE: paragraph_115
+\subsection{Across all standardized workflow types}
+BOS achieved a mean DEL of 6.6 seconds (SD 1.3), far below the 60-second design target and within the single-digit range the theory identifies as approaching the floor for routine work. Table 5 reports per-workflow figures against the manual baseline, and Figure 3 plots them on a logarithmic scale, which is the honest way to display quantities that differ by orders of magnitude.
+A second pattern in Table 5 is as informative as the compression itself. The manual baselines span a factor of 3.2 (24.5 to 78.6 minutes) and their ordering tracks coordination structure: the slowest baseline is cross-functional coordination, the workflow with the most handoffs, and the fastest is a single-channel customer query. Under orchestration the ordering changes: lead follow-up, the fourth slowest workflow manually, becomes the third fastest, and the compressed latencies no longer scale with the manual durations. This reordering is exactly what Equation (1) predicts as the handoff sum vanishes: manual durations were set by coordination structure, orchestrated durations are set by the work itself. Execution time decouples from how an organization is wired and re-couples to what the task actually requires.
 
-% SOURCE: figure_003
-\begin{figure}[htbp]
+% SOURCE: figure_003 (inline)
+\begin{figure*}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_003.png}
-\caption{Boxplot and Swarmplot of Adjusted salary}
+\caption{Decision-to-execution latency by workflow type on a logarithmic scale. Manual
+baselines cluster in the 10 1 --10 2   second range; orchestrated execution clusters in single-digit
+seconds.}
 \label{fig:figure_003}
-\end{figure}
-
-
-% SOURCE: equation_003
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-(Xi)i-th
-$}
-\label{eq:equation_003}
-\end{equation}
+\end{figure*}
 
 
 % SOURCE: section_other
-\subsubsection{5.7.1. Programming Language}
-\label{sec:5_7_1_programming_language}
-% SOURCE: paragraph_054
-Python: The primary programming language used for data analysis, manipulation, and machine learning tasks. Python was chosen due to its extensive ecosystem of libraries and frameworks that support scientific computing and machine learning.
+\section{Metric
+Before BOS
+Under BOS}
+\label{sec:metric_before_bos_under_bos}
 
-% SOURCE: figure_004
-\begin{figure}[htbp]
+% SOURCE: section_other
+\subsection{Decision-to-Execution Latency}
+\label{sec:decision_to_execution_latency}
+% SOURCE: paragraph_116
+16
+
+% SOURCE: section_other
+\section{Workflow
+Manual baseline (min)
+BOS (sec)
+Significance}
+\label{sec:workflow_manual_baseline_min_bos_sec_significance}
+% SOURCE: paragraph_117
+Sales, lead follow-up
+45 . 2  $\pm$  8 . 7
+4 . 2  $\pm$  0 . 8
+p <  0 . 001
+Sales, proposal generation
+38 . 7  $\pm$  6 . 3
+6 . 1  $\pm$  1 . 2
+p <  0 . 001
+Operations, task assignment
+28 . 4  $\pm$  5 . 1
+2 . 8  $\pm$  0 . 5
+p <  0 . 001
+Operations, schedule coordination
+34 . 2  $\pm$  7 . 2
+5 . 3  $\pm$  1 . 1
+p <  0 . 001
+Support, ticket resolution
+56 . 8  $\pm$  9 . 4
+8 . 7  $\pm$  1 . 8
+p <  0 . 001
+Support, customer query
+24 . 5  $\pm$  4 . 8
+3 . 1  $\pm$  0 . 7
+p <  0 . 001
+Finance, invoice processing
+62 . 3  $\pm$  11 . 2
+9 . 8  $\pm$  2 . 1
+p <  0 . 001
+Finance, expense reporting
+41 . 5  $\pm$  8 . 3
+6 . 7  $\pm$  1 . 4
+p <  0 . 001
+Cross-functional coordination
+78 . 6  $\pm$  14 . 2
+12 . 4  $\pm$  2 . 5
+p <  0 . 001
+% SOURCE: paragraph_118
+Overall
+45 . 6  $\pm$  8 . 4
+6 . 6  $\pm$  1 . 3
+p <  0 . 001
+% SOURCE: paragraph_119
+Manual coordination steps fell from a mean of 16.4 to 1.8 per workflow, an 89 percent
+reduction that was consistent across all three organizations (88.6 to 89.4 percent). With an
+organization-level sample of three we report this descriptively rather than inferentially; the
+consistency across independent organizations of different sizes and sectors is the informative
+
+% SOURCE: section_other
+\subsection{Coordination Overhead and the Tax}
+\label{sec:coordination_overhead_and_the_tax}
+% SOURCE: paragraph_120
+17
+% SOURCE: paragraph_121
+feature, not a  p -value. The remaining 1.8 steps were predominantly high-level approvals
+requiring human judgment, consistent with the floor identified in Section 3.4: the system
+removed the connective busywork and preserved the decisions.
+% SOURCE: paragraph_122
+Org A (marketing)
+18 . 4  $\pm$  3 . 2
+2 . 1  $\pm$  0 . 6
+88.6\%
+Org B (web dev)
+16 . 7  $\pm$  2 . 9
+1 . 8  $\pm$  0 . 5
+89.2\%
+Org C (AI automation)
+14 . 2  $\pm$  2 . 5
+1 . 5  $\pm$  0 . 4
+89.4\%
+% SOURCE: paragraph_123
+18
+
+% SOURCE: section_other
+\section{Organization
+Manual steps
+BOS steps
+Reduction}
+\label{sec:organization_manual_steps_bos_steps_reduction}
+% SOURCE: paragraph_124
+Overall
+16 . 4  $\pm$  2 . 9
+1 . 8  $\pm$  0 . 5
+89.0\%
+% SOURCE: paragraph_125
+Across 3,509 initiated workflows, 3,398 completed all intended outcomes, a completion rate
+of 96.84 percent. The remaining 3.16 percent required human intervention for edge cases,
+missing information, or complex decisions. Composite agent efficacy was 0.94 on a zero-to-
+one scale, with the Operations agent highest (0.955) on structured tasks and the Marketing
+agent lowest (0.920) on more variable creative work. Mean agent response latency was 406
+ms, within the sub-500 ms engineering target.
+
+% SOURCE: table_002
+\begin{table*}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figure_004.png}
-\caption{and Fig 5 combines a Boxplot and a Swarmplot to visualize the distribution of Adjusted Salary. The Boxplot provides a summary of the salary distribution, showing the median, quartiles, and potential outliers, offering a clear view of the central tendency and variability. The Swarmplot, overlaid on the Boxplot, displays individual data points, giving a more detailed view of the salary distribution and density. Together, these plots help identify patterns, such as skewness or clusters, and provide insights into the spread and concentration of salaries, which is essential for understanding the underlying data structure and making informed decisions in salary prediction  .}
-\label{fig:figure_004}
-\end{figure}
+\caption{Coordination overhead reduction across the three deployment organizations ( n  = 3
+organizations, reported descriptively).}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Org A (marketing) Org B (web dev) Org C (AI automation) & 18.4 3.2 $\pm$ 16.7 2.9 $\pm$ 14.2 2.5 $\pm$ & 2.1 0.6 $\pm$ 1.8 0.5 $\pm$ 1.5 0.4 $\pm$ & 88.6\% 89.2\% 89.4\% \\
+\midrule
+{} Overall & 16.4 2.9 $\pm$ & 1.8 0.5 $\pm$ & 89.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
 
-
-% SOURCE: section_other
-\subsubsection{5.7.2. Data Manipulation and Processing}
-\label{sec:5_7_2_data_manipulation_and_processing}
-% SOURCE: paragraph_055
-NumPy: Used for efficient numerical computations and array manipulations, enabling high-performance mathematical operations on large datasets.
-% SOURCE: paragraph_056
-Pandas: Employed for data cleaning, transformation, and preprocessing. Pandas provides powerful data structures like DataFrames, which simplify handling structured data.
-
-% SOURCE: equation_004
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-(yi): i -th
-$}
-\label{eq:equation_004}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsubsection{5.7.3. Data Visualization}
-\label{sec:5_7_3_data_visualization}
-% SOURCE: paragraph_057
-Matplotlib: Utilized for creating static, customizable plots to visualize data distributions and trends.
-% SOURCE: paragraph_058
-Seaborn: Built on top of Matplotlib, Seaborn was used to create visually appealing statistical plots and heatmaps, aiding in the exploration of relationships between variables.
-% SOURCE: paragraph_059
-Plotly Express: Enabled the creation of interactive, dynamic visualizations, which were particularly useful for exploring geospatial data and salary trends.
 
 % SOURCE: figure_005
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_005.png}
-\caption{presents a correlation analysis between Median Salary and Job Title, illustrating the relationship between specific job roles and their corresponding median salaries. This visualization helps identify which job titles are associated with higher or lower median salaries, providing insights into salary trends across different professions. The correlation plot may use heatmaps, bar charts, or scatterplots to depict the strength and direction of the relationship. Such analysis is valuable for understanding salary disparities, guiding career decisions, and informing employers about competitive compensation benchmarks within various job categories.}
+\caption{Workflow completion rates by type: 96.84\% overall success.}
 \label{fig:figure_005}
-\end{figure}
-
-
-% SOURCE: equation_005
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-(Xi={xi1,xi2,...,xid})contains(d)
-$}
-\label{eq:equation_005}
-\end{equation}
+\end{figure*}
 
 
 % SOURCE: section_other
-\subsubsection{5.7.4. Statistical Analysis}
-\label{sec:5_7_4_statistical_analysis}
-% SOURCE: paragraph_060
-SciPy: Used for advanced statistical operations, including hypothesis testing, probability distributions, and optimization.
-% SOURCE: paragraph_061
-Norm from SciPy: Specifically employed for working with normal distributions, enabling the analysis of salary distributions and normality tests.
+\subsection{Workflow Completion and Agent Performance}
+\label{sec:workflow_completion_and_agent_performance}
 
 % SOURCE: section_other
-\subsubsection{5..5. Machine Learning}
-\label{sec:5_5_machine_learning}
-% SOURCE: paragraph_062
-Scikit-learn: A comprehensive library used for preprocessing, model training, and evaluation. Key tools included:
-% SOURCE: paragraph_063
-LabelEncoder: For encoding categorical variables into numerical format.
-% SOURCE: paragraph_064
-StandardScaler and MinMaxScaler: For feature scaling and normalization.
-% SOURCE: paragraph_065
-Models such as Logistic Regression, Random Forest [28], and Gradient Boosting were implemented for baseline predictions and comparative analysis.
-
-% SOURCE: figure_006
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_006.png}
-\caption{compares employee salaries based on their residence location and the company location, highlighting potential disparities or trends in compensation. This visualization use scatterplots to show how salaries vary depending on whether employees work remotely, reside in the same location as the company, or are based in different regions. The analysis helps identify whether geographic factors influence salary levels, such as cost-of-living adjustments or regional market rates. This insight is crucial for understanding compensation equity, remote work policies, and the impact of location on salary structures.}
-\label{fig:figure_006}
-\end{figure}
-
-
-% SOURCE: equation_006
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-employee_residence ,remote_ratio,company_location,company_size}.
-$}
-\label{eq:equation_006}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsubsection{5.7.6. Dimensionality Reduction}
-\label{sec:5_7_6_dimensionality_reduction}
-% SOURCE: paragraph_066
-t-SNE (t-Distributed Stochastic Neighbor Embedding): A technique from Scikit-learn used to reduce high-dimensional data into lower dimensions for visualization and pattern discovery. This was particularly useful for exploring clusters in the dataset.
+\section{Workflow type
+Initiated
+Completed
+WCR}
+\label{sec:workflow_type_initiated_completed_wcr}
+% SOURCE: paragraph_126
+19
+% SOURCE: paragraph_127
+Sales
+1,247
+1,209
+96.95\%
+Operations
+987
+958
+97.06\%
+Support
+654
+631
+96.48\%
+Finance
+432
+418
+96.76\%
+Cross-functional
+189
+182
+96.30\%
+% SOURCE: paragraph_128
+Total
+3,509
+3,398
+96.84\%
+% SOURCE: paragraph_129
+Cohort participants, none with technical backgrounds, increased self-rated system compe-
+tence from 3.2 to 8.5 out of 10 over six weeks. The end-of-program System Usability Scale
+score was 82.4, in the excellent range [4]. Perceived workload on the NASA-TLX fell from
+68.2 to 38.6, and coordination friction dropped from 5.8 to 2.1 on a 1--7 scale. Participants
+reported high trust in the system after observing its consistent execution.
 
 % SOURCE: table_003
 \begin{table}[htbp]
 \centering
-\caption{Statical percentage value.}
+\caption{Workflow completion rates by type.}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{ll}
+\begin{tabular}{llll}
 \toprule
- & adjusted\_salary \\
+Sales Operations Support Finance Cross-functional & 1,247 987 654 432 189 & 1,209 958 631 418 182 & 96.95\% 97.06\% 96.48\% 96.76\% 96.30\% \\
 \midrule
-{} count & 3755.00 \\
-{} mean & 142445.66 \\
-{} std & 64701.59 \\
-{} min & 5583.62 \\
-{} 25\% & 100000.00 \\
-{} 50\% & 139000.00 \\
-{} 75\% & 181050.00 \\
-{} max & 507946.58 \\
+{} Total & 3,509 & 3,398 & 96.84\% \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
+
+% SOURCE: figure_006
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_006.png}
+\caption{Agent response latency distribution by agent type. All agents operate below 500
+ms mean target.}
+\label{fig:figure_006}
+\end{figure*}
+
+
+% SOURCE: section_other
+\subsection{User Competence, Workload, and Trust}
+\label{sec:user_competence_workload_and_trust}
+% SOURCE: paragraph_130
+20
+
+% SOURCE: section_other
+\subsection{Cost Efficiency: A Measured Case and a Representative Model}
+\label{sec:cost_efficiency_a_measured_case_and_a_representative_model}
+% SOURCE: paragraph_131
+The self-deployment achieved an 82.8 percent cost reduction (Table 4). For a typical 25-
+person SMB, the baseline fragmented stack costs approximately  $ 2,605 per month (Slack,
+Google Workspace, Notion, ClickUp, AI subscriptions). BOS with three agents and usage-
+based overage costs about  $ 409 per month, yielding an 84.3 percent saving, as shown in
+Table 21.
 
 % SOURCE: figure_007
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_007.png}
-\caption{T-SNE plot colored by salary}
+\caption{User competence progression over six weeks (self-rated 1--10).}
 \label{fig:figure_007}
-\end{figure}
+\end{figure*}
 
 
 % SOURCE: section_other
-\subsubsection{5.7.7. Geospatial Data Handling}
-\label{sec:5_7_7_geospatial_data_handling}
-% SOURCE: paragraph_067
-PyCountry: Utilized for mapping country codes to their respective names, ensuring data standardization and consistency in geospatial analysis.
-
-% SOURCE: equation_007
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-( y )
-$}
-\label{eq:equation_007}
-\end{equation}
-
+\section{Bounded Autonomy: Governance as a Source of Speed}
+\label{sec:bounded_autonomy_governance_as_a_source_of_speed}
+% SOURCE: paragraph_132
+Across 24,563 agent actions, humans intervened in 785 cases, a rate of 3.20 percent. The
+distribution of reasons (Table 10) shows that the overwhelming majority of interventions are
+for missing or ambiguous information (34.0
+% SOURCE: paragraph_133
+The ablation result is the most counterintuitive finding in this paper and we state it plainly.
+Removing the governance layer did not accelerate the system. It slowed it. DEL rose from
 
 % SOURCE: section_other
-\subsubsection{5.7.8. Interactive Visualizations}
-\label{sec:5_7_8_interactive_visualizations}
-% SOURCE: paragraph_068
-Plotly.io: Configured to render interactive plots within a notebook environment, enabling dynamic exploration of data and model outputs.
+\subsection{The Intervention Profile}
+\label{sec:the_intervention_profile}
+
+% SOURCE: section_other
+\subsection{Governance Pays for Itself}
+\label{sec:governance_pays_for_itself}
+% SOURCE: paragraph_134
+21
+% SOURCE: paragraph_135
+Baseline tool stack
+Slack (25 users)
+247
+Communication
+Google Workspace (25 users)
+1,180
+Email, docs, storage
+Notion + ClickUp + BI tools
+763
+Knowledge management, projects
+AI subscriptions
+415
+ChatGPT, Claude, etc.
+% SOURCE: paragraph_136
+BOS stack
+BOS Core
+0
+Free forever
+3 activated agents (200 outcomes included)
+297
+$ 99/agent/month
+Usage above threshold ( $ 0.25/outcome)
+112
+Average overage
+% SOURCE: paragraph_137
+6.6 to 8.2 seconds, a 24 percent increase, while the human intervention rate nearly tripled
+from 3.2 to 8.8 percent and completion fell from 96.8 to 93.1 percent. At the level of a single
+action, an oversight checkpoint is a delay. At the level of the system, it is a source of speed:
 
 % SOURCE: figure_008
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_008.png}
-\caption{Accuracy Compression}
+\caption{Pre- and post-study perceived workload (NASA-TLX) and coordination friction.}
 \label{fig:figure_008}
-\end{figure}
+\end{figure*}
 
 
 % SOURCE: section_other
-\subsubsection{5.7.9. Utility Tools}
-\label{sec:5_7_9_utility_tools}
-% SOURCE: paragraph_069
-Warnings Filter: Used to suppress unnecessary warnings during code execution, improving the readability and clarity of the workflow.
-
-% SOURCE: equation_008
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-( f: X  \rightarrow y )(y)
-$}
-\label{eq:equation_008}
-\end{equation}
-
+\section{Cost component
+Monthly cost (USD)
+Notes}
+\label{sec:cost_component_monthly_cost_usd_notes}
 
 % SOURCE: section_other
-\subsubsection{5.8. Integration of Tools}
-\label{sec:5_8_integration_of_tools}
-% SOURCE: paragraph_070
-By integrating these tools into our methodology, we ensured a seamless workflow from data exploration to model deployment. The combination of these technologies allowed us to achieve:
-% SOURCE: paragraph_071
-Accuracy: Through robust data preprocessing and advanced machine learning techniques.
-% SOURCE: paragraph_072
-Scalability: By leveraging efficient libraries like NumPy and Pandas for handling large datasets.
-% SOURCE: paragraph_073
-User-Friendly Visual Outputs: Using interactive visualization tools like Plotly and Seaborn to present insights in an accessible manner.
-% SOURCE: paragraph_074
-5.8. 1. Univariative Analysis
-% SOURCE: paragraph_075
-The univariate analysis in Fig 1 illustrates the distribution of job titles, including Management, Data Architecture, Machine Learning, Other, Data Science, and Data Engineering. Management roles dominate with the highest percentage, followed by Data Architecture, indicating their prevalence in the dataset. Machine Learning and Data Science roles, while significant, are less common, and Data Engineering has the lowest representation. The "Other" category, with a moderate percentage, reflects diverse roles not explicitly listed. This visualization highlights the relative importance of each job category, with management and data architecture being the most prominent, while machine learning, data science, and data engineering roles are less frequent but still notable.
+\section{Total baseline
+2,605}
+\label{sec:total_baseline_2_605}
 
-% SOURCE: figure_012 (inline)
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_012.png}
-\caption{Extracted figure.}
-\label{fig:figure_012}
-\end{figure}
+% SOURCE: section_other
+\section{Total BOS
+409}
+\label{sec:total_bos_409}
 
-% SOURCE: paragraph_076
-The image, labeled as Fig 2, depicts the salary distribution across different employment types, including Full-time, Contractor, Freelancer, and Part-time. The y-axis represents the adjusted salary, ranging from 0 to 500,000, while the x-axis lists the employment types. Full-time employees have the highest salary distribution, indicating that they earn the most on average. Contractors follow, with slightly lower salaries, while Freelancers and Part-time workers show significantly lower salary ranges, reflecting their typically reduced earning potential compared to full-time roles. This visualization highlights the disparity in earnings across employment types, with full-time positions offering the highest compensation, followed by contractors, freelancers, and part-time roles.
+% SOURCE: section_other
+\section{Monthly savings
+2,196}
+\label{sec:monthly_savings_2_196}
 
-% SOURCE: figure_020 (inline)
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_020.png}
-\caption{Extracted figure.}
-\label{fig:figure_020}
-\end{figure}
-
+% SOURCE: section_other
+\section{Cost efficiency
+84.3\%}
+\label{sec:cost_efficiency_84_3}
+% SOURCE: paragraph_138
+22
+% SOURCE: paragraph_139
+structured checkpoints intercept missing information and out-of-scope actions before they
+propagate, and without them the same problems surface later as rework, repeated execution,
+and unstructured escalation, each of which re-enters Equation (1) as additional handoffs that
+cost more than the checkpoints did.
+This is the empirical content of Proposition 1: in our deployments the observed latency
+optimum lies strictly away from zero governance, and we did not have to invoke adoption
+to reach it. Adoption reinforces the conclusion independently. The single most cited reason
+participants came to trust the system was that every action was visible, reversible, and
+% SOURCE: paragraph_140
+Missing or ambiguous information
+267
+34.0\%
+Complex decision requiring judgment
+198
+25.2\%
+Exception handling (edge cases)
+157
+20.0\%
+Policy approval required
+106
+13.5\%
+User preference override
+57
+7.3\%
+% SOURCE: paragraph_141
+23
 
 % SOURCE: figure_009
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_009.png}
-\caption{Model Performance Compression}
+\caption{Cost efficiency comparison: baseline fragmented tool stack versus BOS.}
 \label{fig:figure_009}
-\end{figure}
-
-
-% SOURCE: equation_009
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-y=fX.
-$}
-\label{eq:equation_009}
-\end{equation}
+\end{figure*}
 
 
 % SOURCE: section_other
-\subsubsection{Fig 2. Distribution across different employment types(Full time , Contractor m Freelancer ,Partime)}
-\label{sec:fig_2_distribution_across_different_employment_types_full_time_contractor_m_freelancer_partime}
-% SOURCE: paragraph_077
-The image, labeled as Fig 3, illustrates the distribution of salary by plotting Frequency against Adjusted Salary. The x-axis represents the Adjusted Salary, likely ranging from lower to higher values, while the y-axis represents the Frequency, indicating how often specific salary ranges occur in the dataset. The distribution appears to follow a right-skewed pattern, where most salaries are concentrated on the lower to mid-range, with fewer instances of higher salaries. This suggests that the majority of individuals earn within a moderate salary range, while a smaller proportion earns significantly higher amounts. The visualization provides insights into the salary structure, highlighting the prevalence of mid-range salaries and the rarity of extremely high earnings in the dataset.
-
-% SOURCE: table_004
-\begin{table}[htbp]
-\centering
-\caption{contains 3,755 observations of the Adjusted Salary variable, with a mean salary of \$142,445.66 and a standard deviation of \$64,701.59, indicating significant variability. The minimum salary is \$5,583.62, while the maximum reaches \$507,946.58, reflecting a wide range of earnings. The 25th percentile (Q1) is \$100,000, the median (50th percentile) is \$139,000, and the 75th percentile (Q3) is \$181,050, showing that most salaries are concentrated between \$100,000 and \$181,050. This summary highlights the distribution and variability of salaries, which is essential for developing accurate predictive models and understanding the central tendencies and spread of the data.}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lllllllll}
-\toprule
-S. No. & experience\_level & employment\_type & employee\_residence & remote\_ratio & company\_location & company\_size & job\_category & employee\_residence \\
-\midrule
-{} 0 & Senior & Full-time & Spain & Full-Remote & Spain & LARGE & Other & 85847.0 \\
-{} 1 & Mid/Intermediate level & Contractor & United States & Full-Remote & United States & SMALL & Machine Learning & 30000.0 \\
-{} 2 & Mid/Intermediate level & Contractor & United States & Full-Remote & United States & SMALL & Machine Learning & 25500.0 \\
-{} 3 & Senior & Full-time & Canada & Full-Remote & Canada & MEDIUM & Data Science & 175000.0 \\
-{} 4 & Senior & Full-time & Canada & Full-Remote & Canada & MEDIUM & Data Science & 120000.0 \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
+\section{Reason for intervention
+Count
+Share}
+\label{sec:reason_for_intervention_count_share}
+% SOURCE: paragraph_142
+Total
+785
+100\%
+% SOURCE: paragraph_143
+auditable; a faster system that users will not authorize executes nothing. Bounded autonomy
+is therefore not a compromise between safety and performance. On this evidence it is the
+performance-maximizing design outright, and the burden of proof now sits with ungoverned
+autonomy, not with oversight.
+The finding also disciplines our language. We describe BOS as orchestrated rather than
+autonomous: the system executes objectives that a human set and can revoke, escalating at
+the judgment points that constitute the latency floor. Humans lead, agents support, and
+the system orchestrates. A system whose speed depends on its governance should not be
+described in the vocabulary of unsupervised autonomy, and we have used the orchestration
+vocabulary throughout.
 
 % SOURCE: figure_010
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_010.png}
-\caption{confusion Table matrix}
+\caption{Distribution of reasons for human intervention. Escalation concentrates on infor-
+mation gaps and judgment.}
 \label{fig:figure_010}
-\end{figure}
+\end{figure*}
 
 
 % SOURCE: section_other
-\subsubsection{Fig 3. Distribution of Salary between Frequency vs adjusted salary.}
-\label{sec:fig_3_distribution_of_salary_between_frequency_vs_adjusted_salary}
-% SOURCE: paragraph_078
-The image, labeled as Fig 4, presents a Probability Plot comparing Ordered Values (observed data) against Theoretical Values (expected values under a normal distribution). The x-axis represents the Theoretical Quantiles, while the y-axis represents the Ordered Values of the dataset. The plot is used to assess whether the data follows a normal distribution. If the data points closely align with the reference line (typically a 45-degree line), it indicates that the data is normally distributed. Deviations from this line, especially at the tails, suggest departures from normality, such as skewness or heavy tails. This visualization helps in evaluating the distributional assumptions of the data, which is crucial for many statistical analyses and modeling techniques.
-
-% SOURCE: equation_010
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-(Ly,y)
-$}
-\label{eq:equation_010}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsubsection{Fig 6. Correlation Median salary by job title}
-\label{sec:fig_6_correlation_median_salary_by_job_title}
+\subsection{Ablation: Which Components Carry the Result}
+\label{sec:ablation_which_components_carry_the_result}
+% SOURCE: paragraph_144
+Disabling each component in turn isolates its contribution. The Agent Mesh is by a wide
+margin the most critical: without it, DEL rose to roughly 143 seconds, more than twenty-
+fold, and completion fell below half, confirming that execution capacity is the load-bearing
+element. The Knowledge Graph is second: without persistent context, DEL nearly tripled to
+18.4 seconds and interventions nearly quadrupled, confirming that shared memory is what
+keeps handoffs from re-forming at every step. The governance layer, as established above,
+% SOURCE: paragraph_145
+24
+% SOURCE: paragraph_146
+improves latency in net. Repeated-measures ANOVA showed large, significant differences
+across configurations for every dependent measure (all  p <  0 . 001, partial eta-squared above
+0.68), and every reduced configuration differed significantly from the full model.
+% SOURCE: paragraph_147
+RQ1 is supported: BOS executed standardized multi-step workflows in a mean of 6.6 seconds
+against manual paths of tens of minutes, with the framing caveats of Section 6.2 stated in
+% SOURCE: paragraph_148
+Full model
+6 . 6  $\pm$  1 . 3
+96.8\%
+3.2\%
+6.4
+Without Knowledge Graph
+18 . 4  $\pm$  3 . 7
+82.4\%
+12.5\%
+4.8
+Without Agent Mesh
+142 . 8  $\pm$  28 . 6
+45.3\%
+89.7\%
+2.9
+Without governance layer
+8 . 2  $\pm$  1 . 9
+93.1\%
+8.8\%
+5.2
 
 % SOURCE: figure_011
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_011.png}
-\caption{Conclusion or Correlation Matrix}
+\caption{Ablation study results: impact on DEL, WCR, HIR, and user satisfaction.}
 \label{fig:figure_011}
-\end{figure}
+\end{figure*}
 
 
-% SOURCE: section_other
-\subsubsection{Fig 7.Salary comparison between employee residence and company location.}
-\label{sec:fig_7_salary_comparison_between_employee_residence_and_company_location}
-% SOURCE: paragraph_079
-5.8.2.  Geospatial analysis
+% SOURCE: section_discussion
+\section{Discussion}
+\label{sec:discussion}
 
-% SOURCE: section_other
-\subsubsection{Fig 8.Average salary by location of the organization}
-\label{sec:fig_8_average_salary_by_location_of_the_organization}
-% SOURCE: paragraph_080
-The image titled "Average Salary by Company Location" appears to be a graphical representation of average adjusted salaries across different company locations. The y-axis represents the average adjusted salary, with values ranging from 50k to 250k. The x-axis likely lists different locations, although they are not specified in the provided content.The figure, labeled as Fig 8, suggests that this is part of a larger document or report discussing salary trends based on the location of organizations. The graph would help visualize how salaries vary depending on where a company is located, which could be useful for understanding regional economic differences or cost of living adjustments.
+% SOURCE: section_discussion
+\subsection{Answering the Research Questions}
+\label{sec:answering_the_research_questions}
+% SOURCE: paragraph_149
+25
+Configuration
+DEL (sec)
+WCR
+HIR
+Sat.
+full. RQ2 is supported: a 3.2 percent intervention rate, concentrated on information gaps
+and judgment, shows that meaningful oversight survives at speed and maps onto exactly
+the decisions humans should own. RQ3 is answered with a reversal of the expected sign:
+the Agent Mesh and Knowledge Graph carry the latency result, and governance, far from
+costing speed, contributes to it.
+% SOURCE: paragraph_150
+Hypothesis 1 predicts that lowering internal coordination cost raises a team’s effective operat-
+ing scale and enlarges the set of functions it can internalize. The cohort provides partial, sug-
+gestive evidence. Solo and very small operators reported sustaining a set of functions---live
+outreach, pipeline management, follow-up, and customer response---that conventionally re-
+quires a dedicated operations team, while their measured workload fell rather than rose.
+One participant framed it directly, observing that the system gave a solo founder capabil-
+ities associated with a company many times larger, and that persistent memory held the
+client context no single person could. This is the pattern Equation (4) predicts as  ρ  rises,
+observed at small scale. We stress that it is observational: the controlled test of the bound-
+ary hypothesis, estimating the elasticity of function count with respect to  τ  across many
+organizations, is the central item of the research program in Section 10.
 
-% SOURCE: table_005
-\begin{table}[htbp]
+% SOURCE: figure_012
+\begin{figure*}[htbp]
 \centering
-\caption{Tabel overview}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{ll}
-\toprule
-Model & Accuracy \\
-\midrule
-{} Logistic Regression & 0.24 \\
-{} Random Forest & 0.30 \\
-{} Gradient Boosting & 0.30 \\
-{} RandomForestClassifier() & 0.30 \\
-{} LSRF (LSTM-Random Forest) & 0.42 \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
+\includegraphics[width=\linewidth]{figure_012.png}
+\caption{Radar chart showing the impact of removing each component across all perfor-
+mance metrics.}
+\label{fig:figure_012}
+\end{figure*}
 
 
-% SOURCE: section_other
-\subsubsection{Fig 9. Which country generate the highest wages.}
-\label{sec:fig_9_which_country_generate_the_highest_wages}
-% SOURCE: paragraph_081
-The image titled "Average Salary by Employee Residence" seems to depict a graph illustrating the average adjusted salaries based on the country of employee residence. The y-axis represents the average adjusted salary, with values ranging from 50k to 400k. The x-axis likely lists different countries, although they are not specified in the provided content.The figure, labeled as Fig 9, is part of a document or report that analyzes wage generation across different countries. This graph would help identify which countries generate the highest wages for employees, providing insights into global salary trends and economic disparities. The title "Which country generate the highest wages" suggests a focus on comparing wage levels internationally.
+% SOURCE: section_discussion
+\subsection{Relation to the Theory of the Firm}
+\label{sec:relation_to_the_theory_of_the_firm}
 
-% SOURCE: figure_013
-\begin{figure}[htbp]
+% SOURCE: section_discussion
+\subsection{Why the Gains Exceed Task-Level Automation}
+\label{sec:why_the_gains_exceed_task_level_automation}
+% SOURCE: paragraph_151
+Prior workflow-automation research typically reports efficiency gains in the range of 50 to 80 percent. Our latency reductions are larger because the framework targets a different term of Equation (1). Task-level automation lowers W, the cost of individual steps; orchestration eliminates the handoff sum, and it is the handoffs, not the tasks, that dominate manual DEL in fragmented organizations. The reordering result of Section 6.2 is the direct evidence: when the handoff sum vanishes, workflow durations stop tracking coordination structure entirely. This also explains why the Knowledge Graph is the second most critical component: persistent shared context is what prevents handoffs from re-forming as context loss at every step, and it connects to contemporary industry framing of a “company brain” as the missing primitive for enterprise AI [30], which our ablation supports empirically.
+% SOURCE: paragraph_152
+Definition 3 separates business orchestration systems from adjacent classes, and the separation is structural rather than promotional: each adjacent class lacks a specific defining property, and the lack predicts a specific failure mode. Table 12 states the mapping. Traditional stacks take instructions and hold no shared state, so humans remain the integration layer. Workflow-automation tools maintain trigger-action state but take no objectives and accumulate no memory. Enterprise RPA executes instructions against interfaces without cross-functional state. Agent frameworks coordinate agents but lack organizational memory and enterprise-grade bounded autonomy. Single-user assistants advise one person without executing across a team. The assessments are the authors’ and are stated as category structure, not as a benchmark; independent benchmarking is problem 2 of the research program.
+
+% SOURCE: table_005 (inline)
+\begin{table*}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figure_013.png}
-\caption{Extracted figure.}
-\label{fig:figure_013}
-\end{figure}
-
-
-% SOURCE: equation_012
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-(xj)(wj)
-$}
-\label{eq:equation_012}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsubsection{Fig 10. Where is the business situated}
-\label{sec:fig_10_where_is_the_business_situated}
-% SOURCE: paragraph_082
-The image titled "Choropleth Map of On-Site Company Locations" appears to be a visual representation showing the distribution of company locations geographically. The map uses color gradients or shading to indicate the count of companies in different regions, with the legend showing "Count (company)" and a value of 1000, which likely represents the scale or a specific count. The figure, labeled as Fig 10, is part of a document or report that analyzes where businesses are situated. This type of map is useful for understanding the concentration and spread of companies across various regions, providing insights into economic activity and business presence in different areas. The title "Where is the business situated" suggests a focus on the geographical distribution of company locations
-
-% SOURCE: equation_013
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-( T )(tX)
-$}
-\label{eq:equation_013}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsubsection{Fig 11. Corelation Matrix with dummy variables}
-\label{sec:fig_11_corelation_matrix_with_dummy_variables}
-% SOURCE: paragraph_083
-The image titled "Correlation Matrix with Dummy Variables" likely presents a matrix that illustrates the relationships between different variables, including dummy variables, which are binary variables used in statistical analysis to represent categorical data. The matrix would typically use color coding or numerical values to indicate the strength and direction of correlations between pairs of variables.The figure, labeled as Fig 11, is part of a document or report that examines the interdependencies among various factors. Correlation matrices are valuable for identifying patterns, multicollinearity, and potential predictors in datasets, especially when dealing with both continuous and categorical variables. The inclusion of dummy variables suggests that the analysis involves categorical data that has been encoded for quantitative analysis in Table 4.
-% SOURCE: paragraph_084
-5.8.3. PREDICTIVE ANALYSIS
-
-% SOURCE: figure_014
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_014.png}
-\caption{Extracted figure.}
-\label{fig:figure_014}
-\end{figure}
-
-
-% SOURCE: section_other
-\subsubsection{T-SNE Clustering¶}
-\label{sec:t_sne_clustering}
-% SOURCE: paragraph_085
-t-SNE (t-Distributed Stochastic Neighbor Embedding): was employed for dimensionality reduction to visualize high-dimensional data in 2D.
-
-% SOURCE: section_other
-\subsubsection{5.8.4.  Interpret the Results:}
-\label{sec:5_8_4_interpret_the_results}
-% SOURCE: paragraph_086
-From the t-SNE plot : The x-axis and y-axis represent the two dimensions (Dim\_1 and Dim\_2) of the t-SNE plot. These dimensions don't have a specific meaning, but they are constructed in a way that tries to preserve the structure of the high-dimensional data in the 2D space.
-% SOURCE: paragraph_087
-The points are scattered across the plot Fig 12, and there doesn't seem to be a clear separation of clusters. This could suggest that the data doesn't have a strong structure, or it could be that the t-SNE parameters need to be adjusted.
-% SOURCE: paragraph_088
-The color bar on the right shows the salary range from 100k to 500k. It seems like there are points of all colors across the plot, which suggests that there isn't a clear relationship between the t-SNE dimensions and the salary Best accuracy  by Random forest [29]  .
-
-% SOURCE: table_006
-\begin{table}[htbp]
-\centering
-\caption{Model Comparision}
+\caption{Ethical governance framework: principles, implementations, and validation meth-
+ods.}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lll}
 \toprule
-Model & Accuracy & Improvement Over Baseline \\
+Principle & Implementation & Validation \\
 \midrule
-{} Logistic Regression & 0.24 & - \\
-{} Random Forest & 0.30 & - \\
-{} Gradient Boosting & 0.30 & - \\
-{} LSRF (LSTM-Random Forest) & 0.42 & 40\% \\
+{} Human sovereignty Data stewardship Transparency Democratic access Responsible AI & Visible, reversible, auditable actions; human-in-the-loop controls; escalation outside permission scope Private data environments; organizational control; no shared model training on customer data Full audit trails; clear labeling of agent versus human actions Free core; outcome-based pricing; no-code configuration Bias testing; fairness monitoring; periodic ethical review & Override tracking; satisfaction surveys Security audits; compliance review Audit-log verification; interviews Access and adoption metrics Bias assessment; scheduled reviews \\
 \bottomrule
 \end{tabular}%
 }
-\end{table}
+\end{table*}
 
+% SOURCE: paragraph_153
+Defining property (Definition 3)
+Traditional stack
+Workflow automation
+RPA
+Agent frameworks
+BOS
+% SOURCE: paragraph_154
+Accepts objectives, not instructions
+No
+Yes
+Partial
+Limited
+Yes
+Compounding organizational memory
+No
+No
+Limited
+Limited
+Yes
+Outcome-aligned cost structure
+No
+No
+No
+No
+Yes
 
-% SOURCE: figure_015
-\begin{figure}[htbp]
+% SOURCE: section_discussion
+\subsection{Operationalizing the Constructs at Population Scale: A Co-
+ordination Index}
+\label{sec:operationalizing_the_constructs_at_population_scale_a_co_ordination_index}
+% SOURCE: paragraph_155
+The validation in this paper estimates DEL and the coordination tax inside instrumented
+deployments.
+Testing Hypothesis 1, however, requires observing these quantities across
+many organizations and over time, which controlled deployment cannot reach at scale. We
+therefore propose a coordination index: a scoring instrument that estimates an organization’s
+coordination tax and execution velocity from observable signals, so that the constructs of
+Section 3 can be measured at population scale.
+
+% SOURCE: section_discussion
+\subsection{The Category and Its Boundaries}
+\label{sec:the_category_and_its_boundaries}
+% SOURCE: paragraph_156
+27
+% SOURCE: paragraph_157
+The index scores each organization along dimensions corresponding to the formal constructs.
+Coordination complexity proxies the coordination tax  $\tau$  and execution velocity
+proxies inverse DEL. Supporting dimensions---reporting burden, data fragmentation, partner
+complexity, institutional-memory risk, and governance surface---map onto the components
+of coordination cost and the bounded-autonomy surface. Plotting organizations on the two
+principal axes yields the coordination plane of Figure 4, in which organizations cluster by
+type and the upper-left region, high tax and low velocity, identifies the greatest theoretical
+headroom for latency reduction.
+The instrument converts Hypothesis 1 into a tractable empirical program. A longitudinal,
+cross-organization design can estimate  $\tau$  from observable signals at baseline, record the num-
+ber of functions each organization sustains, and observe whether organizations that lower  $\tau$
+subsequently expand their effective operating scale. Two cautions carry over from the rest
+of this paper. Index scores derived from public signals are proxies, not instrumented mea-
+surements, and must be validated against ground-truth latency wherever both are available.
+And public evidence carries selection and disclosure bias, because organizations that report
+on their coordination challenges are not a random sample. A population-scale instrument is
+useful only if its proxies are treated as proxies.
+
+% SOURCE: table_004
+\begin{table*}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figure_015.png}
-\caption{Extracted figure.}
-\label{fig:figure_015}
-\end{figure}
-
-
-% SOURCE: section_other
-\subsubsection{5.8.5. Model Performance}
-\label{sec:5_8_5_model_performance}
-% SOURCE: paragraph_089
-The performance of the machine learning models used in this study was evaluated based on their accuracy in predicting salary outcomes. Below is a summary of the performance metrics for each model:
-
-% SOURCE: figure_016
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_016.png}
-\caption{Extracted figure.}
-\label{fig:figure_016}
-\end{figure}
-
-
-% SOURCE: equation_015
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-y= \alpha ⋅LSTMX+1- \alpha ⋅RandomForestXenhanced,
-$}
-\label{eq:equation_015}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsubsection{Key Observations:}
-\label{sec:key_observations}
-% SOURCE: paragraph_090
-Baseline Models:
-% SOURCE: paragraph_091
-Logistic Regression achieved an accuracy of 0.24, indicating limited capability in capturing the complex, non-linear relationships in the dataset.
-% SOURCE: paragraph_092
-Random Forest and Gradient Boosting both achieved an accuracy of 0.30, demonstrating better performance than Logistic Regression [30] but still falling short of capturing the full complexity of the data.
-% SOURCE: paragraph_093
-Proposed LSRF Model:
-% SOURCE: paragraph_094
-The LSRF (LSTM-Random Forest) model outperformed all baseline models, achieving an accuracy of 0.42. This significant improvement is attributed to the hybrid approach, which combines the temporal learning capabilities of LSTM with the ensemble learning strengths of Random Forest.
-% SOURCE: paragraph_095
-The LSRF model's ability to extract temporal features and leverage feature augmentation contributed to its superior performance.
-
-% SOURCE: section_other
-\subsubsection{Discussion:}
-\label{sec:discussion}
-% SOURCE: paragraph_096
-The LSRF model demonstrated a 40\% improvement in accuracy over the best-performing baseline model (Random Forest and Gradient Boosting).
-% SOURCE: paragraph_097
-The hybrid architecture of the LSRF model effectively addresses the limitations of traditional models [31] by capturing both temporal and non-linear relationships in the data.
-% SOURCE: paragraph_098
-The results highlight the potential of combining deep learning and ensemble methods for complex regression tasks, such as salary prediction.
-
-% SOURCE: figure_017
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_017.png}
-\caption{Extracted figure.}
-\label{fig:figure_017}
-\end{figure}
-
-
-% SOURCE: equation_016
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
- \alpha 
-$}
-\label{eq:equation_016}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsubsection{5.8.6.Comparative Analysis}
-\label{sec:5_8_6_comparative_analysis}
-% SOURCE: paragraph_099
-To further illustrate the performance of the models in Table 5, the following table provides a comparative analysis of the LSRF model against the baseline models in  Fig 13 and Fig 14 :
-
-% SOURCE: equation_017
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-Xenhanced​
-$}
-\label{eq:equation_017}
-\end{equation}
-
-
-% SOURCE: section_other
-\subsubsection{Table 6. Comparative Analysis}
-\label{sec:table_6_comparative_analysis}
-% SOURCE: paragraph_100
-5.8.7.Confusion Matrix
-% SOURCE: paragraph_101
-The trained model is evaluated on the test set. Confusion matrix is used to visualize the performance of the model. It shows the true positive, true negative, false positive, and false negative predictions of the model in Fig 15.
-% SOURCE: paragraph_102
-In all of these formulas: True Positives (TP) are the cases in which we predicted yes (diabetes present), and the actual was also yes. True Negatives (TN) are the cases in which we predicted no, and the actual was also no. False Positives (FP) are the cases in which we predicted yes in fig 16, but the actual was no. False Negatives (FN) are the cases in which we predicted no, but the actual was yes presented in Table 7.
-
-% SOURCE: table_007 (inline)
-\begin{table}[htbp]
-\centering
-\caption{Extracted table.}
+\caption{Defining properties of the category against adjacent system classes. Assessments
+are the authors’ from documentation and deployment observation.}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{lllll}
+\begin{tabular}{llllll}
 \toprule
-Class & Precision & Recall & F1-Score & Support \\
+Defining property (Definition 3) & Traditional stack & Workflow automation & RPA & Agent frameworks & BOS \\
 \midrule
-{} Low & 0.38 & 0.19 & 0.25 & 112 \\
-{} Low-Mid & 0.17 & 0.23 & 0.19 & 96 \\
-{} Mid & 0.68 & 0.71 & 0.69 & 100 \\
-{} Mid-High & 0.33 & 0.26 & 0.29 & 122 \\
-{} High & 0.20 & 0.32 & 0.24 & 111 \\
-{} Very-High & 0.14 & 0.04 & 0.06 & 97 \\
-{} Top & 0.28 & 0.40 & 0.33 & 103 \\
-{} Accuracy &  &  & 0.42 & 741 \\
-{} Macro Avg & 0.31 & 0.31 & 0.30 & 741 \\
-{} Weighted Avg & 0.31 & 0.30 & 0.30 & 741 \\
+{} Accepts objectives, not instructions Cross-functional shared state Compounding organizational memory Bounded autonomy with escalation Outcome-aligned cost structure & No No No Human-only No & No Limited No Partial No & No Partial Limited Partial No & Partial Limited Limited Limited No & Yes Yes Yes Yes Yes \\
 \bottomrule
 \end{tabular}%
 }
-\end{table}
+\end{table*}
 
-% SOURCE: paragraph_103
-Table.7.Classification Report
-% SOURCE: paragraph_104
-The proposed LSRF (LSTM-Random Forest) model demonstrated superior performance compared to traditional machine learning models, achieving an accuracy of 0.42. This represents a significant improvement over the baseline models, such as Logistic Regression (0.24), Random Forest (0.30), and Gradient Boosting (0.30). The hybrid architecture of the LSRF model, which combines the temporal learning capabilities of LSTM with the ensemble learning strengths of Random Forest, proved to be highly effective in capturing the complex, non-linear relationships in the salary dataset [32].
 
-% SOURCE: figure_018
-\begin{figure}[htbp]
+% SOURCE: section_discussion
+\subsection{From Organizational Memory to Organizational Model}
+\label{sec:from_organizational_memory_to_organizational_model}
+% SOURCE: paragraph_158
+The Knowledge Graph has appeared throughout this paper as compounding context: the memory that keeps handoffs from re-forming (Section 7.3) and the record that improves service with operation (Section 4.4). Its trajectory runs further. Every workflow the system executes appends a structured, attributed example to the organizational record---the objective that was set, the actions taken, the escalations raised, and the outcome achieved---which is precisely the form of data from which a model can be distilled. The architecture is therefore designed so that an organization’s accumulated record becomes the training corpus for a small language model of its own: private to the organization, trained exclusively on its own operational record and never pooled across customers, deployable self-hosted or in the cloud under the organization’s control, and continuously updated as operations run. The “company brain” that contemporary industry framing calls for [30] is, on this trajectory, not a search layer over documents but a model distilled from executed work.
+% SOURCE: paragraph_159
+The economics of this trajectory extend the theory of Section 3.
+% SOURCE: paragraph_160
+Under fragmented tooling, operational knowledge depreciates: it lives in individuals, dies at handoffs, and leaves when people do, which is why institutional-memory risk is a scored dimension of the coordination index of Section 8.5.
+% SOURCE: paragraph_161
+Under orchestration the same knowledge appreciates:
+each executed workflow adds to an asset that becomes more complete, more current, and more specific to the organization that produced it. A model distilled from that record is firm-specific capital in Williamson’s [26] sense, an asset whose value is highest inside the organization whose operations produced it, and because it is owned, it is also transferable: exportable under commercial terms the owner sets, licensable, and appraisable in valuation or succession. Orchestration thus converts the coordination record from an operating expense into a balance-sheet asset, and organizational knowledge from something a firm loses by default into something it can price.
+% SOURCE: paragraph_162
+Two commitments already stated in this paper make the trajectory governable. The
+% SOURCE: paragraph_163
+28
+% SOURCE: paragraph_164
+data-stewardship principle of Section 11---no shared model training on customer data---is
+not in tension with per-organization models but fulfilled by them: each model is trained
+on one organization’s record and no other. And exportability answers the lock-in objection
+directly: an organization that owns its data owns anything distilled from it and can leave
+with both, which gives the ownership philosophy of Section 11.1 its economic teeth. We state
+this subsection as an architectural and economic trajectory, not an evaluated capability:
+% SOURCE: paragraph_165
+29
+% SOURCE: paragraph_166
+no organization-specific model is measured in this paper, and the evaluation of distilled
+organizational models---their fidelity, their latency, and their marginal value over the shared
+foundation models they complement---belongs to the research program of Section 10.
+% SOURCE: paragraph_167
+We state the limitations that bear directly on how much weight the results can carry, because
+a metric proposed as a fundamental unit must be reported conservatively to be adopted.
+% SOURCE: paragraph_168
+\begin{itemize}
+\item Baseline-to-treatment unit mismatch.  The headline reduction compares a manual
+\end{itemize}
+baseline measured in minutes against BOS measured in seconds, which inflates both
+the percentage reduction and the standardized effect size. The credible claim is single-
+digit-second execution of multi-step workflows, not the near-100-percent figure the unit
+mismatch produces.
+% SOURCE: paragraph_169
+\begin{itemize}
+\item No concurrent control group.  The design lacks a matched group completing the
+\end{itemize}
+same workflows on a conventional stack over the same period.
+Without it, causal
+attribution is weaker than the effect sizes imply, and novelty or attention effects cannot
+be ruled out.
+% SOURCE: paragraph_170
+\begin{itemize}
+\item Post hoc pattern analysis.  The reordering observation of Section 6.2---that work-
+\end{itemize}
+flow rankings change under orchestration---was identified after data collection and
+should be treated as hypothesis-generating until replicated under a pre-registered design.
+% SOURCE: paragraph_171
+\begin{itemize}
+\item Small organization-level samples.  The coordination-overhead result rests on three
+\end{itemize}
+organizations and is reported descriptively. The deployment sample is drawn from
+agencies and small operators and may not generalize to large or regulated enterprises.
+% SOURCE: paragraph_172
+\begin{itemize}
+\item Single-vendor evaluation.  The system was designed and evaluated by its developers.
+\end{itemize}
+The category assessments of Table 12 are the authors’ own, from documentation and
+observation, not independent benchmarks, and carry an inherent favorability risk.
+% SOURCE: paragraph_173
+\begin{itemize}
+\item Self-deployment bias.  The primary reference deployment is the developer’s own or-
+\end{itemize}
+ganization. We report it because a vendor running its entire operations on its own sys-
+tem is itself evidence of confidence and fitness, but no observer is less independent. Its
+figures---stack composition, cost, agent portfolio, and migration integrity---are verifi-
+able claims by a maximally motivated party rather than third-party measurements, and
+the deployment contributes no instrumented latency data to Sections 6.2 through 6.5.
+% SOURCE: paragraph_174
+\begin{itemize}
+\item Cohort and Hawthorne effects.  Cohort participants self-selected, were highly en-
+\end{itemize}
+gaged, and knew they were being studied, all of which can inflate competence and
+satisfaction gains. The cohort also predates the program GENIE AI currently runs
+and should not be read as describing it.
+
+% SOURCE: figure_013
+\begin{figure*}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figure_018.png}
-\caption{Extracted figure.}
-\label{fig:figure_018}
-\end{figure}
+\includegraphics[width=\linewidth]{figure_013.png}
+\caption{The coordination plane. Organizations are positioned by coordination tax (verti-
+cal) and execution velocity (horizontal). The upper-left region marks the greatest theoretical
+headroom for latency reduction. Positions are illustrative of organizational archetypes, not
+measured values.}
+\label{fig:figure_013}
+\end{figure*}
 
 
 % SOURCE: section_other
-\subsubsection{6.1. Key Observations:}
-\label{sec:6_1_key_observations}
-% SOURCE: paragraph_105
-LSRF Model Performance:
-% SOURCE: paragraph_106
-The LSRF model outperformed all baseline models, achieving an accuracy of 0.42.
-% SOURCE: paragraph_107
-The integration of LSTM for temporal feature extraction and Random Forest for non-linear modeling allowed the model to capture both sequential and structural patterns in the data.
-% SOURCE: paragraph_108
-Baseline Model Performance:
-% SOURCE: paragraph_109
-Gradient Boosting Classifier: Achieved the best performance among baseline models with an accuracy of 0.30 [33].
-% SOURCE: paragraph_110
-Random Forest: Performed similarly, with an accuracy of 0.30.
-% SOURCE: paragraph_111
-Logistic Regression: Showed the lowest accuracy at 0.24, highlighting its limitations in handling non-linear relationships.
-% SOURCE: paragraph_112
-Challenges:
-% SOURCE: paragraph_113
-Despite the improved performance of the LSRF model, the accuracy scores indicate that there is still room for improvement, particularly in capturing more nuanced relationships between features and the target variable (adjusted\_salary).
-% SOURCE: paragraph_114
-The dataset may require further refinement, such as additional feature engineering or the inclusion of external data sources, to enhance model performance.
-
-% SOURCE: figure_019
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_019.png}
-\caption{Extracted figure.}
-\label{fig:figure_019}
-\end{figure}
-
-
-% SOURCE: equation_018
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-(xj)
-$}
-\label{eq:equation_018}
-\end{equation}
-
+\section{Threats to Validity}
+\label{sec:threats_to_validity}
+% SOURCE: paragraph_175
+30
+% SOURCE: paragraph_176
+\begin{itemize}
+\item Maturity and infrastructure claims.  Latency targets are engineering figures val-
+\end{itemize}
+idated in the studied deployments rather than guarantees under arbitrary load, and
+security certifications are in progress rather than complete (Section 11). Internal de-
+scriptions of broker-free state synchronization overstated the architecture and have
+been corrected here.
+% SOURCE: paragraph_177
+\begin{itemize}
+\item Duration and outcome scope.  Validation spanned weeks, not the quarters or years
+\end{itemize}
+needed to observe sustained adoption, drift, and second-order effects on innovation
+and organizational learning. Metrics emphasize efficiency and completion rather than
+creativity or long-run value.
+% SOURCE: paragraph_178
+None of these undermines the central proposal, which is that DEL is a measurable and
+useful unit and that orchestration can compress it while preserving, and in net benefiting
+from, human oversight. They bound the strength of the present evidence and motivate the
+program that follows.
+% SOURCE: paragraph_179
+A founding measurement claim is only as valuable as the field that can build on it. We state
+five open problems whose resolution would settle how far the results of this paper generalize,
+in rough order of dependency.
+% SOURCE: paragraph_180
+\begin{itemize}
+\item Standardization of the unit.  A reference protocol for measuring DEL: what marks
+\end{itemize}
+the decision timestamp, what counts as action completion, how parallel branches and
+human wait states are attributed, and how  τ  is estimated from logs. Without a shared
+protocol, cross-system DEL numbers will not be comparable and the unit will frag-
+ment before it matures. The CommerceOS event log of Section 4.3 is a first running
+implementation of such a protocol in one vertical.
+% SOURCE: paragraph_181
+\begin{itemize}
+\item Causal identification.
+\end{itemize}
+Matched-control and stepped-wedge trials estimating the
+DEL and  τ  reductions attributable to orchestration itself, separated from novelty,
+selection, and attention effects. This is the study our threats section says we could not
+run, and it is the study the field needs most.
+% SOURCE: paragraph_182
+\begin{itemize}
+\item The elasticity of scale.  Estimating how much operating scope a team gains per point
+\end{itemize}
+of coordination tax removed---the quantitative form of Hypothesis 1. If the elasticity
+is materially positive across sectors, the firm-boundary claim moves from hypothesis
+to demonstrated result.
+% SOURCE: paragraph_183
+\begin{itemize}
+\item The governance optimum.
+\end{itemize}
+Mapping system latency and adoption as functions
+of governance level to locate the optimum of Proposition 1 across domains, and de-
+termining whether the result of Section 7.2---that governance improves latency in
+net---generalizes beyond our deployments or is specific to their error structure.
+% SOURCE: paragraph_184
+\begin{itemize}
+\item Population-scale measurement.  Validating coordination-index proxies against in-
+\end{itemize}
+strumented ground truth, characterizing their selection biases, and running the longi-
+tudinal firm-boundary study across hundreds of organizations rather than three.
 
 % SOURCE: section_other
-\subsubsection{6.2. Potential Improvements:}
-\label{sec:6_2_potential_improvements}
-% SOURCE: paragraph_115
-To further enhance the performance of the LSRF model and address its limitations, the following strategies can be explored:
-% SOURCE: paragraph_116
-Feature Engineering:
-% SOURCE: paragraph_117
-Create new features or transform existing ones to better capture the relationship between the features and the target variable. For example:
-% SOURCE: paragraph_118
-Combine categorical features (e.g., experience\_level and job\_title).
-% SOURCE: paragraph_119
-Create interaction terms between features (e.g., experience\_level $\times$ company\_size).
-% SOURCE: paragraph_120
-Derive new features such as salary-to-experience ratios or remote work impact scores.
-% SOURCE: paragraph_121
-Feature Selection:
-% SOURCE: paragraph_122
-Investigate the importance of each feature using techniques like SHAP (SHapley Additive exPlanations) or permutation importance.
-% SOURCE: paragraph_123
-Remove less important or redundant features to reduce noise and improve model performance.
-% SOURCE: paragraph_124
-Model Tuning:
-% SOURCE: paragraph_125
-Perform hyperparameter tuning for both the LSTM and Random Forest components of the LSRF model. Techniques such as Grid Search or Bayesian Optimization can be used to find the best hyperparameters [34].
-% SOURCE: paragraph_126
-Experiment with different configurations, such as increasing the number of LSTM units, adjusting the learning rate, or modifying the maximum depth of trees in the Random Forest.
-% SOURCE: paragraph_127
-Alternative Models:
-% SOURCE: paragraph_128
-Explore other hybrid architectures, such as combining LSTM with XGBoost or LightGBM, to further enhance performance.
-% SOURCE: paragraph_129
-Consider ensemble methods like stacking or bagging to combine the strengths of multiple models and improve overall accuracy.
-% SOURCE: paragraph_130
-Data Collection:
-% SOURCE: paragraph_131
-If feasible, collect more data to provide the models with additional information for learning. A larger dataset can help improve generalization and reduce overfitting.
-% SOURCE: paragraph_132
-Incorporate external data sources, such as economic indicators or industry-specific salary benchmarks, to enrich the feature set.
-% SOURCE: paragraph_133
-Advanced Techniques:
-% SOURCE: paragraph_134
-Experiment with advanced deep learning models, such as Transformer-based architectures, to capture more complex temporal patterns in the data.
-% SOURCE: paragraph_135
-Use dimensionality reduction techniques like PCA or t-SNE to reduce noise and improve model interpretability.
+\section{A Research Program}
+\label{sec:a_research_program}
+% SOURCE: paragraph_185
+31
+% SOURCE: paragraph_186
+We commit the instruments described in this paper---the measurement protocol, the
+index methodology, and the deployment telemetry schema---to that program, and we invite
+replication, including hostile replication, of every number reported here.
+% SOURCE: paragraph_187
+Because the framework executes work on behalf of organizations, governance is integral to
+its design rather than an overlay, and Section 7 established that it is integral to performance
+as well: the mechanisms cataloged below are the same ones that made the governed config-
+uration the fastest one. We first describe the control mechanisms by the layer at which they
+are enforced, then state the principles they serve and the compliance posture, honestly, as
+elsewhere in this paper.
+% SOURCE: paragraph_188
+Data layer.  All operational data lives in Data Drive, a permission-controlled environment
+with role-based access control, file-level permissions, and structured per-customer folders
+for offers, documents, communications, and signed agreements. Every change carries audit
+history, document sharing is controlled, and the organization retains full ownership of its
+records, with no uncontrolled third-party storage and full data portability. The operating
+philosophy is stated plainly: businesses should own their operational intelligence, and owner-
+ship extends to derivatives: any model distilled from the organizational record, as developed
+in Section 8.6, belongs to the organization and is deployable and exportable on its terms.
+Agent layer.  Every agent operates inside an explicit permission boundary set by the
+organization: an allowed action set (for a sales-administration agent: generating offers, send-
+ing communications, creating customer folders, updating records, and scheduling follow-ups)
+and a restricted set (modifying pricing rules, approving discounts beyond limits, signing con-
+tracts, issuing financial approvals). A request outside the boundary is neither attempted nor
+silently dropped; it escalates to the responsible human with the reason stated---for exam-
+ple, a customer requesting a price reduction beyond the approved threshold---which is the
+policy-approval category of Table 10 occurring by design. Agents are additionally grounded
+in approved knowledge sources---sales templates, product specifications, pricing rules, and
+policy documentation---and cannot generate outside those sources without approval, which
+converts hallucination risk from a model property into a permission problem. Documents
+are generated only from approved, version-controlled templates and are stored with full
+traceability.
+Action layer.
+Critical decision points---price changes, contract approvals, financing
+adjustments, and custom negotiations---require human confirmation regardless of agent con-
+fidence: the system executes, and humans retain decision authority. Communications route
+only through channels the organization has authorized, and every interaction is recorded to
+the customer communication log.
+Lifecycle layer.  Administrators can pause an agent, modify its permissions, retrain it,
+revoke its access, or archive its history at any time. Governance is therefore adjustable at
+runtime, which is what makes the governance level  G  of Proposition 1 a managed operating
+
+% SOURCE: section_other
+\section{Security and Ethical Governance}
+\label{sec:security_and_ethical_governance}
+
+% SOURCE: section_other
+\subsection{The Governance Stack}
+\label{sec:the_governance_stack}
+% SOURCE: paragraph_189
+32
+% SOURCE: paragraph_190
+parameter rather than a fixed design property, and it is the same per-organization tuning that
+Section 4.3 initializes at a designed execution-to-escalation split and loosens only through
+logged configuration change.
+Provenance layer.  Every agent action is logged with the actor, the task performed, the
+information sources used, the sequence of decisions taken, and any human approvals that
+influenced the outcome. Explainability is thus a recorded property of execution rather than
+a post-hoc reconstruction, and the same log serves three purposes at once: the regulator’s
+audit trail, the operator’s accountability record, and the researcher’s DEL instrumentation.
+In this system, security, governance, and measurement are one architecture, not three.
+% SOURCE: paragraph_191
+The mechanisms above serve five principles, each with an implementation and a validation
+method.
+
+% SOURCE: section_other
+\section{Principle
+Implementation
+Validation}
+\label{sec:principle_implementation_validation}
+% SOURCE: paragraph_192
+Human sovereignty
+Visible, reversible, auditable actions; human-in-the-loop controls; escalation outside permission scope
+Override tracking; satisfaction surveys
+Data stewardship
+Private data environments; organizational control; no shared model training on customer data
+Security audits; compliance review
+Transparency
+Full audit trails; clear labeling of agent versus human actions
+Audit-log verification; interviews
+Democratic access
+Free core; outcome-based pricing; no-code configuration
+Access and adoption metrics
+Responsible AI
+Bias testing; fairness monitoring; periodic ethical review
+Bias assessment; scheduled reviews
+% SOURCE: paragraph_193
+We report status honestly. Control design is aligned with SOC 2 style frameworks---controlled
+access to sensitive data, secure document and communication infrastructure, monitored
+system activity, and strict management of user and agent permissions---and privacy prac-
+tices are consistent with GDPR and PIPEDA expectations---organizational data ownership,
+permission-controlled access to personal information, and structured retention of customer
+communications. Alignment is a design claim, not a certificate: the SOC 2 Type II audit is
+in progress with a target in 2027, and ISO 27001 alignment is underway. These are targets
+and should be represented as such in any external or governmental submission. Deployment
+supports secure cloud, enterprise-managed, and controlled internal-network environments,
+integrating with existing CRM, document, and communication systems rather than requir-
+ing wholesale replacement. The study itself was conducted under institutional research-ethics
+approval, with informed consent, anonymized analysis, and the right to withdraw without
+penalty.
+% SOURCE: paragraph_194
+This paper named a quantity. Decision-to-execution latency is the time an organization
+takes to turn intent into completed action, and the coordination tax is the share of its
+effort consumed getting there.
+Both have been theorized for ninety years, from Coase’s
+
+% SOURCE: section_other
+\subsection{Principles and Validation}
+\label{sec:principles_and_validation}
+
+% SOURCE: section_other
+\subsection{Compliance Posture}
+\label{sec:compliance_posture}
 
 % SOURCE: section_conclusion
-\subsubsection{CONCLUSION}
+\section{Conclusion}
 \label{sec:conclusion}
-% SOURCE: paragraph_136
-In this study, we proposed the LSRF (LSTM-Random Forest) model, a novel hybrid approach for salary prediction in the data science domain. By combining the temporal learning capabilities of LSTM with the ensemble learning strengths of Random Forest, the LSRF model addresses the limitations of traditional machine learning models [35] in capturing complex, non-linear relationships and temporal dependencies in salary data.
-% SOURCE: paragraph_137
-The key contributions of this work include:
-% SOURCE: paragraph_138
-\subsection{Hybrid Architecture}
-% SOURCE: paragraph_139
-The LSRF model leverages LSTM to extract temporal features and Random Forest to handle non-linear relationships, resulting in a robust and accurate salary prediction framework.
-% SOURCE: paragraph_140
-Improved Accuracy
-% SOURCE: paragraph_141
-The LSRF model achieved an accuracy of $0.42$, outperforming baseline models such as Logistic Regression ($0.24$), Random Forest ($0.30$), and Gradient Boosting ($0.30$).
-% SOURCE: paragraph_142
-Feature Importance Analysis
-% SOURCE: paragraph_143
-The model provides insights into the key determinants of salary, such as experience level, job title, and company size, enabling better decision-making for both individuals and organizations.
-% SOURCE: paragraph_144
-Scalability and Interpretability
-% SOURCE: paragraph_145
-The LSRF model is scalable to large datasets and offers interpretable results, making it suitable for real-world applications.
-% SOURCE: paragraph_146
-The results demonstrate that the LSRF model is highly effective in predicting salary outcomes while uncovering critical trends and patterns in the data science profession. The hybrid approach not only improves prediction accuracy but also provides a deeper understanding of the factors influencing salary, making it a valuable tool for professionals, recruiters, and policymakers.
+% SOURCE: paragraph_195
+33
+% SOURCE: paragraph_196
+coordination costs through Simon’s information-processing view of the firm; neither had
+a
+unit, an instrument, or a measurement program until the coordination layer of organizations
+became something software could execute. We supplied all three, together with the theory
+of what compressing the quantity does: it moves the boundary of the firm, enlarging the
+set of functions a team of fixed size can operate, which is the precise mechanism by which
+orchestration levels the ground between small organizations and large ones.
+The evidence is early and we have bounded it honestly: single-digit-second execution
+across nine workflow types, an 89 percent reduction in coordination steps consistent across
+three organizations, a 96.8 percent completion rate, a production self-deployment in which
+the system runs its own developer’s 28-person operations at a measured 82.8 percent cost
+reduction, an intervention profile concentrated exactly where human judgment belongs, and
+one genuinely surprising result---that removing governance made the system slower, placing
+the latency optimum at bounded autonomy rather than at ungoverned speed. The program
+that would settle the larger claims is stated in five problems, and the instruments to run it
+are committed.
+If the firm-boundary hypothesis survives that program, the consequence is larger than
+faster workflows.
+The minimum viable size of an ambitious organization falls, the long-
+standing coupling between scale and capability weakens, and the question Coase asked in
+1937---why firms are the size they are---acquires a new empirical answer measured in seconds.
+In the limit of full orchestration, the residual latency of an organization is the latency of its
+judgment. Everything above that floor is now an engineering problem, and this paper is the
+unit, the instrument, and the invitation to solve it.
+% SOURCE: paragraph_197
+\subsection{Author Contributions}
 
-% SOURCE: equation_019
-\begin{equation}
-\resizebox{\columnwidth}{!}{$ \displaystyle
-( \mu j)( \sigma j)(xj),
-$}
-\label{eq:equation_019}
-\end{equation}
+% SOURCE: section_other
+\section{Declarations}
+\label{sec:declarations}
+% SOURCE: paragraph_198
+34
+% SOURCE: paragraph_199
+[1] Alavi, M., and Leidner, D. E. (2001). Knowledge management and knowledge man-
+agement systems: conceptual foundations and research issues.  MIS Quarterly , 25(1),
+107--136.
+% SOURCE: paragraph_200
+[2] Alqahtani, H., and Kumar, G. (2025). A comprehensive review of generative AI tech-
+niques and their impact on cybersecurity.  Soft Computing , 29, 4945--4982.
+% SOURCE: paragraph_201
+[3] Alva, L. R., and Pandey, B. (2026). Agentic AI systems in the age of generative mod-
+els: architectures, cloud scalability, and real-world applications.  Artificial Intelligence
+Review , 59(3), 88.
+% SOURCE: paragraph_202
+[4] Bangor, A., Kortum, P., and Miller, J. (2009). Determining what individual SUS scores
+mean: adding an adjective rating scale.  Journal of Usability Studies , 4(3), 114--123.
+% SOURCE: paragraph_203
+[5] Brynjolfsson, E. (1993). The productivity paradox of information technology.  Commu-
+nications of the ACM , 36(12), 66--77.
+% SOURCE: paragraph_204
+Section 11.
 
+% SOURCE: figure_014
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_014.png}
+\caption{Summary of key results: DEL, coordination overhead reduction, completion rate,
+intervention rate, agent efficacy, cost efficiency, and ablation impact.}
+\label{fig:figure_014}
+\end{figure*}
 
-% SOURCE: section_future_work
-\subsubsection{7.1.Future Work}
-\label{sec:7_1_future_work}
-% SOURCE: paragraph_147
-While the LSRF model shows promising results, there are several avenues for future research:
-% SOURCE: paragraph_148
-Feature Engineering: Explore additional features, such as industry trends, economic indicators, and employee performance metrics, to further enhance model accuracy.
-% SOURCE: paragraph_149
-Hyperparameter Optimization: Conduct a comprehensive hyperparameter tuning process to optimize the performance of both the LSTM and Random Forest components.
-% SOURCE: paragraph_150
-Real-Time Deployment: Develop a user-friendly interface for real-time salary prediction, enabling seamless integration with recruitment platforms and HR systems.
-% SOURCE: paragraph_151
-Generalizability: Test the LSRF model on datasets from other domains, such as healthcare, finance, and engineering, to evaluate its generalizability and adaptability.
-% SOURCE: paragraph_152
-In conclusion, the LSRF model represents a significant advancement in salary prediction, offering a powerful and interpretable framework for understanding and forecasting salary trends. By bridging the gap between deep learning and ensemble methods, this study lays the foundation for future research in salary prediction and related applications.
 
 \bibliographystyle{model1-num-names}
 \bibliographystyle{cas-model2-names}
@@ -1140,41 +2071,34 @@ In conclusion, the LSRF model represents a significant advancement in salary p
 
 
 \begin{thebibliography}{10}
-\bibitem{ref1} B. S. Satpute, R. Yadav and P. K. Yadav, "Machine Learnig Approach for Prediction of Employee Salary using Demographic Information with Experience," 2023 4th IEEE Global Conference for Advancement in Technology (GCAT), Bangalore, India, 2023, pp. 1-5, doi: 10.1109/GCAT59970.2023.10353537.
-\bibitem{ref2} G. Wang, "Employee Salaries Analysis and Prediction with Machine Learning," 2022 International Conference on Machine Learning and Intelligent Systems Engineering (MLISE), Guangzhou, China, 2022, pp. 373-378, doi: 10.1109/MLISE57402.2022.00081.
-\bibitem{ref3} B. C. M and N. Deepa, "Improving Performance Analysis in Classification with Accuracy of Adult Income Salary using Novel Gated Residual Neural Network in Comparison with Logistic Regression Algorithm," 2022 International Conference on Innovative Computing, Intelligent Communication and Smart Electrical Systems (ICSES), Chennai, India, 2022, pp. 1-5, doi: 10.1109/ICSES55317.2022.9914103.
-\bibitem{ref4} N. Niknejad, M. Kianiani, N. P. Puthiyapurayil and T. A. Khan, "Analyzing Data Professional Salaries Exploring Trends and Predictive Insights," 2023 International Conference on Big Data, Knowledge and Control Systems Engineering (BdKCSE), Sofia, Bulgaria, 2023, pp. 1-6, doi: 10.1109/BdKCSE59280.2023.10339759.
-\bibitem{ref5} K. Stoilova and T. Stoilov, "Time Series Salaries Prediction," 2024 XXXIII International Scientific Conference Electronics (ET), Sozopol, Bulgaria, 2024, pp. 1-5, doi: 10.1109/ET63133.2024.10721542.
-\bibitem{ref6} J. G. Sukumar, M. S. Ram Reddy, N. Sambangi, S. Abhishek and A. T, "Enhancing salary projections: a supervised machine learning approach with flask deployment," 2023 5th International Conference on Inventive Research in Computing Applications (ICIRCA), Coimbatore, India, 2023, pp. 693-700, doi: 10.1109/ICIRCA57980.2023.10220707.
-\bibitem{ref7} F. Huang et al., "KOSA: KO Enhanced Salary Analytics based on Knowledge Graph and LLM Capabilities," 2023 IEEE International Conference on Data Mining Workshops (ICDMW), Shanghai, China, 2023, pp. 499-505, doi: 10.1109/ICDMW60847.2023.00071.
-\bibitem{ref8} M. A. Rafif, R. P. Daksa, G. S. Indrajaya, A. A. S. Gunawan and K. E. Setiawan, "Leveraging XGBoost and Feature Importance for NBA Salary Classification," 2024 International Conference on Information Technology Research and Innovation (ICITRI), Jakarta, Indonesia, 2024, pp. 19-23, doi: 10.1109/ICITRI62858.2024.10699288.
-\bibitem{ref9} S. Mittal, C. Monga, A. Bansal and N. Singla, "Analyzing Data Scientist Salaries Dataset Through Machine Learning Algorithms Using Tool “Orange”," 2023 7th International Conference On Computing, Communication, Control And Automation (ICCUBEA), Pune, India, 2023, pp. 1-6, doi: 10.1109/ICCUBEA58933.2023.10392037.
-\bibitem{ref10} N. P, M. V, R. M, M. C. Prabhu, B. Meghana and C. Jahnavi, "IPL Players Cost Pay Prediction using Machine Learning Techniques," 2023 Second International Conference on Augmented Intelligence and Sustainable Systems (ICAISS), Trichy, India, 2023, pp. 597-602, doi: 10.1109/ICAISS58487.2023.10250755.
-\bibitem{ref11} A. K. Aheer, A. K. Pradhan and R. Srivastava, "Application of Feedforward Neural Network in Portfolio Optimization and Geometric Brownian Motion in Stock Price Prediction," 2023 4th International Conference on Electronics and Sustainable Communication Systems (ICESC), Coimbatore, India, 2023, pp. 1494-1503, doi: 10.1109/ICESC57686.2023.10193046.
-\bibitem{ref12} A. Golande, V. Surwase, N. Patil, J. Bhandekar and J. Shinde, "Envisaging and Retaining College Workforce Attrition using Machine Learning and Ensemble Learning," 2023 International Conference for Advancement in Technology (ICONAT), Goa, India, 2023, pp. 1-6, doi: 10.1109/ICONAT57137.2023.10080463.
-\bibitem{ref13} H. Zhang, M. Wang, Y. Wang, Y. Li, D. Gu and Y. Zhu, "ORFPPrediction: Machine Learning Based Online Recruitment Fraud Probability Prediction," 2023 International Conference on the Cognitive Computing and Complex Data (ICCD), Huaian, China, 2023, pp. 139-144, doi: 10.1109/ICCD59681.2023.10420822.
-\bibitem{ref14} V. J. Recilla, M. R. A. Enonaria, R. J. Florida, J. C. M. Bustillo, C. C. Abalorio and J. C. Trillo, "Predicting Employee Turnover Through Genetic Algorithm," 2024 5th International Conference on Electronics and Sustainable Communication Systems (ICESC), Coimbatore, India, 2024, pp. 1383-1391, doi: 10.1109/ICESC60852.2024.10689796.
-\bibitem{ref15} T. Arromrit, K. Srisakaew, N. Roswhan and W. Mahikul, "A Supervised Machine Learning Method for Predicting the Employees Turnover Decisions," 2023 IEEE 8th International Conference On Software Engineering and Computer Systems (ICSECS), Penang, Malaysia, 2023, pp. 122-127, doi: 10.1109/ICSECS58457.2023.10256357.
-\bibitem{ref16} J. Vemulapati, A. Bayyana, S. H. Bathula, S. Tokala, K. Hajarathaiah and M. K. Enduri, "Empirical Analysis of Income Prediction Using Deep Learning Techniques," 2023 IEEE International Students' Conference on Electrical, Electronics and Computer Science (SCEECS), Bhopal, India, 2023, pp. 1-6, doi: 10.1109/SCEECS57921.2023.10062992.
-\bibitem{ref17} D. P. Putra, A. Wilson Alexander, S. P. Rizal, M. Amin Rais, D. C. Nathaniel and H. Iskandar Pohan, "Accuracy of Comparison Random Forest, Gradient Boosting Tree, Decision Tree, and Naïve Bayes Algorithms in Predicting the Size of Companies Where Data Scientist Works," 2023 5th International Conference on Cybernetics and Intelligent System (ICORIS), Pangkalpinang, Indonesia, 2023, pp. 1-7, doi: 10.1109/ICORIS60118.2023.10352260.
-\bibitem{ref18} C. F. Lazaga, G. P. Tan and M. A. Rosales, "A Survey Research on the Fiber Optic Demand in the Philippines Using CART Analysis with Predictive ANN Model Creation," 2023 International Conference on Digital Applications, Transformation & Economy (ICDATE), Miri, Sarawak, Malaysia, 2023, pp. 1-7, doi: 10.1109/ICDATE58146.2023.10248920.
-\bibitem{ref19} S. M. Chandrakant, "Assessing the Efficacy and Influence of Learning Objectives via Natural Language Processing Algorithms and Machine Learning Techniques," 2024 International Conference on Advances in Computing, Communication and Applied Informatics (ACCAI), Chennai, India, 2024, pp. 1-6, doi: 10.1109/ACCAI61061.2024.10602371.
-\bibitem{ref20} Y. Guo, Y. Li, H. Zhu and L. Lian, "Design and Optimization of University Human Resource Management System Based on BP Neural Network Algorithm," 2024 3rd International Conference on Data Analytics, Computing and Artificial Intelligence (ICDACAI), Zakopane, Poland, 2024, pp. 891-895, doi: 10.1109/ICDACAI65086.2024.00168.
-\bibitem{ref21} J. M. Peña, E. Menasalvas, S. Muelas, A. LaTorre, L. Peña and S. Ossowski, "Soft computing for content generation: Trading market in a basketball management video game," 2013 IEEE Conference on Computational Inteligence in Games (CIG), Niagara Falls, ON, Canada, 2013, pp. 1-8, doi: 10.1109/CIG.2013.6633620.
-\bibitem{ref22} Yuping Wang, MingYan Bai and Changjiang Liao, “Precision Construction of Salary Prediction System Based on Deep Neural Network” International Journal of Advanced Computer Science and Applications(ijacsa), 15(7), 2024. http://dx.doi.org/10.14569/IJACSA.2024.0150770
-\bibitem{ref23} Sun, Y., Zhuang, F., Zhu, H. et al. Market-oriented job skill valuation with cooperative composition neural network. Nat Commun 12, 1992 (2021). https://doi.org/10.1038/s41467-021-22215-y
-\bibitem{ref24} Henry Tran, Saharnaz Babaei-Balderlou, Randall S. Vesely,”Balancing the scale: Investigating the effect of frontloading and backloading salary structures on teacher turnover”,Teaching and Teacher Education,Volume 152,2024104809,ISSN 0742-051X,https://doi.org/10.1016/j.tate.2024.104809.
-\bibitem{ref25} Li F, Majid NA, Ding S. 2024. Unlocking the potential of LSTM for accurate salary prediction with MLE, Jeffreys prior, and advanced risk functions. PeerJ Computer Science 10:e1875 https://doi.org/10.7717/peerj-cs.1875
-\bibitem{ref26} N. Du, "Research and Implementation of Auxiliary Decision System for Consumer Finance Based on Random Forest Algorithm," 2023 International Conference on Electronics and Devices, Computational Science (ICEDCS), Marseille, France, 2023, pp. 635-638, doi: 10.1109/ICEDCS60513.2023.00122.
-\bibitem{ref27} D. Karagiannis, M. Tarquinio, A. Jalali and M. Thomas, "Machine Learning Detection of Campaign Financing from FIRE Industries to Members of the 116th U.S. Congress," 2024 International Conference on Artificial Intelligence, Computer, Data Sciences and Applications (ACDSA), Victoria, Seychelles, 2024, pp. 1-5, doi: 10.1109/ACDSA59508.2024.10467691.
-\bibitem{ref28} C. Gardner, D. C. -T. Lo, J. -C. Chern, P. Paschos and C. Ng, "Tiered Financial Fraud Detection Utilizing Precision Stratified Random Forest Assembly," 2019 IEEE 5th International Conference on Big Data Intelligence and Computing (DATACOM), Kaohsiung, Taiwan, 2019, pp. 254-257, doi: 10.1109/DataCom.2019.00047.
-\bibitem{ref29} I. Gurnani, Vincent, F. S. Tandian and M. S. Anggreainy, "Predicting Company Bankruptcy Using Random Forest Method," 2021 2nd International Conference on Artificial Intelligence and Data Sciences (AiDAS), IPOH, Malaysia, 2021, pp. 1-5, doi: 10.1109/AiDAS53897.2021.9574384.
-\bibitem{ref30} N. R, B. R, R. Balamanigandan and A. A. Priscilla, "Analyzing the Performance of Novel Logistic Regression over Linear Regression Algorithms for Predicting Fake Job with Improved Accuracy," 2024 5th International Conference on Electronics and Sustainable Communication Systems (ICESC), Coimbatore, India, 2024, pp. 1728-1732, doi: 10.1109/ICESC60852.2024.10690033.
-\bibitem{ref31} R. Kablaoui and A. Salman, "Machine Learning Models for Salary Prediction Dataset using Python," 2022 International Conference on Electrical and Computing Technologies and Applications (ICECTA), Ras Al Khaimah, United Arab Emirates, 2022, pp. 143-147, doi: 10.1109/ICECTA57148.2022.9990316.
-\bibitem{ref32} S. Mittal, C. Monga, A. Bansal and N. Singla, "Analyzing Data Scientist Salaries Dataset Through Machine Learning Algorithms Using Tool “Orange”," 2023 7th International Conference On Computing, Communication, Control And Automation (ICCUBEA), Pune, India, 2023, pp. 1-6, doi: 10.1109/ICCUBEA58933.2023.10392037.
-\bibitem{ref33} D. S. Nijwala, S. Maurya, M. P. Thapliyal and R. Verma, "Extreme Gradient Boost Classifier based Credit Card Fraud Detection Model," 2023 International Conference on Device Intelligence, Computing and Communication Technologies, (DICCT), Dehradun, India, 2023, pp. 500-504, doi: 10.1109/DICCT56244.2023.10110188.
-\bibitem{ref34} R. Ying, Y. Shou and C. Liu, "Prediction Model of Dow Jones Index Based on LSTM-Adaboost," 2021 International Conference on Communications, Information System and Computer Engineering (CISCE), Beijing, China, 2021, pp. 808-812, doi: 10.1109/CISCE52179.2021.9445928.
-\bibitem{ref35} M. Bisht, S. Bisht, M. Aeri, K. Shantanu, A. Rathore and K. C. Purohit, "Analysis of Tree-based Ensemble Machine Learning Algorithms for Determining Covid-19 Survival Rate," 2024 First International Conference on Technological Innovations and Advance Computing (TIACOMP), Bali, Indonesia, 2024, pp. 333-338, doi: 10.1109/TIACOMP64125.2024.00062.
+\bibitem{ref1} 35
+\bibitem{ref2} Coase, R. H. (1937). The nature of the firm.  Economica , 4(16), 386--405.
+\bibitem{ref3} Cova Suazo, N., and Orozco Aguirre, J. O. (2005). Aspect-oriented web services or- chestration.  2nd International Conference on Electrical and Electronics Engineering (ICEEE) , 72--76.
+\bibitem{ref4} Dellermann, D., Ebel, P., Soellner, M., and Leimeister, J. M. (2019). Hybrid intelligence. Business and Information Systems Engineering , 61(5), 637--643.
+\bibitem{ref5} Di Sano, M. (2014). Business intelligence as a service: a new approach to manage business processes in the cloud.  IEEE 23rd International WETICE Conference , 155--160.
+\bibitem{ref6} Dumas, M., La Rosa, M., Mendling, J., and Reijers, H. A. (2018).  Fundamentals of Business Process Management  (2nd ed.). Springer.
+\bibitem{ref7} Galbraith, J. R. (1974). Organization design: an information processing view.  Interfaces , 4(3), 28--36.
+\bibitem{ref8} Hevner, A. R., March, S. T., Park, J., and Ram, S. (2004). Design science in information systems research.  MIS Quarterly , 28(1), 75--105.
+\bibitem{ref9} Jennings, N. R., Sycara, K., and Wooldridge, M. (1998). A roadmap of agent research and development.  Autonomous Agents and Multi-Agent Systems , 1(1), 7--38.
+\bibitem{ref10} Kampik, T., Malhi, A., and Framling, K. (2019). Agent-based business process orches- tration for IoT.  IEEE/WIC/ACM International Conference on Web Intelligence (WI) , 393--397.
+\bibitem{ref11} Krupaviciute, A., and Fayn, J. (2010). Ontology driven approach enhancing business ser- vices orchestration.  2nd International Conference on Computational Intelligence, Com- munication Systems and Networks (CICSyN) , 344--348.
+\bibitem{ref12} Li, B., Lin, Q., Lai, W., and Dong, L. (2023). Dynamic service orchestration scheme based on JBPM.  International Conference on Telecommunications, Electronics and In- formatics (ICTEI) , 787--791.
+\bibitem{ref13} Malone, T. W., Yates, J., and Benjamin, R. I. (1987). Electronic markets and electronic hierarchies.  Communications of the ACM , 30(6), 484--497.
+\bibitem{ref14} Mohammadi, N., Heidary Dahooie, J., Bengari, A., et al. (2025). Mapping the tech- nological evolution of generative AI: a patent network analysis.  Scientific Reports , 15, 45690.
+\bibitem{ref15} Nonaka, I., and Takeuchi, H. (1995).  The Knowledge-Creating Company . Oxford Uni- versity Press.
+\bibitem{ref16} Shahin, M., Hosseinzadeh, A., and Chen, F. F. (2025). Generative artificial intelligence in manufacturing: applications, case studies, and future directions for next-generation intelligent production systems.  International Journal of Advanced Manufacturing Tech- nology , 141, 1159--1265.
+\bibitem{ref17} 36
+\bibitem{ref18} Shneiderman, B. (2020). Human-centered artificial intelligence: reliable, safe and trust- worthy.  International Journal of Human-Computer Interaction , 36(6), 495--504.
+\bibitem{ref19} Sienkiewicz, K., Latoszek, W., and Krawiec, P. (2018). Services orchestration within 5G networks: challenges and solutions.  Baltic URSI Symposium (URSI) , 265--268.
+\bibitem{ref20} Simon, H. A. (1947).  Administrative Behavior: A Study of Decision-Making Processes in Administrative Organization . Macmillan.
+\bibitem{ref21} van der Aalst, W. M. P. (2013). Business process management: a comprehensive survey. ISRN Software Engineering , 2013, 1--37.
+\bibitem{ref22} Wang, L., Ma, C., Feng, X., et al. (2023). A survey on large language model based autonomous agents.  arXiv preprint arXiv:2308.11432 .
+\bibitem{ref23} Williamson, O. E. (1985).  The Economic Institutions of Capitalism . Free Press.
+\bibitem{ref24} Wooldridge, M. (2009).  An Introduction to MultiAgent Systems  (2nd ed.). Wiley.
+\bibitem{ref25} Wu, Q., Bansal, G., Zhang, J., et al. (2023). AutoGen: enabling next-generation LLM applications via multi-agent conversation.  arXiv preprint arXiv:2308.08155 .
+\bibitem{ref26} Xi, Z., Chen, W., Guo, X., et al. (2023). The rise and potential of large language model based agents: a survey.  arXiv preprint arXiv:2309.07864 .
+\bibitem{ref27} Y Combinator (2026). Requests for Startups, Summer 2026: the company brain. Y Combinator.
+\bibitem{ref28} 37
 \end{thebibliography}
 \end{document}
 

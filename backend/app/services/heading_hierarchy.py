@@ -105,7 +105,7 @@ def looks_like_generic_heading(
         return False
     if stripped.count(" ") > 10:
         return False  # headings are short phrases, not full sentences
-    if _looks_like_person_name(stripped):
+    if looks_like_person_name(stripped):
         return False  # e.g. "Priyanshu Tiwari 1" — an author name, not a heading
     if re.match(r'^\(?\d+\)\s', stripped):
         return False  # "1) Data Integration:" — an enumerated sub-point inside a
@@ -124,7 +124,7 @@ def looks_like_generic_heading(
     return has_numbered_prefix or is_visually_prominent
 
 
-def _looks_like_person_name(text: str) -> bool:
+def looks_like_person_name(text: str) -> bool:
     raw = text.strip()
     has_trailing_digit = bool(re.search(r'\s+\d{1,2}$', raw))
     stripped = re.sub(r'\s+\d{1,2}$', '', raw)

@@ -12,6 +12,7 @@ import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import FunctionsIcon from '@mui/icons-material/Functions';
 
 const SECTION_TYPES = [
   { value: 'abstract', label: 'Abstract' },
@@ -576,6 +577,72 @@ export default function ReviewClassification({ projectIdProp = null, embedded = 
           </div>
         ))}
       </div>
+
+      {/* Tables */}
+      {(classified.tables || []).length > 0 && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>
+            <TableChartIcon fontSize="small" style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
+            Detected Tables ({classified.tables.length})
+          </h3>
+          <div className="card" style={{ padding: '1rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {classified.tables.map((tbl, idx) => (
+                <div key={tbl.id || idx} style={{
+                  padding: '0.5rem 0.75rem',
+                  background: 'var(--surface-bg)',
+                  border: '1px solid var(--surface-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '0.8rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  color: 'var(--color-accent-400)',
+                }}>
+                  <TableChartIcon fontSize="small" />
+                  <span>{tbl.caption || `Table ${idx + 1}`}{tbl.page ? ` (page ${tbl.page})` : ''}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Equations */}
+      {(classified.equations || []).length > 0 && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>
+            <FunctionsIcon fontSize="small" style={{ verticalAlign: 'middle', marginRight: '0.5rem' }} />
+            Detected Equations ({classified.equations.length})
+          </h3>
+          <div className="card" style={{ padding: '1rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {classified.equations.map((eq, idx) => {
+                const preview = (eq.latex || '').replace(/\s+/g, ' ').trim();
+                return (
+                  <div key={eq.id || idx} style={{
+                    padding: '0.5rem 0.75rem',
+                    background: 'var(--surface-bg)',
+                    border: '1px solid var(--surface-border)',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: '0.8rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    color: 'var(--color-accent-400)',
+                  }}>
+                    <FunctionsIcon fontSize="small" />
+                    <span style={{ fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {preview.length > 80 ? preview.slice(0, 80) + '…' : preview || `Equation ${idx + 1}`}
+                    </span>
+                    {eq.page ? <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>page {eq.page}</span> : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Images */}
       {images.length > 0 && (

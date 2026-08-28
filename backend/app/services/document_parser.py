@@ -20,6 +20,7 @@ from app.models.document_ir import (
     FigureElement, TableElement, EquationElement,
     ReferenceElement, CaptionElement,
 )
+from app.services import heading_hierarchy
 
 logger = logging.getLogger(__name__)
 
@@ -189,58 +190,6 @@ def _merge_caption_continuation(
         nxt["type"] = _CAPTION_CONTINUATION
         idx += 1
     return merged_text, bbox
-
-
-_NAME_TOKEN_RE = re.compile(r"^[A-Z][a-zA-Z.'\-]*\.?$")
-
-
-def _looks_like_person_name(text: str) -> bool:
-    """Heuristic: does this short line look like "Firstname Lastname" or
-    "Firstname M. Lastname", with a trailing footnote/affiliation digit
-    (e.g. "Jane Doe 2") or a single-letter initial (e.g. "S. Ambareesh") —
-    the pattern multi-author PDF header blocks commonly render as. Requiring
-    one of those two signals (rather than just "N capitalized words") avoids
-    misfiring on ordinary capitalized noun phrases like "Previous Studies"
-    or "Machine Learning", which have the exact same shape as a bare name.
-    """
-    raw = text.strip()
-    has_trailing_digit = bool(re.search(r'\s+\d{1,2}$', raw))
-    stripped = re.sub(r'\s+\d{1,2}$', '', raw)
-    if not stripped or stripped.isupper():
-        return False  # real headings in this pipeline are typically ALL-CAPS
-    tokens = stripped.split()
-    if not (1 < len(tokens) <= 4):
-        return False
-    if not all(_NAME_TOKEN_RE.match(t) for t in tokens):
-        return False
-    has_initial = any(re.match(r'^[A-Z]\.$', t) for t in tokens)
-    return has_trailing_digit or has_initial
-
-
-def _looks_like_generic_heading(text: str, font_size: float, is_bold: bool, body_font_size: float) -> bool:
-    """Fallback heading detector for headings outside the known taxonomy
-    (e.g. "Previous Studies", "State of the Art", "Prior Research") — catches
-    them by visual prominence (bold / larger font / numbered prefix) instead
-    of silently merging their content into whatever section came before them.
-    """
-    stripped = text.strip()
-    if not stripped or len(stripped) > 80:
-        return False
-    if stripped.count(" ") > 10:
-        return False  # headings are short phrases, not full sentences
-    if _looks_like_person_name(stripped):
-        return False  # e.g. "Priyanshu Tiwari 1" — an author name, not a heading
-    if re.match(r'^\(?\d+\)\s', stripped):
-        return False  # "1) Data Integration:" — an enumerated sub-point inside a
-        # section's prose, not a section heading (real numbered headings use
-        # "1." or "I.", never a bare closing paren)
-    if stripped.endswith(('.', ',', ';', ':')):
-        return False  # trailing punctuation (including a label-style colon) means
-        # mid-sentence or list-item text, not a heading — true even with a numbered
-        # prefix: "1. Data Collection:" is a step label, not a real "1. Section Name"
-    has_numbered_prefix = bool(re.match(r'^(?:[IVXLC]+\.|\d+(?:\.\d+)*\.?)\s+\S', stripped))
-    is_visually_prominent = is_bold or (body_font_size > 0 and font_size > body_font_size * 1.1)
-    return has_numbered_prefix or is_visually_prominent
 
 
 def _is_equation_block(text: str) -> bool:
@@ -747,7 +696,7 @@ class DocumentParser:
             # order enough that first_heading_found flipped early) is still
             # virtually always an author, never a section heading or body
             # prose — recover it instead of losing it to either.
-            if page <= 2 and _looks_like_person_name(text):
+            if page <= 2 and heading_hierarchy.looks_like_person_name(text):
                 counters["author"] += 1
                 el["type"] = AUTHOR
                 ir.authors.append(AuthorElement(
@@ -768,7 +717,9 @@ class DocumentParser:
             # section_type is left None (not "other") so build_section_hierarchy
             # can inherit a real category from its nearest ancestor, or fall back
             # to "uncategorized" — never forced into a generic bucket up front.
-            if _looks_like_generic_heading(text, font_size, el.get("is_bold", False), body_font_size):
+            if heading_hierarchy.looks_like_generic_heading(
+                text, is_bold=el.get("is_bold", False), font_size=font_size, body_font_size=body_font_size
+            ):
                 el["type"] = SECTION
                 el["section_type"] = None
                 el["remainder_text"] = ""
@@ -955,7 +906,6 @@ class DocumentParser:
         # any section with no recognized category inherit one from its
         # nearest ancestor (never rewriting heading text or reshuffling
         # structure to match a canonical outline).
-        from app.services import heading_hierarchy
         ir = heading_hierarchy.build_section_hierarchy(ir)
 
         # ─── Step 5: Build raw_text fallback ───

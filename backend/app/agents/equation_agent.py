@@ -63,16 +63,30 @@ class EquationAgent:
         if "\\begin{equation}" in latex_text or "\\[" in latex_text:
             return latex_text
             
+        # \resizebox{\columnwidth}{!}{...} unconditionally STRETCHES content to
+        # exactly \columnwidth wide — for a short equation that already fits,
+        # this blows it up to fill the whole column instead of leaving it
+        # alone. Only resize (shrink) when the equation is actually wider than
+        # the column; otherwise render it at its natural size. \@tempdima is
+        # LaTeX's own scratch dimension register, so this needs no new
+        # \newlength declaration (which would collide across equations) and
+        # no extra package.
+        math_body = f"$\\displaystyle {latex_text} $"
         latex_lines = []
         latex_lines.append("\\begin{equation}")
-        latex_lines.append("\\resizebox{\\columnwidth}{!}{$ \\displaystyle")
-        latex_lines.append(latex_text)
-        latex_lines.append("$}")
+        latex_lines.append("\\makeatletter")
+        latex_lines.append(f"\\settowidth{{\\@tempdima}}{{{math_body}}}")
+        latex_lines.append("\\ifdim\\@tempdima>\\columnwidth")
+        latex_lines.append(f"\\resizebox{{\\columnwidth}}{{!}}{{{math_body}}}")
+        latex_lines.append("\\else")
+        latex_lines.append(math_body)
+        latex_lines.append("\\fi")
+        latex_lines.append("\\makeatother")
         if eq_number:
             latex_lines.append(f"\\tag{{{eq_number}}}")
         latex_lines.append(f"\\label{{eq:{equation.get('id', '1')}}}")
         latex_lines.append("\\end{equation}")
-        
+
         return "\n".join(latex_lines)
 
     @staticmethod

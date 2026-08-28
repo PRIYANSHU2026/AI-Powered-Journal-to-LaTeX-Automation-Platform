@@ -139,10 +139,52 @@ def _strip_latex_wrappers(text: str) -> str:
     return text.strip()
 
 
+def _strip_float_environments(text: str) -> str:
+    """Remove table/figure/tabular environments from front-matter content
+    (abstract, keywords) where they should never legitimately appear.
+
+    A small/hallucinating model occasionally emits one anyway when asked to
+    reformat the abstract. An unbalanced or misplaced float environment there
+    is uniquely dangerous: many document classes wrap the abstract in their
+    own internal environment (e.g. "PrelimsAbstract"), and a stray
+    \\end{tabular} landing inside it makes LaTeX think that's what closes the
+    class's wrapper — cascading into dozens of "Missing \\cr"/"Extra }"
+    errors far from the actual cause.
+    """
+    if not text:
+        return text
+    for env in ("table", "table*", "tabular", "tabular*", "figure", "figure*"):
+        text = re.sub(rf'\\begin\{{{env}\}}.*?\\end\{{{env}\}}', '', text, flags=re.DOTALL)
+        text = re.sub(rf'\\begin\{{{env}\}}(\[[^\]]*\])?', '', text)
+        text = re.sub(rf'\\end\{{{env}\}}', '', text)
+    return text.strip()
+
+
 def _make_label(heading: str) -> str:
     """Create a LaTeX label from a heading."""
     label = re.sub(r"[^a-z0-9]+", "_", heading.lower().strip())
     return label.strip("_")
+
+
+def _balance_braces(text: str) -> str:
+    """Auto-close unbalanced curly braces (e.g. a \\textbf{...} truncated by
+    an AI model's token limit) so a single dangling '{' can't abort the
+    entire compilation with a fatal "File ended while scanning use of
+    \\textbf" error. Escaped braces (\\{, \\}) don't count towards depth.
+    """
+    depth = 0
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == '\\' and i + 1 < len(text):
+            i += 2
+            continue
+        if ch == '{':
+            depth += 1
+        elif ch == '}' and depth > 0:
+            depth -= 1
+        i += 1
+    return text + ('}' * depth) if depth > 0 else text
 
 
 # Strict Roman numeral pattern (1-3999, well-formed only) — IEEE-style papers
@@ -494,10 +536,10 @@ def _fill_custom_template_naive(
     author_block = _parse_authors_generic(authors, sections, author_elements)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
-    abstract = _escape_latex(_strip_latex_wrappers(abstract_raw))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(abstract_raw)))
 
     keywords_raw = sections_by_type.get("keywords", {}).get("content", "")
-    keywords = _escape_latex(_strip_latex_wrappers(keywords_raw))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(keywords_raw)))
 
     tables = sections_by_type.get("tables", [])
     figures = sections_by_type.get("figures", [])
@@ -632,10 +674,10 @@ def _fill_with_placeholders(
         author_block = _parse_authors_generic(authors, sections, author_elements)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
-    abstract = _escape_latex(_strip_latex_wrappers(abstract_raw))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(abstract_raw)))
 
     keywords_raw = sections_by_type.get("keywords", {}).get("content", "")
-    keywords = _escape_latex(_strip_latex_wrappers(keywords_raw))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(keywords_raw)))
 
     # 2. Extract Document JSON Metadata
     # We now have access to rich structural components extracted by Phase 1 PyMuPDF
@@ -772,7 +814,14 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
         used_labels.add(label)
         content_raw = sec.get("content", "")
         content_stripped = _strip_latex_wrappers(content_raw)
-        content = _escape_latex(content_stripped)
+        if sec.get("ai_formatted"):
+            # Content from the Ollama per-section LaTeX-reconstruction step is
+            # trusted as real LaTeX already — running it through the plain-text
+            # escaper would mangle \\, &, ~, and \textbf{...} into garbage.
+            # Still guard against a command truncated by a token limit.
+            content = _balance_braces(content_stripped)
+        else:
+            content = _escape_latex(content_stripped)
 
         # SOURCE traceability for section
         body_parts.append(f"% SOURCE: section_{sec['type']}")
@@ -953,8 +1002,8 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
 
 
 def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
     references = sections_by_type.get("references", {}).get("content", "")
 
     tables = sections_by_type.get("tables", [])
@@ -1006,8 +1055,8 @@ def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, auth
 
 
 def _fill_springer(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
@@ -1064,8 +1113,8 @@ def _fill_springer(title, authors, sections, sections_by_type, image_filenames, 
 
 
 def _fill_acm(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
     figures = sections_by_type.get("figures", [])
@@ -1104,8 +1153,8 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames, autho
 
 
 def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
-    keywords = _escape_latex(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
+    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
@@ -1168,7 +1217,7 @@ def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, 
 
 
 def _fill_nature(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
-    abstract = _escape_latex(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", "")))
+    abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
