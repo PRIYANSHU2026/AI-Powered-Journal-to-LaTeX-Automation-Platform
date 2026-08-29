@@ -131,6 +131,25 @@ function findEditAnchor(fullText, oldText) {
   return null;
 }
 
+/**
+ * Like findEditAnchor, but the search space is restricted to wherever
+ * `scopedText` currently is in `fullText` — never the rest of the document.
+ * This is what makes "never modify content outside the selected boundary"
+ * an enforced guarantee for a right-click scoped action, rather than just a
+ * prompt instruction the model might not follow: even a confident fuzzy
+ * match is only ever accepted if it falls entirely within the scope.
+ */
+function findScopedEditAnchor(fullText, oldText, scopedText) {
+  if (!scopedText) return null;
+  const scopeStart = fullText.indexOf(scopedText);
+  if (scopeStart === -1) return null; // the scoped text has moved/changed since it was selected
+  const scopeEnd = scopeStart + scopedText.length;
+
+  const local = findEditAnchor(fullText.slice(scopeStart, scopeEnd), oldText);
+  if (!local) return null;
+  return { start: scopeStart + local.start, end: scopeStart + local.end, fuzzy: local.fuzzy };
+}
+
 export default function LatexEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -155,6 +174,7 @@ export default function LatexEditorPage() {
   const [selectedModel, setSelectedModel] = useState('');
   const [showChat, setShowChat] = useState(false);
   const [editorSelectedText, setEditorSelectedText] = useState('');
+  const [pendingChatAction, setPendingChatAction] = useState(null);
   const [diffMode, setDiffMode] = useState(false);
   const [proposedContent, setProposedContent] = useState('');
   const editorRef = useRef(null);
@@ -214,6 +234,68 @@ export default function LatexEditorPage() {
   const handleEditorChange = (value) => {
     setLatexContent(value || '');
     setSaved(false);
+  };
+
+  // Right-click "AI: ... Selection" actions — each fires (or opens) a chat
+  // request strictly scoped to whatever text is currently selected. Explain/
+  // Fix/Improve are well-defined asks and fire immediately; Edit/Generate
+  // are open-ended (edit/generate *what*?), so they just open the panel in
+  // the right mode with the selection captured, and focus the input for the
+  // user to say what they want.
+  const handleEditorMount = (editor) => {
+    editorRef.current = editor;
+    editor.onDidChangeCursorSelection((e) => {
+      const selection = editor.getModel().getValueInRange(e.selection);
+      setEditorSelectedText(selection || '');
+    });
+
+    const fireScopedAction = (mode, autoSend, message) => (ed) => {
+      const sel = ed.getModel().getValueInRange(ed.getSelection());
+      if (!sel || !sel.trim()) return;
+      setShowChat(true);
+      setPendingChatAction({ mode, autoSend, text: sel, message: message || '', nonce: Date.now() });
+    };
+
+    editor.addAction({
+      id: 'ai-explain-selection',
+      label: 'AI: Explain Selection',
+      contextMenuGroupId: '9_ai_actions',
+      contextMenuOrder: 1,
+      precondition: 'editorHasSelection',
+      run: fireScopedAction('explain', true, 'Explain the selected text clearly.'),
+    });
+    editor.addAction({
+      id: 'ai-improve-selection',
+      label: 'AI: Improve Selection',
+      contextMenuGroupId: '9_ai_actions',
+      contextMenuOrder: 2,
+      precondition: 'editorHasSelection',
+      run: fireScopedAction('edit', true, 'Improve the selected text for clarity, flow, and academic tone, without changing its technical meaning or introducing new information.'),
+    });
+    editor.addAction({
+      id: 'ai-fix-selection',
+      label: 'AI: Fix Selection',
+      contextMenuGroupId: '9_ai_actions',
+      contextMenuOrder: 3,
+      precondition: 'editorHasSelection',
+      run: fireScopedAction('fix', true, 'Fix any LaTeX syntax or compilation errors in the selected text.'),
+    });
+    editor.addAction({
+      id: 'ai-edit-selection',
+      label: 'AI: Edit Selection...',
+      contextMenuGroupId: '9_ai_actions',
+      contextMenuOrder: 4,
+      precondition: 'editorHasSelection',
+      run: fireScopedAction('edit', false),
+    });
+    editor.addAction({
+      id: 'ai-generate-selection',
+      label: 'AI: Generate From Selection...',
+      contextMenuGroupId: '9_ai_actions',
+      contextMenuOrder: 5,
+      precondition: 'editorHasSelection',
+      run: fireScopedAction('generate', false),
+    });
   };
 
   const handleSave = async () => {
@@ -726,7 +808,7 @@ export default function LatexEditorPage() {
                       {diffMode ? (
                         <DiffEditor height="100%" language="latex" theme={theme === 'dark' ? 'vs-dark' : 'light'} original={latexContent} modified={proposedContent} options={{ fontSize: 14, fontFamily: "'JetBrains Mono', 'Fira Code', monospace", minimap: { enabled: false }, wordWrap: 'on', renderSideBySide: false, readOnly: true }} />
                       ) : (
-                        <Editor height="100%" language="latex" theme={theme === 'dark' ? 'vs-dark' : 'light'} value={latexContent} onChange={handleEditorChange} onMount={(editor) => { editorRef.current = editor; editor.onDidChangeCursorSelection((e) => { const selection = editor.getModel().getValueInRange(e.selection); setEditorSelectedText(selection || ''); }); }} options={{ fontSize: 14, fontFamily: "'JetBrains Mono', 'Fira Code', monospace", minimap: { enabled: true }, wordWrap: 'on', lineNumbers: 'on', smoothScrolling: true, padding: { top: 16 } }} />
+                        <Editor height="100%" language="latex" theme={theme === 'dark' ? 'vs-dark' : 'light'} value={latexContent} onChange={handleEditorChange} onMount={handleEditorMount} options={{ fontSize: 14, fontFamily: "'JetBrains Mono', 'Fira Code', monospace", minimap: { enabled: true }, wordWrap: 'on', lineNumbers: 'on', smoothScrolling: true, padding: { top: 16 } }} />
                       )}
                     </div>
                   </div>
@@ -799,20 +881,49 @@ export default function LatexEditorPage() {
             selectedModel={selectedModel}
             templateType={searchParams.get('template') || 'ieee'}
             customTemplateCode={templateCode}
-            onApplyEdit={(content) => {
+            pendingAction={pendingChatAction}
+            diffPending={diffMode}
+            onApplyEdit={(content, scopedSelection) => {
               if (editorRef.current) {
                 const editor = editorRef.current;
                 const selection = editor.getSelection();
                 const model = editor.getModel();
                 let newFullContent;
 
-                if (typeof content === 'object') {
+                if (typeof content === 'object' && content.operation === 'insert') {
+                  // A propose_insert from the agent loop — brand-new content
+                  // anchored to an existing excerpt, not a replacement.
+                  const fullText = model.getValue();
+                  const anchor = scopedSelection
+                    ? findScopedEditAnchor(fullText, content.anchor, scopedSelection)
+                    : findEditAnchor(fullText, content.anchor);
+                  if (!anchor) {
+                      toast.error(
+                        scopedSelection
+                          ? "Couldn't locate the anchor text within your selection. Select it again and retry."
+                          : "Couldn't locate the anchor text to insert next to, even with fuzzy matching."
+                      );
+                      return;
+                  }
+                  const pos = content.position === 'before' ? anchor.start : anchor.end;
+                  newFullContent = fullText.slice(0, pos) + '\n' + content.content + '\n' + fullText.slice(pos);
+                  if (anchor.fuzzy) {
+                    toast("Applied via approximate match — double-check the diff before accepting.", { icon: '⚠️' });
+                  }
+                } else if (typeof content === 'object') {
                   // It's a JSON patch!
                   const oldText = content.old;
                   const newText = content.new ?? '';
                   const fullText = model.getValue();
 
-                  const anchor = findEditAnchor(fullText, oldText);
+                  // A right-click scoped action must never touch anything
+                  // outside the selection it was triggered on — search only
+                  // within where that selection currently is, not the whole
+                  // document, so even a confident fuzzy match can't land
+                  // somewhere else in the paper.
+                  const anchor = scopedSelection
+                    ? findScopedEditAnchor(fullText, oldText, scopedSelection)
+                    : findEditAnchor(fullText, oldText);
                   if (!anchor) {
                       // Local models are unreliable at exact verbatim reproduction,
                       // so findEditAnchor already tries whitespace-tolerant and
@@ -820,13 +931,31 @@ export default function LatexEditorPage() {
                       // safe, inserting "new" anyway would just duplicate content
                       // next to whatever it was supposed to replace — so refuse
                       // instead of silently mutating the document.
-                      toast.error("Couldn't locate the text to replace, even with fuzzy matching. Select the text you want changed in the editor and try again.");
+                      toast.error(
+                        scopedSelection
+                          ? "Couldn't locate the text to replace within your selection. Select it again and retry."
+                          : "Couldn't locate the text to replace, even with fuzzy matching. Select the text you want changed in the editor and try again."
+                      );
                       return;
                   }
                   newFullContent = fullText.slice(0, anchor.start) + newText + fullText.slice(anchor.end);
                   if (anchor.fuzzy) {
                     toast("Applied via approximate match — double-check the diff before accepting.", { icon: '⚠️' });
                   }
+                } else if (scopedSelection) {
+                  // Plain text from a scoped "Generate From Selection"
+                  // action — insert right after where the selection
+                  // currently is, not wherever the live cursor happens to
+                  // be (the user may have clicked elsewhere while the
+                  // response was streaming).
+                  const fullText = model.getValue();
+                  const idx = fullText.indexOf(scopedSelection);
+                  if (idx === -1) {
+                    toast.error("Couldn't locate your selection to insert next to. Select it again and retry.");
+                    return;
+                  }
+                  const insertAt = idx + scopedSelection.length;
+                  newFullContent = fullText.slice(0, insertAt) + '\n' + content + fullText.slice(insertAt);
                 } else {
                   // Fallback for simple string output
                   if (selection && !selection.isEmpty()) {
@@ -840,7 +969,7 @@ export default function LatexEditorPage() {
                     newFullContent = before + content + after;
                   }
                 }
-                
+
                 setProposedContent(newFullContent);
                 setDiffMode(true);
               }
