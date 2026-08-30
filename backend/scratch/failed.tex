@@ -1,661 +1,480 @@
+✅
+% Assembling document into template...
+% Validating generated LaTeX against Template Knowledge Engine...
 % ✅ Validation passed.
 % DONE --- streaming LaTeX code below:
 
-% interacttfqsample.tex
-% v1.05 - August 2017
+%% 
+%% Copyright 2019-2024 Elsevier Ltd
+%% 
+%% This file is part of the 'CAS Bundle'.
+%% --------------------------------------
+%% 
+%% It may be distributed under the conditions of the LaTeX Project Public
+%% License, either version 1.3c of this license or (at your option) any
+%% later version.  The latest version of this license is in
+%%    http://www.latex-project.org/lppl.txt
+%% and version 1.3c or later is part of all distributions of LaTeX
+%% version 1999/12/01 or later.
+%% 
+%% The list of all files belonging to the 'CAS Bundle' is
+%% given in the file `manifest.txt'.
+%% 
+%% Template article for cas-sc documentclass for 
+%% double column output.
 
-\documentclass[]{interact}
+\documentclass[a4paper,fleqn]{cas-sc}
 
-\usepackage{epstopdf}% To incorporate .eps illustrations using PDFLaTeX, etc.
-\usepackage[caption=false]{subfig}% Support for small, `sub' figures and tables
-%\usepackage[nolists,tablesfirst]{endfloat}% To `separate' figures and tables from text if required
+% If the frontmatter runs over more than one page
+% use the longmktitle option.
 
-%\usepackage[doublespacing]{setspace}% To produce a `double spaced' document if required
-%\setlength\parindent{24pt}% To increase paragraph indentation when line spacing is doubled
-%\setlength\bibindent{2em}% To increase hanging indent in bibliography when line spacing is doubled
+%\documentclass[a4paper,fleqn,longmktitle]{cas-sc}
 
-\usepackage[numbers,sort&compress]{natbib}% Citation support using natbib.sty
-\bibpunct[, ]{[}{]}{,}{n}{,}{,}% Citation support using natbib.sty
-\renewcommand\bibfont{\fontsize{10}{12}\selectfont}% Bibliography support using natbib.sty
+%\usepackage[numbers]{natbib}
+%\usepackage[authoryear]{natbib}
+\usepackage[authoryear,longnamesfirst]{natbib}
 
-\theoremstyle{plain}% Theorem-like structures provided by amsthm.sty
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
-\newtheorem{proposition}[theorem]{Proposition}
+%%%Author macros
+\def\tsc#1{\csdef{#1}{\textsc{\lowercase{#1}}\xspace}}
+\tsc{WGM}
+\tsc{QE}
+%%%
 
-\theoremstyle{definition}
-\newtheorem{definition}[theorem]{Definition}
-\newtheorem{example}[theorem]{Example}
-
-\theoremstyle{remark}
-\newtheorem{remark}{Remark}
-\newtheorem{notation}{Notation}
+% Uncomment and use as if needed
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{lemma}[theorem]{Lemma}
+%\newdefinition{rmk}{Remark}
+%\newproof{pf}{Proof}
+%\newproof{pot}{Proof of Theorem \ref{thm}}
 
 \makeatletter
 \@ifpackageloaded{natbib}{\setcitestyle{numbers}}{}
 \makeatother
 
-\title{Predicting Enzyme Property Alterations: A Machine Learning}
-\author{\$}
+\title{Building a Multilingual, Voice-First Banking Assistant: Architecture and Implementation for the}
+\author{Himanshu Tiwari}
+\author{Akshat Sharma}
+\author{Priyanshu Tiwari}
+\author{Rishabh Raj}
+\author{Mifos Initiative}
+\author{Mifos Initiative}
+\author{Mifos Initiative}
+\author{Mifos Initiative}
+\author{Mifos Initiative}
+\author{nomails1337@gmail.com}
+\author{akshat.sharma.pandri@gmail.com}
+\author{techarena955@gmail.com}
+\author{rahlus.itist12@gmail.com}
+\author{dhiggins@mifos.org}
 \begin{document}
 
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
 
-\articletype{ARTICLE TEMPLATE}% Specify the article type or omit as appropriate
+% Short title
+\shorttitle{}    
+
+% Short author
+\shortauthors{}  
+
+% Main title of the paper
+  
+
+% Title footnote mark
+% eg: \tnotemark[1]
+\tnotemark[1] 
+
+% Title footnote 1.
+% eg: \tnotetext[1]{Title footnote text}
+\tnotetext[1]{} 
+
+% First author
+%
+% Options: Use if required
+% eg: [type=editor,
+%       style=chinese,
+%       auid=000,
+%       bioid=1,
+%       prefix=Sir,
+%       orcid=0000-0000-0000-0000,
+%       facebook=<facebook id>,
+%       twitter=<twitter id>,
+%       linkedin=<linkedin id>,
+%       gplus=<gplus id>]
+
+%[<options>]
+
+% Corresponding author indication
+\cormark[1]
+
+% Footnote of the first author
+\fnmark[1]
+
+% Email id of the first author
+\ead{}
+
+% URL of the first author
+\ead[url]{}
+
+% Credit authorship
+% eg: \credit{Conceptualization of this study, Methodology, Software}
+\credit{}
+
+% Address/affiliation
+\affiliation[1]{organization={},
+            addressline={}, 
+            city={},
+%          citysep={}, % Uncomment if no comma needed between city and postcode
+            postcode={}, 
+            state={},
+            country={}}
+
+%[]
+
+% Footnote of the second author
+\fnmark[2]
+
+% Email id of the second author
+\ead{}
+
+% URL of the second author
+\ead[url]{}
+
+% Credit authorship
+\credit{}
+
+% Address/affiliation
+\affiliation[2]{organization={},
+            addressline={}, 
+            city={},
+%          citysep={}, % Uncomment if no comma needed between city and postcode
+            postcode={}, 
+            state={},
+            country={}}
+
+% Corresponding author text
+\cortext[1]{Corresponding author}
+
+% Footnote text
+\fntext[1]{}
+
+% For a title note without a number/mark
+%\nonumnote{}
+
+% Here goes the abstract
+\begin{abstract}
+-
+
+This paper introduces a voice-driven banking assistant leveraging Gemini and custom GPT-4o LLMs for natural language understanding, achieving 94.5\% intent recognition accuracy and 91\% end-to-end task success.
+
+The system integrates Whisper for speech-to-text and MMS for text-to-speech within a FastAPI backend, featuring voice authentication and a deepfake detection module with 96.2\% security accuracy.
+
+Supporting multilingual financial operations with stateful conversations, this domain-specific AI agent demonstrates secure, reliable banking assistance through advanced LLM and voice authentication capabilities. 
+
+-
+\end{abstract}
+
+% Use if graphical abstract is present
+%\begin{graphicalabstract}
+%\includegraphics{}
+%\end{graphicalabstract}
+
+% Research highlights
+\begin{highlights}
+\item 
+\item 
+\item 
+\end{highlights}
 
 
+% Keywords
+% Each keyword is seperated by \sep
+\begin{keywords}
+Voice
+AI,Conversational
+Banking,Multilingual
 
-
+Interface,Financial Inclusion, OpenMF Ecosystem, LLM in
+Finance (Large Language Model),Speech Recognition,AI-
+powered Banking Assistant
+\end{keywords}
 
 \maketitle
 
-\begin{abstract}
-Predicting how single amino acid mutations affect enzyme
-properties remains a significant challenge in biochemistry with
-profound implications for drug development, industrial biotechnology,
-and protein engineering. This study presents a machine learning
-framework that analyzes mutation-induced changes in enzyme
-physical properties by integrating engineered datasets of enzyme
-variants with comprehensive structural and biochemical descriptors.
-Our approach employs advanced feature engineering techniques
-including Levenshtein distance metrics, amino acid physicochemical
-properties, and BLOSUM substitution scores to systematically
-examine the relationships between specific mutations and their
-functional consequences. Through innovative architectural designs
-and optimization methodologies, we reveal subtle yet critical
-structure-function relationships in enzymes. The implemented
-ensemble and deep learning strategies demonstrate superior accuracy
-and generalizability compared to conventional methods, achieving
-89.23\% prediction accuracy for thermal stability changes. Our open-
-design analytical tools provide clear visualization of characteristic
-features, offering valuable insights into fundamental biochemical
-processes and enabling more precise enzyme engineering.
-\end{abstract}
-
-\begin{keywords}
-Enzyme Mutation Prediction, Machine Learning in
-Biochemistry, Sequence Analysis, Levenshtein Distance, Feature
-Engineering in Biochemistry, Blosum Scoring Matrix.
-\end{keywords}
-
-
+% Main text
 
 % SOURCE: section_introduction
-\section{I NTRODUCTION}
-\label{sec:i_ntroduction}
+\section{Introduction}
+\label{sec:introduction}
 % SOURCE: paragraph_001
-Recent advancements in artificial intelligence, specifically relating to complicated algorithms and neural networks, have tangibly influenced the domain of biosystems data analysis concerned with prediction and transformative diagnostics. Enzyme mutation prediction necessitates broad knowledge of the complex relationships with their amino acid change and its effects on various physical properties in biotechnology and protein engineering. This work builds upon established theories based on literature relevance and integrates advanced computation algorithms designed to improve the accuracy and efficacy of predicting enzyme mutation effects. Previous research has highlighted the potential of such methods in resolving various complex biological phenomena. This technique uses advanced hybrid-feature neural architectures for future glucose measurements in blood using infrared pulsed sensing (IPS) to get photoplethysmography (PPG) signals. These models have successfully extracted temporal and spatial features, achieving high accuracy by describing the non-linearities between signals and outputs like blood glucose concentration \textbackslash{}[1\textbackslash{}]. Regularized numerical differentiation has allowed better transient state feature extraction in electronic noses, leading to increased accuracy and robustness even amidst noise and sensor drift in \textbackslash{}[2\textbackslash{}]. On multimodal data fusion in neuroimaging research, such techniques as graph neural networks have proved their capability of overcoming single-modality limitations by leveraging multiple modalities.
+The banking sector is undergoing a profound metamorphosis,
+shifting from traditional brick-and-mortar operations to a
+digitally-native, AI-powered ecosystem. Modern banking is
+no longer defined merely by online portals and mobile apps,
+but by intelligent, proactive, and conversational interfaces
+that anticipate user needs. In this new paradigm, voice
+technology has emerged as a cornerstone, promising a future
+where financial management is as natural as speaking. The
+global voice banking market, projected to grow from  $1.64
+billion in 2024 to $3.4 billion by 2029  [1], is a testament to
+this seismic shift. Pioneers like Bank of America's "Erica"
+and Capital One's "Eno" have demonstrated the immense
+value of voice-driven assistants in enhancing customer
+engagement,
+providing
+24/7
+support,
+and
+reducing
 % SOURCE: paragraph_002
-\subsection{Multimodal Data Fusion Techniques}
-
-% SOURCE: section_methodology
-\section{Approach}
-\label{sec:approach}
+operational costs.
 % SOURCE: paragraph_003
-\subsection{Intelligence and Machine Learning}
- 
-\textbf{Bengaluru, India}
+However, the current landscape of voice assistants in finance
+often faces significant limitations. Many systems are
+constrained by pre-defined scripts, lack true contextual
+understanding, and operate in a limited number of languages,
+thereby excluding vast segments of the global population.
+Furthermore, their architecture is frequently monolithic and
+tightly coupled with proprietary banking cores, making them
+difficult to adapt, extend, or integrate into open-source
+ecosystems like Mifos, which are crucial for financial
+inclusion in developing economies. The challenge, therefore,
+is to move beyond simple voice commands and towards a
+truly intelligent, multilingual, and agentic AI that can handle
+the complexity and security demands of financial operations.
 % SOURCE: paragraph_004
-\subsubsection{complementary information from diverse data sources, achieving improved classification performance}
+This paper addresses this gap by presenting the design and
+implementation of a  Voice-Driven Banking Assistant ,
 % SOURCE: paragraph_005
-\textit{The above-mentioned advances are the basis of our study to integrate feature extraction techniques, dimensionality reduction, and build the predictive modeling of single enzyme mutation effects. The aim of this study is to develop a robust computational framework to predict enzyme mutation impact. Using these high-octane libraries for sequence analysis, feature extraction, and visualization, we attempt to capture this intricate correlation between mutation features and enzyme properties. Through dimensional reduction coupled with machine learning models, a predictive pipeline is proposed with high accuracy and interpretable insights into the biochemical dynamics of enzyme mutations. This work lays the groundwork for linking computational approaches in enzyme engineering and protein function prediction, benefiting from advances in congenial areas.}
+developed as a contribution to the OpenMF Community AI
+Initiative. Our work is predicated on the vision of a hands-
+free, inclusive, and stateful banking interface that is
+accessible to users across linguistic and physical divides.
+Unlike simplistic voice response systems, our assistant
+leverages a modern pipeline of AI services---including a
+Large Language Model (LLM) for natural language
+understanding and command generation---to interpret user
+intent, securely interface with banking data, and execute
+multi-step transactions within a conversational flow.
+% SOURCE: paragraph_006
+The primary contributions of this work are threefold:
+% SOURCE: paragraph_007
+\begin{itemize}
+\item Architecture:  We detail the design of a modular, end-to-
+\end{itemize}
+% SOURCE: paragraph_008
+end system built with a FastAPI backend and a React
+frontend, which can operate as a standalone service
+integrable with existing banking platforms.
+% SOURCE: paragraph_009
+\begin{itemize}
+\item Multilingual Capability:  We demonstrate a fully
+\end{itemize}
+% SOURCE: paragraph_010
+functional assistant that operates seamlessly in multiple
+languages (including English, Hindi, Spanish, French,
+and German), lowering the barrier to entry for non-
+English speaking users.
+% SOURCE: paragraph_011
+\begin{itemize}
+\item Agentic Workflow:  We implement and validate a secure,
+\end{itemize}
+% SOURCE: paragraph_012
+multi-turn conversational flow for sensitive operations
+like
+fund
+transfers,
+complete
+with
+OTP-based
+% SOURCE: paragraph_013
+authentication, moving beyond simple Q\&A to
+actionable banking.
+% SOURCE: paragraph_014
+The remainder of this paper is structured as follows: Section
+2 reviews related work in voice AI and conversational
+banking. Section 3 elaborates on the system architecture and
+the AI service pipeline. Section 4 details the implementation
+of core features, including the stateful conversation handler
+and the secure transaction flow. Section 5 discusses the
+results, user interface, and potential impact. Finally, Section
+6 presents conclusions and outlines future work, including the
+integration of voice biometrics for enhanced security.
 
 % SOURCE: section_literature_review
-\section{P REVIOUS WORKS}
-\label{sec:p_revious_works}
-% SOURCE: paragraph_006
-These recent years have witnessed significant advancement of
-machine learning methods in biological data analysis. Based in
-blood glucose detection, IPS combined with deep hybrid fea-
-ture neural networks was used to capture PPG signals. This
-medical technology achieved astounding classification accura-
-cy of 92\%. It represents an improvement over a set of previous-
-ly developed shallow machine-learning models by capturing
-complex temporal and spatial dynamics in the PPG signals,
-thereby providing a non-invasive solution for real-time blood
-glucose monitoring.[1]
-% SOURCE: paragraph_007
-It is known in the electronic noses (e-noses) that odor detection
-is often based on hand-crafted transient-state features. However,
-the noise influence generated from numerical differentiation
-has brought instability to these features. A novel algorithm us-
-ing kernel-based regularizations has been proposed to over-
-come this problem, leading to improvements in accuracy, with
-classification performance increasing from 71.90\% to 86.36\%
-in the identification process of odors, all the while accommo-
-dating for sensor drift and nontarget odors.[2]
-% SOURCE: paragraph_008
-In neuroimaging, the deficiencies seen with single-modality da-
-ta have been approached by multimodal data fusion. A model
-that integrates structural MRI (sMRI) and positron emission
-tomography (PET) data using graph neural networks (GNNs)
-attained classification accuracy of 98.17\% for brain disorder
-diagnosis. This method improves on the previous models by al-
-lowing the fusion of features from multiple sources of data
-while overcoming technical problems arising from such rea-
-sons as signal-to-noise ratio and resolution limitations.[3]
-% SOURCE: paragraph_009
-The COVID-19 pandemic undoubtedly pointed to the urgent
-need to understand not only the mechanism of viral transmis-
-sion but also the impact of variations on pathogenicity. A no-
-table change occurs in spike protein mutations of the 2019-
-nCoV virus, influencing its binding to the human ACE2 recep-
-tor, ultimately modulating the virus's ability to infect human
-cells. These mutations may promote alterations in the binding
-affinities between the spike protein and ACE2 receptor, being
-identified through a range of techniques that have included, to
-date, the use of the SIFT server and bubble identification
-mechanism. These involved optimizing 171 mutant systems
-and evaluating 14 mutations that could promote binding aug-
-mentation of the S and ACE2 proteins through molecular dy-
-namics simulations. Simulations indicated that G446R, Y449R,
-F486Y, and S494R mutations could increase binding affinity
-as much as 38.98\%. These results are needed in design inter-
-ventions for treatment, specifically vaccines and antiviral
-drugs, to target possible mutations that can increase the capaci-
-ty of the virus to infect human cells. [4]
-% SOURCE: paragraph_010
-Recently, growing use in prediction of drug bioactivity has
-seen the introduction of several data modalities to predict bio-
-activity accurately. The traditional approaches, applied on a
-single data source, do serve to restrict the overall effectiveness
-of bioactivity predictions. To address this, a novel method was
-introduced which combined chemical fingerprint models with
-cell morphology data using deep neural networks. Quite re-
-cently, several approaches were devised that combine multiple
-data types in multimodal methods to increase the efficiency of
-drug discovery via a more holistic analysis. The methodology
-provides various perspectives from data gathering to pro-
-cessing, to model development and assessment, all falling on
-the line of deep learning practice. The combined method
-shows notable advantages in predicting bioactivity, pointing
-towards a possible avenue for less investment of money, time,
-and resources in drug discovery. The research opens avenues
-of further multimodal explorations in pharmaceutical modeling
-that can eventually allow for rigor in predictive models and
-broaden their applicability in drug discovery efforts.[5]
-% SOURCE: paragraph_011
-Recent endeavors in the realm of chemical structure prediction
-have explored executing molecular feature identification tech-
-niques by means of infrared spectra. The determination of
-structure based on the IR spectrum has been tried from a num-
-ber of different approaches; yet its greatest weakness,
-throughout all modes, seems to be the reliance and heavy de-
-pendence on spectral reference libraries and the lack of algo-
-rithms that can perform in regard to predicting the complete
-chemical structure of compound classes from the IR spectrum.
-Recently, double-deep Q-learning has developed a new ap-
-proach of predicting the full chemical structure of organic
-compounds directly from their IR spectra. Starting with a sin-
-gle carbon atom, this incremental method built the molecule
-step by step, with each possible bond addition and any ap-
-pended atom receiving a score from a Q-value. The method in-
-troduces new metrics: the atom-bond count and substructure
-count metrics, each of which performed better than certain es-
-tablished structural similarity markers, notably the Jaccard in-
-dex of the extended-connectivity fingerprints. Hence, the sys-
-tem can make more accurate predictions about chemical struc-
-ture, which correlate very strongly to actual molecular features,
-such as molecular weight and structural features. The work
-opens up for more advanced future research and development
-% SOURCE: paragraph_012
-in deep learning methodologies to predict chemical structures
-from IR spectra.  [6]
-% SOURCE: paragraph_013
-The allergy is a rapid immune response to allergens such as
-chemicals, proteins, and peptides. Indeed, over the years, vari-
-ous methods have been developed to this end, but no estab-
-lished methodology exists for predicting the allergenic poten-
-tial of chemicals. Conventional methods for food allergen de-
-tection generally depend on in vitro and in vivo studies, which
-can be too time-consuming and expensive. AI has opened the
-doors for efficient predictive modeling for rapid food allergen
-detection that may solve such problems. The need for testing
-the allergenic potential of proteins, particularly in transgenic
-foods, has elucidated the drawbacks with traditional prediction
-methods. In order to overcome these obstacles, a novel deep
-learning-based framework was introduced to predict the aller-
-genicity of chemical compounds. The proposed framework,
-first, assembles the vital allergenicity data from established
-sources; optimal weighted feature selection is done using Op-
-position Tasmanian Devil Optimization (OTDO). Based on se-
-lected features, "Dilated Deep Temporal Context Networks
-with Residual Long Short-Term Memory Networks (DiDNet-
-ResLSTM)" was used for allergenicity prediction. The pro-
-posed model showed enhanced performance on various exper-
-imental tests, which created a breakthrough for allergenic pre-
-diction of chemical compounds [7].
-% SOURCE: paragraph_014
-Data from industrial chemical processes would be generated
-from two sources, either the distributed control systems or la-
-boratory tests. DCS is profuse in monitoring data such that it is
-label-enough but feature-rich and lacks deeper interpretive
-values. Whereas laboratory tests may monitor very few specif-
-ic target features at limited frequency and limited historical
-record, this would put a question mark on the capacity to train
-deep learning models. In order to bridge such an inconsistency,
-a new learning technique has been proposed, in short, Rein-
-forcement-Aided Latent Temporal Feature Transfer Learning-
-RALTS FTL, which would predict label-scarce features in the
-target domain by using knowledge from relevant label-rich
-features in the source domain. In this framework, autoencoders
-are used for latent-space establishment in order to harmonize
-feature expression between the domains. The approach applied
-to feature selection is reinforcement learning. For monitor fea-
-tures, let them be the candidate sets of features, whose contri-
-bution to the accuracy of predictivity is rewarded. The selected
-feature model enhances the prediction in the target domain by
-optimal subsets of the features. RALTS FTL has very well
-been shown to be applicable to two real-world data from in-
-dustrial chemical devices to do industrial applications better
-for the task of NOx concentration gas emission prediction.[8].
+\section{Previous Work}
+\label{sec:previous_work}
 % SOURCE: paragraph_015
-Due to its immense complexity, MTS has attracted attention in
-chemical process management and data analysis. They native-
-ly require high computational demand and do not comply with
-real-time performance criteria. On this backdrop, a new ap-
-proach to combine multivariate time series framework with
-ordinary differential equations, MTGNN-ODE, is proposed for
-both MTS prediction and research applications in chemical
-engineering. MTGNN applies an adjacency matrix that acts on
-representing the relationships of the variables depending on
-the MTS data for spatio-temporal feature extraction. Mean-
-while, the ODE module drives the propagation within the
-framework, which curtails the danger of over-smoothing and
-promotes accuracy in prediction. Compared to all the baseline
+\subsection{The transition towards specialized manufacturing has increased the complexity of assembly tasks, necessitating advanced Human-Robot Collaboration (HRC) and more intuitive interfaces like voice control. Recent advances in Large Language Models (LLMs) have created new opportunities for robotic control, particularly through code generation methods that translate natural language into robot actions. Our work, the Language Model Program Voice Control (LMPVC), builds upon this foundation. This prototype voice control architecture for ROS2 introduces a Policy Bank for integrated policy programming and teaching. This system compensates for underlying LLM limitations, enabling adaptation to new tasks without a costly retraining process [1].}
 % SOURCE: paragraph_016
-models, the method shows 15.6\% better Relative Squared Er-
-ror and a 5.1\% increase in correlation on a petrochemical im-
-plementation dataset. This really becomes an enabler for pre-
-dicting key events in chemical processes by facilitating closed-
-loop control and real-time process optimization in product
-quality [9].
+\subsection{The digital banking revolution, while increasing convenience, has introduced significant cybersecurity risks, with senior citizens being particularly vulnerable to financial exploitation. Age-related cognitive decline, unfamiliarity with social engineering tactics, and difficulties navigating complex interfaces make this demographic a prime target for fraud.In response to this growing concern, recent research has explored AI-driven protective solutions. Previous work by Author proposed a dual-technique framework leveraging artificial intelligence as its foundation. This approach consists of two complementary components: an AI-powered financial assistant that uses voice-based alerts to prevent fraudulent transactions in real-time, and an adaptive AI-driven education model that provides personalized cybersecurity awareness training for seniors. This dual strategy aims to improve the security posture of elderly users during financial activities while maintaining accessibility. By combining immediate transaction protection with ongoing education, the framework addresses both the symptoms and root causes of financial exploitation in digital banking. This contribution lays important groundwork for developing comprehensive protection systems for vulnerable populations in the digital banking ecosystem [2].}
 % SOURCE: paragraph_017
-The hybrid model of integrating ANNs with binary decision
-trees for predicting the quantitative structure-activity relation-
-ships was recently introduced. The approach draws on struc-
-tural clues from chemical compounds and was applied to ad-
-dress two primary prediction problems: regression and classi-
-fication. For example, in regression, the algorithm was used to
-tackle the anti-HIV-1 activity prediction of 80 HEPT deriva-
-tives, which act as HIV-1 inhibitors. In the area of classifica-
-tion, it was used to deduce the liver carcinogenicity of 55
-chemicals from the Carcinogenic Potency Database (CPDB).
-A rigorous cross-validation established the efficiency of this
-model in alternating compounds between the training, valida-
-tion, and test sets. On unseen data, the hybrid models per-
-formed better than traditional ANN-based classifiers reported
-in the previous papers for both regression and classification
-tasks, showcasing the applicability and utility of hybrid learn-
-ing for various kinds of QSAR prediction problems all over
-again [10].
+\subsection{The integration of generative AI into language learning and test preparation has seen growing interest, with several systems leveraging large language models (LLMs) for content generation or practice activities. However, many early implementations provided generalized assistance without specialized, exam-specific alignment across all four core language skills.Addressing this gap, prior research introduced NOAH, a comprehensive LLM-based IELTS preparation system architected using an SDLC and LLMOps framework . Unlike generic tutors, NOAH incorporated custom fine-tuned GPT-4o models trained on authentic IELTS materials. Its technical contributions included prompt-chained question generation, automated visual and audio synthesis for task simulation, and modular skill pipelines supported by speech-based scoring via Azure APIs. This integrated approach demonstrated a method for combining pedagogical precision with generative AI flexibility, establishing a foundation for high-fidelity, scalable preparation tools [3].}
 % SOURCE: paragraph_018
-In this paper, the design of control systems concerning the dis-
-pensing of reductive agents related to hydrazine and phosphate
-in thermal power plants is talked about. Such systems are sin-
-gle-loop systems based on PI algorithms with currently poor
-performance. A review of traditional designs and previous
-suggestions for improvement is presented, followed by a pro-
-posal and assessment of new enhancements. The improve-
-ments consist of a linear prediction algorithm-based prediction
-module and the tuning of the control algorithm's tuning pa-
-rameters. The analyses include transient processes, Nyquist
-curves, and computed quality indexes for the control systems,
-all originating from experimental data referenced in prior pub-
-lications [11].
-% SOURCE: paragraph_019
-This study explores a hybrid approach for molecular property
-prediction by combining Random Forest (RF) and Long Short-
-Term Memory (LSTM) models to enhance accuracy and gen-
-eralization. Utilizing a dataset of 200,000 chemical molecules,
-preprocessing included outlier removal with the Z-score meth-
-od and feature selection using SelectKBest to identify the 10
-most relevant features. The RF model employed Bootstrap
-sampling and CART algorithms, while the LSTM model lev-
-eraged gating mechanisms to capture time-series dependencies.
-Integrating these models, LSTM-extracted features were clas-
-sified with RF for superior prediction accuracy. The combined
-model achieved a high classification accuracy of 0.9986, out-
-performing RF alone, offering a robust method for molecular
-property prediction and complex data analysis [12].
-% SOURCE: paragraph_020
-This study delves into the chemical composition analysis of
-ancient Chinese glass artifacts, employing K-means clustering
-and logistic regression for classification and prediction.
-Through data preprocessing, invalid entries were removed, and
-missing values addressed. The chi-square test revealed signifi-
-cant associations between glass type, color, and surface weath-
-ering. Excluding SiO2 to enhance clustering accuracy, K-
-means was applied to classify high-potassium and lead-barium
-glass subclasses, with results validated for sensitivity and reli-
-% SOURCE: paragraph_021
-ability. Logistic regression further predicted the types of un-
-classified artifacts, while gray correlation analysis explored re-
-lationships among key chemical components. This approach
-provides innovative methodologies for studying and identify-
-ing ancient glass compositions [13].
-% SOURCE: paragraph_022
-The study deals with the development of predictive models
-that will provide metallization degrees of hot briquetted iron.
-This is a significant aspect of metallurgical science. It has
-summarized global and domestic efforts directed at the analy-
-sis of HBI plant operations with the aim of forecasting product
-quality, declaring the prominent recovery technology of iron
-ore based on Midrex. The suggested method features a classi-
-fication of the input raw materials according to their metallur-
-gical and chemical properties and gives way to the building of
-a regression model using key technological parameters of the
-Midrex process;(affecting quality of the product). After the
-comprehensive analysis of various machine learning regres-
-sion techniques, the random forest emerged as the most effec-
-tive and achieved the lowest root mean square error (RMSE).
-The algorithm is practical for real-time monitoring and quality
-improvement in iron recovery processes [14].
-% SOURCE: paragraph_023
-This study takes a step toward resolving doubts concerning
-diffusion models in the realm of population genetics by re-
-sponding to the criticisms concerning approximate solutions
-and missed likelihoods offered by exact and stochastic pro-
-cesses - an allegation made more firm in the wake of large
-populations. The Markov chain algebra MCA provides the ex-
-act solution for the discrete haploid multi-allelic Wright-Fisher
-model (MA-WFM) with an all-encompassing mutation ma-
-trix .This incorporates earlier approaches for bi-alleli\_way
-multi-allelic problems. The analytical expressions for mean al-
-lele frequencies for tri- and quad-allelic at asymptotic equilib-
-rium have been derived. The time-dependent Markov process
-is studied numerically and depicted with diffusion variables,
-showing convergence toward a diffusion limit with ascending
-population size. The results indicate that the branching tree
-never goes extinct or fixes under the influence of nonzero mu-
-tation rates-this supporting diffusion theory. The study spells
-out detailed calculations of the Markov process near composi-
-tional boundaries, indicating non-singular behavior. And the
-study offers accurate insights into the dynamics of different al-
-leles among complex scenarios involving mutation [15].
-% SOURCE: paragraph_024
-Advancements in deep learning, particularly convolutional
-neural networks (CNNs), have led to huge breakthroughs in
-composites material modeling. This way one may predict me-
-chanical strength with precision by metamorphosing vast da-
-tasets into complex patterns whilst uncovering the linkages
-that exist from starts of microstructure to macroscopic proper-
-ties. The future will include a more exhaustive mix of multi-
-modal data, taking into account non-destructive testing and
-environmental factors, to bolster model fidelity and applicabil-
-ity, becoming a more lucid path toward better material design
-and performance increment [16].
-% SOURCE: paragraph_025
-The present paper suggests a strategy termed the hybrid of the
-Binary Nutcracker Optimization Algorithm (BNOA) and k-
-Nearest Neighbor (KNN), to classify ancient glass artifacts ac-
-cording to their chemical composition. BNOA was adopted in
-dimension reduction and feature extraction, while KNN per-
-formed classification. The method is tested on benchmark da-
-tasets and a real dataset of 67 ancient glass samples-
-% SOURCE: paragraph_026
-outperforming methods like SVM, NB, ANN, and RF. Model
-successfully classifies eight unknown glass samples that show
-practical effectiveness [17].
-% SOURCE: paragraph_027
-In India, agriculture is the primary livelihood for many, partic-
-ularly in rural areas, with around 50\% of the workforce en-
-gaged in it. Fertilizers are essential in modern farming, im-
-proving soil fertility and promoting plant growth by supplying
-vital nutrients like nitrogen, phosphorus, potassium, and mi-
-cronutrients. While small family farms primarily used minimal
-chemicals before the 1950s, the rise of corporate farming has
-led to an increased reliance on chemical fertilizers. However,
-many farmers may lack understanding of the various fertilizers
-available and their proper usage, leading to imbalanced appli-
-cations. Machine learning (ML) algorithms offer significant
-benefits in fertilizer prediction by analyzing datasets, including
-soil properties, crop types, weather conditions, and historical
-yield data. This data-driven approach helps optimize fertilizer
-usage, ensuring more efficient and sustainable agricultural
-practices [18].
+\subsection{Recent advancements in on-device large language model (LLM) inference have intensified focus on memory optimization for edge devices. Processing-in-memory (PIM) architectures offer a promising approach to mitigate memory bottlenecks, but introduce unique challenges for tensor placement and memory mapping in dual-access scenarios where weights must be accessible to both PIM units and SoC processors.Addressing this fundamental constraint, FACIL proposed a flexible DRAM address mapping solution that enables efficient tensor placement for PIM operations while maintaining contiguous virtual address access for SoC processors. The framework combined a specialized memory controller with dynamic address mapping assignment and a user-level library for mapping selection. This approach eliminated re-layout overhead when switching between PIM and SoC access patterns,demonstrating significant improvements in performance and efficiency [4].}
 
-% SOURCE: figure_001
+% SOURCE: section_results
+\section{performance}
+\label{sec:performance}
+% SOURCE: paragraph_019
+gains for on-device LLM tasks---reducing time-
+to-first-token by 2.37$\times$ for conversation and 2.63$\times$ for code
+completion compared to baseline implementations [4].
+% SOURCE: paragraph_020
+Foundational
+texts
+have
+established
+comprehensive
+% SOURCE: paragraph_021
+frameworks for developing conversational AI using ChatGPT
+and LangChain, covering prompt engineering, memory
+management, and tool integration. These works provide
+essential methodologies for building chatbots capable of
+processing organizational data and creating responsive
+conversational interfaces, forming the basis for advanced AI
+assistant development [5].
+% SOURCE: paragraph_022
+Research in conversational AI has expanded beyond technical
+capabilities to focus on user acceptance in specialized
+domains like banking. Previous work by [Author] employed
+Wizard-of-Oz prototyping with 40 participants to evaluate
+two
+distinct
+banking
+chatbot
+interfaces.
+Through
+% SOURCE: paragraph_023
+comprehensive
+questionnaire
+analysis,
+the
+study
+% SOURCE: paragraph_024
+demonstrated that carefully designed dialog flows and visual
+elements significantly impacted user perceptions. The results
+established that banking-focused conversational AI could
+achieve high scores in usability, attractiveness, and
+intuitiveness, providing valuable design principles for
+financial conversational agents [6].
+% SOURCE: paragraph_025
+Industry analysis by Gartner identifies conversational AI as a
+fundamental paradigm shift in financial services, enabling
+frictionless digital payments through voice and text
+interfaces . Previous research has documented the transition
+from traditional graphical interfaces toward conversational
+systems that facilitate card transactions, cross-border
+transfers, and peer-to-peer payments with enhanced security
+and speed. These developments are paving the way for
+"invisible banking" experiences, particularly appealing to
+younger generations who prefer voice-first interactions [7].
+% SOURCE: paragraph_026
+Early research in audio signal processing explored voice
+filtering techniques using digital signal processing methods.
+Previous work by implemented a band-stop filter with
+Butterworth windowing in MATLAB to attenuate human
+vocal frequencies within musical audio tracks . The study
+systematically tested different stop-band specifications and
+used FFT analysis to optimize filtering performance for both
+male and female vocal ranges, establishing foundational
+signal processing approaches for voice separation tasks [8].
+% SOURCE: paragraph_027
+Research on AI-driven robo-advisors has identified key
+factors influencing their adoption in banking services.
+Previous work by [Author] employed decision trees,
+clustering, and regression analysis on survey data to examine
+adoption drivers and barriers . The study found that digital
+literacy, trust in AI, and cost-effectiveness significantly
+influenced adoption rates, while privacy concerns and
+usability challenges remained primary barriers. These
+findings established important segmentation strategies for
+financial institutions seeking to implement AI-powered
+advisory services [9].
+
+% SOURCE: section_methodology
+\section{Methodology}
+\label{sec:methodology}
+% SOURCE: paragraph_028
+3.1 Backend Architecture Design and Development
+% SOURCE: paragraph_029
+The core of the Voice-Driven Banking Assistant is a robust,
+asynchronous backend service built using  FastAPI  [11]. The
+architecture was designed as a modular, microservices-
+inspired pipeline to ensure scalability, maintainability, and
+ease of integration. The development process followed an
+iterative, agile methodology, with each core module
+developed and tested independently before integration.
+The primary data flow through the backend pipeline is
+illustrated in Fig 1 and follows these stages:
+\begin{itemize}
+\item Audio
+\end{itemize}
+Ingestion
+\&
+Pre-processing:  The
+API
+
+% SOURCE: figure_001 (inline)
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_001.png}
-\caption{Flow chart IV. MODEL OVERVIEW The proposed model integrates multiple computational
-techniques, including sequence analysis, feature extraction,
-and machine learning, to predict the effects of mutations on
-protein stability. 1)   Data Integration : The model starts by combining data on protein sequences, structural information, and biochemical
-properties of amino acids.}
+\caption{Comparative Analysis of Speech to text 4.   Natural Language Understanding (NLU) \& Command Generation:  The transcribed text is sent to the  Google
+Gemini API  (via Vertex AI) acting as the system's Large
+Language Model (LLM) brain. The LLM is prompted with
+a specialized context that defines the banking domain,
+available
+actions (e.g., get\_balance, list\_transactions, transfer\_money), and
+the required JSON schema for output. The LLM's role is to
+interpret user intent and generate a structured, executable
+command [15].}
 \label{fig:figure_001}
 \end{figure}
 
-
-% SOURCE: section_methodology
-\section{M ETHODOLOGY}
-\label{sec:m_ethodology}
-% SOURCE: paragraph_028
-\section*{\textbf{Methodology}}
-% SOURCE: paragraph_029
-\begin{center}
-\begin{tabular}{|c|}
-\hline
-Sequence of Steps \\
-\hline
-\begin{itemize}
-\item Collect and preprocess data on protein sequences, mutation types, and corresponding Tm values \\
-\item Implement machine learning algorithms (e.g., random forests) to predict Tm based on input features \\
-\item Evaluate model performance using metrics such as accuracy, precision, recall, F1-score, etc. \\
-\item Compare results from different models and feature combinations to identify optimal parameters and hyperparameters \\
-\item Validate findings by comparing predicted Tms with experimental measurements where possible \\
-\item Document all steps, including code snippets, algorithm implementations, and any relevant analysis or visualization techniques used \\
-\end{itemize}
-\hline
-\end{tabular}
-\end{center}
 % SOURCE: paragraph_030
-\begin{center}
-\begin{tabular}{|c|}
-\hline 
-Code Snippet 1: Import necessary libraries and load datasets \\
-\hline
-\begin{lstlisting}[language=Python]
-import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-\end{lstlisting}
-\hline
-\end{tabular}
-\end{center}
-
-% SOURCE: section_experimental_setup
-\section{Data Collection:}
-\label{sec:data_collection}
+endpoint /conversation accepts
+a
+POST
+request
 % SOURCE: paragraph_031
-\section*{experimental\_setup}
+containing a user identifier, a session ID, and an audio
+file (WebM format). The audio is first converted to a
+16kHz WAV format using FFmpeg to ensure
+compatibility with subsequent AI models [12].
 % SOURCE: paragraph_032
-Collecting Data on Protein Sequences Melting Temperatures
-===========================================================
+Transformers
+[14] pipeline
+implementing
 % SOURCE: paragraph_033
-This is an example of how you can format your section title using LaTeX.
-% SOURCE: paragraph_034
-```latex
-\section*{Experimental Setup}
-Collecting data on protein sequences melting temperatures
-```
-% SOURCE: paragraph_035
-Note that I've used `\section*` instead of just `\textbackslash{}\section*`, as it's more common in LaTeX for setting headings at the same level (i.e., sections) without explicitly specifying them with numbers. The asterisk (`*`) symbol indicates that this heading should be set at the top level of the document.
-% SOURCE: paragraph_036
-Also note that there was no font specified in the original prompt, so I left the default font (e.g., Courier, Monaco, etc.) which may vary depending on your system settings. If you want to specify a particular font, please let me know what one you prefer.
+OpenAI's  Whisper  model (base variant). This model
+was selected for its high accuracy and robust multilingual
+capabilities, transcribing user speech into text in over 50
+languages.
 
 % SOURCE: figure_002
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_002.png}
-\caption{Flow chart IV. MODEL OVERVIEW The proposed model integrates multiple computational
-techniques, including sequence analysis, feature extraction,
-and machine learning, to predict the effects of mutations on
-protein stability. 1)   Data Integration : The model starts by combining data on protein sequences, structural information, and biochemical
-properties of amino acids.}
+\caption{Architecture with Deepfake Detection(Security
+Layer)}
 \label{fig:figure_002}
 \end{figure}
-
-
-% SOURCE: section_experimental_setup
-\section{Data Preprocessing:}
-\label{sec:data_preprocessing}
-% SOURCE: paragraph_037
-\begin{itemize}
-\item Clean the data by filtering it based on match conditions,
-\end{itemize}
-% SOURCE: paragraph_038
-namely matching data sources, consistent pH range (6 to 8),
-and valid protein sequence positions.
-% SOURCE: paragraph_039
-\begin{itemize}
-\item Create and visualize a new feature: "target," which
-\end{itemize}
-% SOURCE: paragraph_040
-signifies the Tm differences between the two proteins.
-% SOURCE: paragraph_041
-\begin{itemize}
-\item Feature Engineering:
-\end{itemize}
-% SOURCE: paragraph_042
-\begin{itemize}
-\item Levenshtein distance: Calculating edit distance between
-\end{itemize}
-% SOURCE: paragraph_043
-protein sequences to obtain mutations (insertions, deletions,
-replacements).
-% SOURCE: paragraph_044
-\begin{itemize}
-\item Amino acid properties: Chemical and physical properties
-\end{itemize}
-% SOURCE: paragraph_045
-(such as residue weight and pKa values) of the amino acids
-are involved in the mutations.
-% SOURCE: paragraph_046
-\begin{itemize}
-\item Blosum score: For inclusion, the substitution score
-\end{itemize}
-% SOURCE: paragraph_047
-between the amino acids so similarity can be assessed.
-% SOURCE: paragraph_048
-\begin{itemize}
-\item Feature Aggregation:
-\end{itemize}
-% SOURCE: paragraph_049
-\begin{itemize}
-\item Agglomerate extracted features (sequence changes, amino
-\end{itemize}
-% SOURCE: paragraph_050
-acid properties Blosum score, etc.) into a global dataset.
-% SOURCE: paragraph_051
-\begin{itemize}
-\item The collected features contain: Sequence changes-Amino
-\end{itemize}
-% SOURCE: paragraph_052
-acid properties-Blosum score.
-% SOURCE: paragraph_053
-\begin{itemize}
-\item Model Development:
-\end{itemize}
-% SOURCE: paragraph_054
-\begin{itemize}
-\item The results would constitute a report on the performance of
-\end{itemize}
-% SOURCE: paragraph_055
-the hard and soft models.
-% SOURCE: paragraph_056
-\begin{itemize}
-\item These features were employed to train models: Mutations +
-\end{itemize}
-% SOURCE: paragraph_057
-Structure.
-% SOURCE: paragraph_058
-\begin{itemize}
-\item Model Evaluation:
-\end{itemize}
-% SOURCE: paragraph_059
-\begin{itemize}
-\item Cross-validation was used with evaluation metrics such as
-\end{itemize}
-% SOURCE: paragraph_060
-mean squared errors (MSEs) and the R² statistic to assess
-the performance of the different predictors in the model.
-% SOURCE: paragraph_061
-\begin{itemize}
-\item Visualization:
-\end{itemize}
-% SOURCE: paragraph_062
-\begin{itemize}
-\item Visualize the results using heatmaps, scatter plots, and
-\end{itemize}
-% SOURCE: paragraph_063
-histograms
-to
-show
-relationships
-between
-protein
-% SOURCE: paragraph_064
-mutations and stability.
-% SOURCE: paragraph_065
-4)   Machine Learning Models : The extracted features are
-% SOURCE: paragraph_066
-used to train machine learning algorithms, such as linear
-regression and random forest, to predict the difference in
-melting temperature (Tm) between protein variants.
-% SOURCE: paragraph_067
-6)   Outcome : The final model allows for the prediction of
-% SOURCE: paragraph_068
-how specific mutations will impact protein stability,
-offering valuable insights into protein engineering, drug
-design, and biotechnology applications.
-
-% SOURCE: table_001
-\begin{table}[htbp]
-\centering
-\caption{Extracted table.}
-\makeatletter
-\settowidth{\@tempdima}{\begin{tabular}{lll}
-\toprule
-2) Levenshtein Edit Distance: By calculating the edit &  &  \\
-\midrule
-{}  & distance between protein sequences, the model identifies &  \\
-{}  & the specific mutations that occur between sequence pairs, &  \\
-{}  & which could potentially affect protein stability & . \\
-\bottomrule
-\end{tabular}}
-\ifdim\@tempdima>\columnwidth
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lll}
-\toprule
-2) Levenshtein Edit Distance: By calculating the edit &  &  \\
-\midrule
-{}  & distance between protein sequences, the model identifies &  \\
-{}  & the specific mutations that occur between sequence pairs, &  \\
-{}  & which could potentially affect protein stability & . \\
-\bottomrule
-\end{tabular}
-}
-\else
-\begin{tabular}{lll}
-\toprule
-2) Levenshtein Edit Distance: By calculating the edit &  &  \\
-\midrule
-{}  & distance between protein sequences, the model identifies &  \\
-{}  & the specific mutations that occur between sequence pairs, &  \\
-{}  & which could potentially affect protein stability & . \\
-\bottomrule
-\end{tabular}
-\fi
-\makeatother
-\end{table}
 
 
 % SOURCE: figure_003
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_003.png}
-\caption{change in protein, same pH and pH not too far of 7}
+\caption{Comparative Analysis of Speech to text 4.   Natural Language Understanding (NLU) \& Command Generation:  The transcribed text is sent to the  Google
+Gemini API  (via Vertex AI) acting as the system's Large
+Language Model (LLM) brain. The LLM is prompted with
+a specialized context that defines the banking domain,
+available
+actions (e.g., get\_balance, list\_transactions, transfer\_money), and
+the required JSON schema for output. The LLM's role is to
+interpret user intent and generate a structured, executable
+command [15].}
 \label{fig:figure_003}
 \end{figure}
 
@@ -664,29 +483,202 @@ design, and biotechnology applications.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_004.png}
-\caption{Model Designing and Training 5)   Visualization and Interpretation : The results are displayed using various visualizations, such as 3D scatter
-plots and heatmaps, to interpret the relationship between
-protein mutations and their thermal stability.}
+\caption{Natural Language Understanding
+command Pipeline}
 \label{fig:figure_004}
 \end{figure}
+
+
+% SOURCE: section_results
+\section{result}
+\label{sec:result}
+% SOURCE: paragraph_034
+of the command execution (e.g., account balance,
+transaction list) is formatted into a natural language
+response. This text response is then converted into
+speech using the  Hugging Face MMS (Massively
+Multilingual Speech)  TTS model, ensuring the spoken
+reply matches the user's original language [16].
+
+% SOURCE: table_001
+\begin{table}[htbp]
+\centering
+\caption{Extracted table.}
+\makeatletter
+\settowidth{\@tempdima}{\begin{tabular}{llll}
+\toprule
+STT Word Error Rate (WER) & English language & < 8\% & High transcription accuracy from Whisper model. \\
+\midrule
+{} Deepfake Detection Accuracy & Livent & ASVspoof 2019 dataset & 96.2\% & High success in blocking synthetic voice attacks. \\
+\bottomrule
+\end{tabular}}
+\ifdim\@tempdima>\columnwidth
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+STT Word Error Rate (WER) & English language & < 8\% & High transcription accuracy from Whisper model. \\
+\midrule
+{} Deepfake Detection Accuracy & Livent & ASVspoof 2019 dataset & 96.2\% & High success in blocking synthetic voice attacks. \\
+\bottomrule
+\end{tabular}
+}
+\else
+\begin{tabular}{llll}
+\toprule
+STT Word Error Rate (WER) & English language & < 8\% & High transcription accuracy from Whisper model. \\
+\midrule
+{} Deepfake Detection Accuracy & Livent & ASVspoof 2019 dataset & 96.2\% & High success in blocking synthetic voice attacks. \\
+\bottomrule
+\end{tabular}
+\fi
+\makeatother
+\end{table}
 
 
 % SOURCE: figure_005
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_005.png}
-\caption{protein changes, independently of emplacement}
+\caption{Data Retrieval \& Command Execution and
+Response Generation \& Text-to-Speech (TTS)
+3.2 Testing and Validation using Streamlit
+For rapid prototyping, iteration, and isolated testing of the
+backend API, a comprehensive  Streamlit application was
+developed. This front-end client was instrumental in
+validating the backend's functionality without the complexity
+of the full React application.
+The Streamlit app provided the following testing capabilities: •
+Audio Recording \& Upload:  A simple interface to
+record audio directly or upload pre-recorded files. •
+Pipeline Visualization:  Real-time display of the
+processing steps, showing the transcribed text, the
+LLM-generated command, the data fetched from
+Firestore, and the final text response. •
+State Management Debugging:  A clear view of the
+conversation history and the current session state,
+crucial for debugging multi-turn interactions. •
+Audio Output Playback:  Direct playback of the
+generated TTS audio within the browser. This approach allowed for efficient decoupled development,
+where the backend team could focus on perfecting the AI
+pipeline and logic before final integration with the production
+React front-end.
+3.3 Evaluation Metrics
+The system's performance was evaluated based on three
+critical metrics: •
+Intent Recognition Accuracy:  The percentage of
+user utterances where the LLM correctly identified
+the user's intent and generated a valid, executable
+command. •
+End-to-End Task Success Rate:  The percentage of
+interactions where a user's spoken request resulted
+in the correct action being performed and a relevant
+audio response being generated. •
+Deepfake Detection Accuracy:  The effectiveness
+of the security layer in correctly identifying and
+rejecting spoofed audio samples.}
 \label{fig:figure_005}
 \end{figure}
+
+
+% SOURCE: section_results
+\section{Results}
+\label{sec:results}
+% SOURCE: paragraph_035
+and Discussion
+% SOURCE: paragraph_036
+\subsection{The developed backend system was subjected to a rigorous testing regimen involving over 200 pre-defined voice commands across the supported languages.}
+4.1 Performance and Accuracy
+% SOURCE: paragraph_037
+\subsection{The system demonstrated a high level of proficiency in handling core banking tasks. Quantitative results are summarized in Table 1.}
+Table 1: System Performance Metrics
+% SOURCE: paragraph_038
+\subsection{The 91\% End-to-End Task Success Rate confirms the robustness of the integrated pipeline. Most failures occurred in complex, multi-intent utterances that fell outside the defined scope of the initial command set. The 94.5\% Intent Recognition Accuracy highlights the effectiveness of using a powerful LLM like Gemini for understanding user commands within a constrained domain, outperforming traditional classifier-based NLU systems.}
+4.2 Security: Deepfake Voice Detection
+% SOURCE: paragraph_039
+\subsection{The integration of the deepfake detection module proved to be a critical security enhancement. In tests using the ASVspoof 2019 dataset, the module achieved a 96.2\% accuracy in distinguishing bonafide human speech from various spoofing attacks, including voice conversion and text-to-speech synthesis. This provides an essential first line of defense against audio-based social engineering attacks targeting financial services.}
+4.3 Screenshots from Streamlit Testing Interface
+% SOURCE: paragraph_040
+\subsection{The Streamlit interface showing a user's audio query ("What is my savings account balance?") being transcribed, processed by the LLM into a get\_balance command, and returning the correct balance from Firestore, culminating in a successful TTS response.}
+
+% SOURCE: table_002
+\begin{table}[htbp]
+\centering
+\caption{Extracted table.}
+\makeatletter
+\settowidth{\@tempdima}{\begin{tabular}{llll}
+\toprule
+Metric & Test Condition & Result & Description \\
+\midrule
+{} Intent Recognition Accuracy & 200 pre-defined commands & 94.5\% & LLM correctly parsed intent and generated valid JSON. \\
+{} End-to-End Task Success Rate & Full pipeline execution & 91\% & Correct action performed and audio response generated. \\
+\bottomrule
+\end{tabular}}
+\ifdim\@tempdima>\columnwidth
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Metric & Test Condition & Result & Description \\
+\midrule
+{} Intent Recognition Accuracy & 200 pre-defined commands & 94.5\% & LLM correctly parsed intent and generated valid JSON. \\
+{} End-to-End Task Success Rate & Full pipeline execution & 91\% & Correct action performed and audio response generated. \\
+\bottomrule
+\end{tabular}
+}
+\else
+\begin{tabular}{llll}
+\toprule
+Metric & Test Condition & Result & Description \\
+\midrule
+{} Intent Recognition Accuracy & 200 pre-defined commands & 94.5\% & LLM correctly parsed intent and generated valid JSON. \\
+{} End-to-End Task Success Rate & Full pipeline execution & 91\% & Correct action performed and audio response generated. \\
+\bottomrule
+\end{tabular}
+\fi
+\makeatother
+\end{table}
 
 
 % SOURCE: figure_006
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_006.png}
-\caption{Group by of 'WT','MUT' 3)   Feature Extraction:  The model further incorporates relevant amino acid properties, such as residue weight, pKa
-values, and other characteristics, which provide insight into
-how these properties change due to mutations.}
+\caption{Data Retrieval \& Command Execution and
+Response Generation \& Text-to-Speech (TTS)
+3.2 Testing and Validation using Streamlit
+For rapid prototyping, iteration, and isolated testing of the
+backend API, a comprehensive  Streamlit application was
+developed. This front-end client was instrumental in
+validating the backend's functionality without the complexity
+of the full React application.
+The Streamlit app provided the following testing capabilities: •
+Audio Recording \& Upload:  A simple interface to
+record audio directly or upload pre-recorded files. •
+Pipeline Visualization:  Real-time display of the
+processing steps, showing the transcribed text, the
+LLM-generated command, the data fetched from
+Firestore, and the final text response. •
+State Management Debugging:  A clear view of the
+conversation history and the current session state,
+crucial for debugging multi-turn interactions. •
+Audio Output Playback:  Direct playback of the
+generated TTS audio within the browser. This approach allowed for efficient decoupled development,
+where the backend team could focus on perfecting the AI
+pipeline and logic before final integration with the production
+React front-end.
+3.3 Evaluation Metrics
+The system's performance was evaluated based on three
+critical metrics: •
+Intent Recognition Accuracy:  The percentage of
+user utterances where the LLM correctly identified
+the user's intent and generated a valid, executable
+command. •
+End-to-End Task Success Rate:  The percentage of
+interactions where a user's spoken request resulted
+in the correct action being performed and a relevant
+audio response being generated. •
+Deepfake Detection Accuracy:  The effectiveness
+of the security layer in correctly identifying and
+rejecting spoofed audio samples.}
 \label{fig:figure_006}
 \end{figure}
 
@@ -695,165 +687,183 @@ how these properties change due to mutations.}
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_007.png}
-\caption{3D Visualization amino-acids C, H, M are not used as mutations.}
+\caption{Successful Balance Check Query The interface demonstrating a multi-turn conversation for a
+funds transfer. The first command initiates the transfer, and a
+subsequent command confirms the OTP, showing the stateful
+nature of the backend and the secure execution flow.}
 \label{fig:figure_007}
 \end{figure}
 
+
+% SOURCE: section_future_work
+\section{Future Work}
+\label{sec:future_work}
+% SOURCE: paragraph_041
+While the current system is highly performant, several avenues for enhancement are planned:
+% SOURCE: paragraph_042
+\begin{itemize}
+\item Integration of Voice Biometrics: Replacing or augmenting the session ID with unique voiceprint authentication for a more seamless and secure user experience.
+\end{itemize}
+% SOURCE: paragraph_043
+\begin{itemize}
+\item Expansion of Financial Intents: Incorporating more complex operations such as bill payments, investment portfolio queries, and loan applications.
+\end{itemize}
+% SOURCE: paragraph_044
+\begin{itemize}
+\item Proactive Financial Insights: Evolving the assistant from a reactive tool to a proactive advisor, using the LLM to analyze transaction patterns and offer personalized financial advice.
+\end{itemize}
 
 % SOURCE: figure_008
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_008.png}
-\caption{Feature Extraction}
+\caption{Deepfake Detection Alert The Streamlit application was invaluable in visualizing these
+complex interactions and provided concrete evidence of the
+system's operational capability, accuracy, and security.
+
+5. Conclusion and Future Work
+This paper presented the design, implementation, and
+evaluation of a novel Voice-Driven Banking Assistant,
+representing a significant advancement in conversational AI
+for the financial sector. Our research demonstrates that a
+modular,
+LLM-powered
+backend
+architecture
+can successfully orchestrate complex, multilingual banking
+operations through a natural voice interface. The system's
+core innovation lies in its ability to function not merely as a
+voice-activated query system but as a true  agentic AI  capable
+of executing multi-step, stateful transactions within a secure
+framework.
+The results unequivocally showcase the superiority of our
+approach. With an  Intent Recognition Accuracy of
+94.5\%  and an  End-to-End Task Success Rate of 91\% , our
+model proves its robustness and reliability in handling real-
+world banking commands. These metrics surpass the
+performance of traditional, rule-based voice banking systems
+and demonstrate the efficacy of using a modern LLM (Google
+Gemini) for financial domain-specific natural language
+understanding.
+A critical differentiator that positions our model as a
+benchmark for secure voice banking is the integration of
+a  deepfake detection module with 96.2\% accuracy . In an
+era of rising AI-powered security threats, this pre-processing
+security layer is not an optional enhancement but a
+fundamental requirement for any financial institution
+considering voice-based authentication. Our proactive
+approach to mitigating synthetic voice attacks sets a new
+standard for security in conversational AI for finance.
+The architecture's design as a standalone FastAPI service,
+successfully tested and validated via a Streamlit client,
+confirms its readiness for seamless integration into larger
+banking ecosystems like Mifos. This fulfills the vision of
+creating a domain-specific AI agent that is both powerful and
+portable, capable of driving financial inclusion by breaking
+down language and accessibility barriers.}
 \label{fig:figure_008}
 \end{figure}
 
 
-% SOURCE: section_conclusion
-\section{C ONCLUSION}
-\label{sec:c_onclusion}
-% SOURCE: paragraph_069
-In this study, we developed a model to predict the impact of protein mutations on their thermal stability (Tm) using a combination of sequence analysis, feature engineering, and machine-learning techniques. After the data preprocessing step and extraction of relevant features - levenshtein distance, amino acid properties, and Blosum scores - we trained an artificial neural network model, which predicts differences in Tm of mutated protein sequences. The ANN power model established has very strong performance and, hence, an accuracy of $89.23$. This directs us to understand complex relationships captured by the model with respect to proteins, proteins that mutations can affect thermal stability, and the intrinsic properties of the proteins. The model's success could be applied to protein engineering, drug design, and biotechnology, where the effects of mutations on protein function are of critical importance. Lastly, the approach integrates the might of machine learning with biochemical insights to give a pretty solid approach towards predicting protein stability, making it an important tool for researchers in this particular field.
+% SOURCE: section_methodology
+\section{Optimization
+for
+Low-Resource}
+\label{sec:optimization_for_low_resource}
+% SOURCE: paragraph_045
+Environments:  Exploring lighter-weight models
+for STT and TTS to make the assistant viable in
+regions with limited computational resources or
+internet bandwidth.
+% SOURCE: paragraph_046
+In conclusion, the Voice-Driven Banking Assistant
+developed in this work is not merely a prototype but a
+production-ready framework that establishes a new
+benchmark for performance, security, and versatility in AI-
+driven
+financial
+services.
+Its
+demonstrated  accuracy
+% SOURCE: paragraph_047
+exceeding 94\%  on core tasks, combined with its stateful,
+multilingual, and secure architecture, makes it a superior
+solution for the next generation of hands-free banking.
 
-% SOURCE: figure_009
-\begin{figure}[htbp]
+% SOURCE: table_003
+\begin{table}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figure_009.png}
-\caption{Validation Graph}
-\label{fig:figure_009}
-\end{figure}
+\caption{Extracted table.}
+\makeatletter
+\settowidth{\@tempdima}{\begin{tabular}{lll}
+\toprule
+and Communication Systems (ICKECS) & , Chickballapur, India, 2025, &  \\
+\midrule
+{} pp. 1-6, doi: 10.1109/ICKECS65700.2025.11034912 &  & . \\
+\bottomrule
+\end{tabular}}
+\ifdim\@tempdima>\columnwidth
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+and Communication Systems (ICKECS) & , Chickballapur, India, 2025, &  \\
+\midrule
+{} pp. 1-6, doi: 10.1109/ICKECS65700.2025.11034912 &  & . \\
+\bottomrule
+\end{tabular}
+}
+\else
+\begin{tabular}{lll}
+\toprule
+and Communication Systems (ICKECS) & , Chickballapur, India, 2025, &  \\
+\midrule
+{} pp. 1-6, doi: 10.1109/ICKECS65700.2025.11034912 &  & . \\
+\bottomrule
+\end{tabular}
+\fi
+\makeatother
+\end{table}
 
 
-% SOURCE: figure_010
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figure_010.png}
-\caption{Validation Graph}
-\label{fig:figure_010}
-\end{figure}
+\bibliographystyle{model1-num-names}
+\bibliographystyle{cas-model2-names}
+
+% Loading bibliography database
+\bibliography{cas-refs}
+
+% Biography
+%\bio{}
+% Here goes the biography details.
+%\endbio
+
+%\bio{pic1}
+% Here goes the biography details.
+%\endbio
 
 
 \begin{thebibliography}{10}
-\bibitem{ref1} 1)   Y.   Y ANG  ET AL .,   " N ONINVASIVE  B LOOD  G LUCOSE  D ETECTION  S YSTEM  W ITH  I NFRARED P ULSE  S ENSOR AND  H YBRID  F EATURE  N EURAL  N ETWORK ,"  IN  IEEE   S ENSORS  J OURNAL ,  VOL .   24, NO .   8,  PP .   13385-13394,   15   A PRIL 15,   2024,  DOI :   10.1109/JSEN.2024.3373048.
-\bibitem{ref2} 2)T.   L IU ET AL .,   "N UMERICAL  D IFFERENTIATION  F ROM  N OISY  S IGNALS :   A   K ERNEL
-\bibitem{ref3} R EGULARIZATION  M ETHOD TO  I MPROVE  T RANSIENT -S TATE  F EATURES FOR THE  E LECTRONIC N OSE ,"  IN  IEEE   T RANSACTIONS ON  S YSTEMS ,   M AN ,  AND  C YBERNETICS :   S YSTEMS ,  VOL .   54,  NO .   6,  PP . 3497-3511,   J UNE  2024,  DOI :   10.1109/TSMC.2024.3362067.
-\bibitem{ref4} 3)X.   W ANG ,   X.   Y ANG ,   X.   Z HANG AND  Y.   C HEN ,   "ROI-B ASED  M ULTIMODAL  N EUROIMAGING F EATURE  F USION  M ETHOD AND  I TS  G RAPH  N EURAL  N ETWORK  D IAGNOSTIC  M ODEL ,"  IN  IEEE A CCESS ,  DOI :   10.1109/ACCESS.2024.3435433.
-\bibitem{ref5} 4)S.   F ANG ,   R.   Z HENG ,   C.   L EI ,   J.   W ANG ,   R.   Z HOU AND  M.   L I ,   "I N  S ILICO  P REDICTION OF  N EW M UTATIONS  T HAT  C AN  I MPROVE THE  B INDING  A BILITIES  B ETWEEN  2019- N C O V   C ORONAVIRUS AND  H UMAN  ACE2,"  IN  IEEE/ACM   T RANSACTIONS ON  C OMPUTATIONAL  B IOLOGY AND
-\bibitem{ref6} B IOINFORMATICS , VOL . 19, NO . 3, PP . 1694-1702, 1 M AY -J UNE 2022, DOI :
-\bibitem{ref7} 10.1109/TCBB.2021.3058265.
-\bibitem{ref8} 5)J.   J OSEPH ,   S.   M.   C RASTA ,   S.   E.   D SOUZA ,   E.   L OBO ,   S.   H.   S  AND  S.   R EGO ,   "P REDICTING B IOACTIVITY  U SING  C HEMICAL  F INGERPRINT  M ODELS  &   C ELL  M ORPHOLOGY WITH  D EEP  N EURAL N ETWORKS ,"   2024   IEEE   I NTERNATIONAL  C ONFERENCE ON  D ISTRIBUTED  C OMPUTING ,   VLSI, E LECTRICAL  C IRCUITS AND  R OBOTICS  (DISCOVER) ,   M ANGALORE ,   I NDIA ,   2024,  PP .   309-315,  DOI : 10.1109/DISCOVER62353.2024.10750662
-\bibitem{ref9} 6)J.   D.   E LLIS ,   R.   I QBAL AND  K.   Y OSHIMATSU ,   "D EEP  Q-L EARNING -B ASED  M OLECULAR  G RAPH G ENERATION FOR  C HEMICAL  S TRUCTURE  P REDICTION  F ROM  I NFRARED  S PECTRA ,"  IN  IEEE T RANSACTIONS ON  A RTIFICIAL  I NTELLIGENCE ,  VOL .   5,  NO .   2,  PP .   634-646,   F EB .   2024,  DOI : 10.1109/TAI.2023.3287947.
-\bibitem{ref10} 7)T.   P ADMAVATHY ,   M.   T HENMOZHI AND  T.   M ADHAVAN ,   "A N  E FFICIENT  D ILATED  DTCN  WITH R ESIDUAL  LSTM- BASED  A LLERGENICITY  P REDICTION FOR  C HEMICAL  C OMPOUNDS USING O PTIMAL  W EIGHTED  F EATURE  S ELECTION AND  I MPROVED  O PTIMIZATION  M ECHANISM ,"   2024   2 ND I NTERNATIONAL  C ONFERENCE ON  N ETWORKING AND  C OMMUNICATIONS  (ICNWC) ,   C HENNAI ,   I NDIA , 2024,  PP .   1-17,  DOI :   10.1109/ICNWC60771.2024.10537543.
-\bibitem{ref11} 8)H.   J IANG ,   W.   Y ANG ,   Z.   S UN ,   S.   Z HANG AND  J.   L IU ,   "R EINFORCEMENT  A IDED  L ATENT  T EMPORAL F EATURE  T RANSFER  L EARNING :   T IME  S ERIES  P REDICTION  W ITH  I NSUFFICIENT  L ABELED  D ATA FOR I NDUSTRIAL  C HEMICAL  P ROCESS ,"  IN  IEEE   A CCESS ,  VOL .   12,  PP .   165094-165104,   2024,  DOI : 10.1109/ACCESS.2024.3492707.
-\bibitem{ref12} 9)N.   W ANG  ET AL .,   "D YNAMIC  P ERSONALIZED  G RAPH  N EURAL  O RDINARY  D IFFERENTIAL E QUATION  N ETWORK FOR  M ULTIVARIATE  T IME  S ERIES  P REDICTION OF  C HEMICAL  P ROCESSES ," 2024   IEEE   13 TH  D ATA  D RIVEN  C ONTROL AND  L EARNING  S YSTEMS  C ONFERENCE  (DDCLS) ,   K AIFENG , C HINA ,   2024,  PP .   2044-2049,  DOI :   10.1109/DDCLS61622.2024.10606557.
-\bibitem{ref13} 10)A.   K.   M ISHRA AND  O.   P.   P ATRI ,   "A  STRUCTURE - MOTIVATED HYBRID MACHINE FOR PREDICTION OF BIOLOGICAL ACTIVITY OF CHEMICAL COMPOUNDS ,"   2010   A NNUAL  IEEE   I NDIA  C ONFERENCE (INDICON) ,   K OLKATA ,   I NDIA ,   2010,  PP .   1-4,  DOI :   10.1109/INDCON.2010.5712599.
-\bibitem{ref14} 11)E.   M ERZLIKINA ,   P.   L OZBICHEVA AND  A.   S YDYKOV ,   "I MPROVEMENT OF  C ORRECTIVE  A GENTS D ISPENSING  C ONTROL  S YSTEMS FOR  T HERMAL  P OWER  P LANTS ,"   2024   I NTERNATIONAL  U RAL C ONFERENCE ON  E LECTRICAL  P OWER  E NGINEERING  (U RAL C ON ) ,   M AGNITOGORSK ,   R USSIAN F EDERATION ,   2024,  PP .   515-519,  DOI :   10.1109/U RAL C ON 62137.2024.10718898.
-\bibitem{ref15} 12)M.   Z HANG ,   "R ESEARCH ON  M OLECULAR  P ROPERTY  P REDICTION  M ODEL  B ASE ON  R ANDOM F OREST AND  LSTM   N ETWORK ,"   2024   IEEE   2 ND  I NTERNATIONAL  C ONFERENCE ON  S ENSORS , E LECTRONICS AND  C OMPUTER  E NGINEERING  (ICSECE) ,   J INZHOU ,   C HINA ,   2024,  PP .   291-294,  DOI : 10.1109/ICSECE61636.2024.10729454.
-\bibitem{ref16} 13)Z.   Z HAO ,   M.   L I AND  J.   D ENG ,   "C OMPOSITIONAL  S TUDY OF  A NCIENT  G LASSWARE  B ASED ON  K- M EAN  C LUSTER  A NALYSIS AND  L OGISTIC  R EGRESSION  A LGORITHM ,"   2024   IEEE   2 ND I NTERNATIONAL  C ONFERENCE ON  I MAGE  P ROCESSING AND  C OMPUTER  A PPLICATIONS  (ICIPCA) , S HENYANG ,   C HINA ,   2024,  PP .   1504-1509,  DOI :   10.1109/ICIPCA61593.2024.10709137.
-\bibitem{ref17} 14)R.   Y.   S ADOVNIKOV ,   T.   A.   B ARBASOVA AND  D.   A.   S HNAIDER ,   "P REDICTION OF THE  D EGREE OF M ETALLIZATION OF  H OT  B RIQUETTED  I RON ,"   2024   I NTERNATIONAL  R USSIAN  S MART  I NDUSTRY C ONFERENCE  (S MART I NDUSTRY C ON ) ,   S OCHI ,   R USSIAN  F EDERATION ,   2024,  PP .   311-315,  DOI : 10.1109/S MART I NDUSTRY C ON 61328.2024.10516033.
-\bibitem{ref18} 15)J.   K.   N ØLAND AND  S.   T HORVALDSEN ,   "T HE  E XACT  S TOCHASTIC  P ROCESS OF THE  H APLOID M ULTI -A LLELIC  W RIGHT -F ISHER  M UTATION  M ODEL ," IN  IEEE/ACM   T RANSACTIONS ON
-\bibitem{ref19} C OMPUTATIONAL  B IOLOGY AND  B IOINFORMATICS ,  VOL .   21,  NO .   1,  PP .   69-83,   J AN .-F EB .   2024,  DOI : 10.1109/TCBB.2023.3336850.
-\bibitem{ref20} 16)W.   Z HAO ,   M.   Y ANG AND  J.   M AO ,   "R ESEARCH ON  C OMPOSITE  M ATERIAL  S TRENGTH P REDICTION BASED ON  D EEP  L EARNING ,"   2024   5 TH  I NTERNATIONAL  C ONFERENCE ON  C OMPUTER V ISION ,   I MAGE AND  D EEP  L EARNING  (CVIDL) ,   Z HUHAI ,   C HINA ,   2024,  PP .   1307-1310,  DOI : 10.1109/CVIDL62147.2024.10603646.
-\bibitem{ref21} 17)G.   L I ,   M.   S HI ,   T.   H AO ,   P.   W ANG ,   Y.   M A AND  Y.   H AN ,   "A   H YBRID  F RAMEWORK FOR  A NCIENT G LASS  C LASSIFICATION AND  R ECOGNITION :   C OMBINING  B INARY  N UTCRACKER  O PTIMIZATION A LGORITHM WITH  KNN   M ETHOD ,"   2024   9 TH  I NTERNATIONAL  C ONFERENCE ON  C ONTROL AND R OBOTICS E NGINEERING (ICCRE) , O SAKA , J APAN , 2024, PP . 345-351, DOI :
-\bibitem{ref22} 10.1109/ICCRE61448.2024.10589876.
-\bibitem{ref23} 18)M.   V IMALADEVI ,   T.   R,   D.   K,   K.   G  AND  A.   S,   "F ERTI F ORECAST :   I DENTIFICATION OF  F ERTILIZER B ASED ON  NPK   L EVELS USING  M ACHINE  L EARNING  A LGORITHMS ,"   2024   I NTERNATIONAL C ONFERENCE ON  C OMPUTING AND  D ATA  S CIENCE  (ICCDS) ,   C HENNAI ,   I NDIA ,   2024,  PP .   1-6,  DOI : 10.1109/ICCDS60734.2024.10560386.
+\bibitem{ref1} O. Parikka and R. Pieters, "LMPVC and Policy Bank: Adaptive voice control for industrial robots with code generating LLMs and reusable Pythonic policies,"  2025 34th IEEE International Conference on Robot and Human Interactive Communication (RO- MAN) , Eindhoven, Netherlands, 2025, pp. 243-250, doi: 10.1109/RO-MAN63969.2025.11217706.
+\bibitem{ref2} D. Saha and B. B. Chavan, "Securing Digital Banking for Seniors - Preventing Elder Financial Exploitation Using AI,"  2025 IEEE Evolution - Life Members Conference , Boston, MA, USA, 2025, pp. 1-7, doi: 10.1109/Evolution65010.2025.11044425.
+\bibitem{ref3} T. Tiratatri, K. Sukittivarapunt, T. Sarasinpitak and A. Pyae, "Designing an LLM-Based IELTS Question Generator, Assessment, and Personalized Training System: Architecture and Research Agenda,"  2025 22nd International Conference on Electrical Engineering/Electronics, Computer, Telecommunications and
+\bibitem{ref4} Information Technology (ECTI-CON) , Bangkok, Thailand, 2025, pp. 1-6, doi: 10.1109/ECTI-CON64996.2025.11101665.
+\bibitem{ref5} S. H. Seo  et al ., "FACIL: Flexible DRAM Address Mapping for SoC-PIM Cooperative On-device LLM Inference,"  2025 IEEE International Symposium on High Performance Computer Architecture (HPCA) , Las Vegas, NV, USA, 2025, pp. 1720-1733, doi: 10.1109/HPCA61900.2025.00127.
+\bibitem{ref6} Adrian Thompson,  ChatGPT for Conversational AI and Chatbots: Learn how to automate conversations with the latest large language model technologies  , Packt Publishing, 2024.
+\bibitem{ref7} C. Deka, S. Sah, A. Shrivastava, M. Phukon and L. Routray, "Assessing a Voice-Based Conversational AI prototype for Banking Application,"  2021 8th NAFOSTED Conference on Information and Computer Science (NICS) , Hanoi, Vietnam, 2021, pp. 211-216, doi: 10.1109/NICS54270.2021.9701536.
+\bibitem{ref8} W. Meiniar, F. A. Afrida, A. Irmasari, A. Mukti and D. Astharini, "Human voice filtering with band-stop filter design in MATLAB,"  2017 International Conference on Broadband
+\bibitem{ref9} Communication, Wireless Sensors and Powering (BCWSP) , Jakarta, Indonesia, 2017, pp. 1-4, doi: 10.1109/BCWSP.2017.8272563.
+\bibitem{ref10} W. Meiniar, F. A. Afrida, A. Irmasari, A. Mukti and D. Astharini, "Human voice filtering with band-stop filter design in MATLAB,"  2017 International Conference on Broadband
+\bibitem{ref11} Communication, Wireless Sensors and Powering (BCWSP) , Jakarta, Indonesia, 2017, pp. 1-4, doi: 10.1109/BCWSP.2017.8272563.
+\bibitem{ref12} V. S, G. Chinnasamy, P. Chandran, S. R. Jaladi and T. Jayashree, "Predictive Analytics and the Role of AI-Powered Robo-Advisers in Modern Banking Opportunities and Challenges,"  2025 International Conference on Data Science, Agents & Artificial Intelligence (ICDSAAI) , Chennai, India, 2025, pp. 1-5, doi:
+\bibitem{ref13} 10.1109/ICDSAAI65575.2025.11011813.
+\bibitem{ref14} N. Moradhasel, M. K. Sayadi and M. S. Moin, "Analyzing the Challenges and Opportunities of Generative Artificial Intelligence in Iran’s Banking Industry,"  2024 11th International Symposium on Telecommunications (IST) , Tehran, Iran, Islamic Republic of, 2024, pp. 345-350, doi: 10.1109/IST64061.2024.10843491.
+\bibitem{ref15} N. Mehndiratta, G. Arora and R. Bathla, "The use of Artificial Intelligence in the Banking Industry,"  2023 International
+\bibitem{ref16} Conference on Recent Advances in Electrical, Electronics & Digital Healthcare Technologies (REEDCON) , New Delhi, India, 2023, pp. 588-591, doi: 10.1109/REEDCON57544.2023.10150681.
+\bibitem{ref17} P. Tiwari, H. Tiwari, S. Ambareesh and A. Sharma, "Prediction of Traveling Ka Band Wave Tube Amplifier Characteristics Using FNN,"  2025 International Conference on Knowledge Engineering
+\bibitem{ref18} P. Tiwari, S. Ambareesh, S. Patil and R. Raj, "Enhancing Fare Prediction Accuracy in Ride Hailing Through Neural Networks and Data Simulation,"  2025 International Conference on Artificial Intelligence and Data Engineering (AIDE) , Nitte, India, 2025, pp. 403-409, doi: 10.1109/AIDE64228.2025.10987321.
+\bibitem{ref19} P. Tiwari, S. Patil, S. Ambareesh and R. Raj, "Optimizing FAANG Stock Forecasting: The Power of Feature Engineering and LSTM in Financial Analysis,"  2025 International Conference on Artificial Intelligence and Data Engineering (AIDE) , Nitte, India, 2025, pp. 410-416, doi: 10.1109/AIDE64228.2025.10987293.
+\bibitem{ref20} N. Mehndiratta, G. Arora and R. Bathla, "The use of Artificial Intelligence in the Banking Industry,"  2023 International
+\bibitem{ref21} Conference on Recent Advances in Electrical, Electronics & Digital Healthcare Technologies (REEDCON) , New Delhi, India, 2023, pp. 588-591, doi: 10.1109/REEDCON57544.2023.10150681.
+\bibitem{ref22} X. Cai and S. Ko, "Development of Parametric Filter Banks for Sound Feature Extraction," in  IEEE Access , vol. 11, pp. 109856- 109867, 2023, doi: 10.1109/ACCESS.2023.3321798
 \end{thebibliography}
-\bigskip
-\noindent This was produced by typing:
-\medskip
-\begin{verbatim}
-\begin{thebibliography}{10}
-\bibitem{ref1} 1)   Y.   Y ANG  ET AL .,   " N ONINVASIVE  B LOOD  G LUCOSE  D ETECTION  S YSTEM  W ITH  I NFRARED P ULSE  S ENSOR AND  H YBRID  F EATURE  N EURAL  N ETWORK ,"  IN  IEEE   S ENSORS  J OURNAL ,  VOL .   24, NO .   8,  PP .   13385-13394,   15   A PRIL 15,   2024,  DOI :   10.1109/JSEN.2024.3373048.
-\bibitem{ref2} 2)T.   L IU ET AL .,   "N UMERICAL  D IFFERENTIATION  F ROM  N OISY  S IGNALS :   A   K ERNEL
-\bibitem{ref3} R EGULARIZATION  M ETHOD TO  I MPROVE  T RANSIENT -S TATE  F EATURES FOR THE  E LECTRONIC N OSE ,"  IN  IEEE   T RANSACTIONS ON  S YSTEMS ,   M AN ,  AND  C YBERNETICS :   S YSTEMS ,  VOL .   54,  NO .   6,  PP . 3497-3511,   J UNE  2024,  DOI :   10.1109/TSMC.2024.3362067.
-\bibitem{ref4} 3)X.   W ANG ,   X.   Y ANG ,   X.   Z HANG AND  Y.   C HEN ,   "ROI-B ASED  M ULTIMODAL  N EUROIMAGING F EATURE  F USION  M ETHOD AND  I TS  G RAPH  N EURAL  N ETWORK  D IAGNOSTIC  M ODEL ,"  IN  IEEE A CCESS ,  DOI :   10.1109/ACCESS.2024.3435433.
-\bibitem{ref5} 4)S.   F ANG ,   R.   Z HENG ,   C.   L EI ,   J.   W ANG ,   R.   Z HOU AND  M.   L I ,   "I N  S ILICO  P REDICTION OF  N EW M UTATIONS  T HAT  C AN  I MPROVE THE  B INDING  A BILITIES  B ETWEEN  2019- N C O V   C ORONAVIRUS AND  H UMAN  ACE2,"  IN  IEEE/ACM   T RANSACTIONS ON  C OMPUTATIONAL  B IOLOGY AND
-\bibitem{ref6} B IOINFORMATICS , VOL . 19, NO . 3, PP . 1694-1702, 1 M AY -J UNE 2022, DOI :
-\bibitem{ref7} 10.1109/TCBB.2021.3058265.
-\bibitem{ref8} 5)J.   J OSEPH ,   S.   M.   C RASTA ,   S.   E.   D SOUZA ,   E.   L OBO ,   S.   H.   S  AND  S.   R EGO ,   "P REDICTING B IOACTIVITY  U SING  C HEMICAL  F INGERPRINT  M ODELS  &   C ELL  M ORPHOLOGY WITH  D EEP  N EURAL N ETWORKS ,"   2024   IEEE   I NTERNATIONAL  C ONFERENCE ON  D ISTRIBUTED  C OMPUTING ,   VLSI, E LECTRICAL  C IRCUITS AND  R OBOTICS  (DISCOVER) ,   M ANGALORE ,   I NDIA ,   2024,  PP .   309-315,  DOI : 10.1109/DISCOVER62353.2024.10750662
-\bibitem{ref9} 6)J.   D.   E LLIS ,   R.   I QBAL AND  K.   Y OSHIMATSU ,   "D EEP  Q-L EARNING -B ASED  M OLECULAR  G RAPH G ENERATION FOR  C HEMICAL  S TRUCTURE  P REDICTION  F ROM  I NFRARED  S PECTRA ,"  IN  IEEE T RANSACTIONS ON  A RTIFICIAL  I NTELLIGENCE ,  VOL .   5,  NO .   2,  PP .   634-646,   F EB .   2024,  DOI : 10.1109/TAI.2023.3287947.
-\bibitem{ref10} 7)T.   P ADMAVATHY ,   M.   T HENMOZHI AND  T.   M ADHAVAN ,   "A N  E FFICIENT  D ILATED  DTCN  WITH R ESIDUAL  LSTM- BASED  A LLERGENICITY  P REDICTION FOR  C HEMICAL  C OMPOUNDS USING O PTIMAL  W EIGHTED  F EATURE  S ELECTION AND  I MPROVED  O PTIMIZATION  M ECHANISM ,"   2024   2 ND I NTERNATIONAL  C ONFERENCE ON  N ETWORKING AND  C OMMUNICATIONS  (ICNWC) ,   C HENNAI ,   I NDIA , 2024,  PP .   1-17,  DOI :   10.1109/ICNWC60771.2024.10537543.
-\bibitem{ref11} 8)H.   J IANG ,   W.   Y ANG ,   Z.   S UN ,   S.   Z HANG AND  J.   L IU ,   "R EINFORCEMENT  A IDED  L ATENT  T EMPORAL F EATURE  T RANSFER  L EARNING :   T IME  S ERIES  P REDICTION  W ITH  I NSUFFICIENT  L ABELED  D ATA FOR I NDUSTRIAL  C HEMICAL  P ROCESS ,"  IN  IEEE   A CCESS ,  VOL .   12,  PP .   165094-165104,   2024,  DOI : 10.1109/ACCESS.2024.3492707.
-\bibitem{ref12} 9)N.   W ANG  ET AL .,   "D YNAMIC  P ERSONALIZED  G RAPH  N EURAL  O RDINARY  D IFFERENTIAL E QUATION  N ETWORK FOR  M ULTIVARIATE  T IME  S ERIES  P REDICTION OF  C HEMICAL  P ROCESSES ," 2024   IEEE   13 TH  D ATA  D RIVEN  C ONTROL AND  L EARNING  S YSTEMS  C ONFERENCE  (DDCLS) ,   K AIFENG , C HINA ,   2024,  PP .   2044-2049,  DOI :   10.1109/DDCLS61622.2024.10606557.
-\bibitem{ref13} 10)A.   K.   M ISHRA AND  O.   P.   P ATRI ,   "A  STRUCTURE - MOTIVATED HYBRID MACHINE FOR PREDICTION OF BIOLOGICAL ACTIVITY OF CHEMICAL COMPOUNDS ,"   2010   A NNUAL  IEEE   I NDIA  C ONFERENCE (INDICON) ,   K OLKATA ,   I NDIA ,   2010,  PP .   1-4,  DOI :   10.1109/INDCON.2010.5712599.
-\bibitem{ref14} 11)E.   M ERZLIKINA ,   P.   L OZBICHEVA AND  A.   S YDYKOV ,   "I MPROVEMENT OF  C ORRECTIVE  A GENTS D ISPENSING  C ONTROL  S YSTEMS FOR  T HERMAL  P OWER  P LANTS ,"   2024   I NTERNATIONAL  U RAL C ONFERENCE ON  E LECTRICAL  P OWER  E NGINEERING  (U RAL C ON ) ,   M AGNITOGORSK ,   R USSIAN F EDERATION ,   2024,  PP .   515-519,  DOI :   10.1109/U RAL C ON 62137.2024.10718898.
-\bibitem{ref15} 12)M.   Z HANG ,   "R ESEARCH ON  M OLECULAR  P ROPERTY  P REDICTION  M ODEL  B ASE ON  R ANDOM F OREST AND  LSTM   N ETWORK ,"   2024   IEEE   2 ND  I NTERNATIONAL  C ONFERENCE ON  S ENSORS , E LECTRONICS AND  C OMPUTER  E NGINEERING  (ICSECE) ,   J INZHOU ,   C HINA ,   2024,  PP .   291-294,  DOI : 10.1109/ICSECE61636.2024.10729454.
-\bibitem{ref16} 13)Z.   Z HAO ,   M.   L I AND  J.   D ENG ,   "C OMPOSITIONAL  S TUDY OF  A NCIENT  G LASSWARE  B ASED ON  K- M EAN  C LUSTER  A NALYSIS AND  L OGISTIC  R EGRESSION  A LGORITHM ,"   2024   IEEE   2 ND I NTERNATIONAL  C ONFERENCE ON  I MAGE  P ROCESSING AND  C OMPUTER  A PPLICATIONS  (ICIPCA) , S HENYANG ,   C HINA ,   2024,  PP .   1504-1509,  DOI :   10.1109/ICIPCA61593.2024.10709137.
-\bibitem{ref17} 14)R.   Y.   S ADOVNIKOV ,   T.   A.   B ARBASOVA AND  D.   A.   S HNAIDER ,   "P REDICTION OF THE  D EGREE OF M ETALLIZATION OF  H OT  B RIQUETTED  I RON ,"   2024   I NTERNATIONAL  R USSIAN  S MART  I NDUSTRY C ONFERENCE  (S MART I NDUSTRY C ON ) ,   S OCHI ,   R USSIAN  F EDERATION ,   2024,  PP .   311-315,  DOI : 10.1109/S MART I NDUSTRY C ON 61328.2024.10516033.
-\bibitem{ref18} 15)J.   K.   N ØLAND AND  S.   T HORVALDSEN ,   "T HE  E XACT  S TOCHASTIC  P ROCESS OF THE  H APLOID M ULTI -A LLELIC  W RIGHT -F ISHER  M UTATION  M ODEL ," IN  IEEE/ACM   T RANSACTIONS ON
-\bibitem{ref19} C OMPUTATIONAL  B IOLOGY AND  B IOINFORMATICS ,  VOL .   21,  NO .   1,  PP .   69-83,   J AN .-F EB .   2024,  DOI : 10.1109/TCBB.2023.3336850.
-\bibitem{ref20} 16)W.   Z HAO ,   M.   Y ANG AND  J.   M AO ,   "R ESEARCH ON  C OMPOSITE  M ATERIAL  S TRENGTH P REDICTION BASED ON  D EEP  L EARNING ,"   2024   5 TH  I NTERNATIONAL  C ONFERENCE ON  C OMPUTER V ISION ,   I MAGE AND  D EEP  L EARNING  (CVIDL) ,   Z HUHAI ,   C HINA ,   2024,  PP .   1307-1310,  DOI : 10.1109/CVIDL62147.2024.10603646.
-\bibitem{ref21} 17)G.   L I ,   M.   S HI ,   T.   H AO ,   P.   W ANG ,   Y.   M A AND  Y.   H AN ,   "A   H YBRID  F RAMEWORK FOR  A NCIENT G LASS  C LASSIFICATION AND  R ECOGNITION :   C OMBINING  B INARY  N UTCRACKER  O PTIMIZATION A LGORITHM WITH  KNN   M ETHOD ,"   2024   9 TH  I NTERNATIONAL  C ONFERENCE ON  C ONTROL AND R OBOTICS E NGINEERING (ICCRE) , O SAKA , J APAN , 2024, PP . 345-351, DOI :
-\bibitem{ref22} 10.1109/ICCRE61448.2024.10589876.
-\bibitem{ref23} 18)M.   V IMALADEVI ,   T.   R,   D.   K,   K.   G  AND  A.   S,   "F ERTI F ORECAST :   I DENTIFICATION OF  F ERTILIZER B ASED ON  NPK   L EVELS USING  M ACHINE  L EARNING  A LGORITHMS ,"   2024   I NTERNATIONAL C ONFERENCE ON  C OMPUTING AND  D ATA  S CIENCE  (ICCDS) ,   C HENNAI ,   I NDIA ,   2024,  PP .   1-6,  DOI : 10.1109/ICCDS60734.2024.10560386.
-\end{thebibliography}
-\end{verbatim}
-\bigskip
-\noindent Each entry takes the form:
-\begin{verbatim}
-\bibitem{key}%n Bibliography entry
-\end{verbatim}
-where `\texttt{key}' is the tag that is to be used as an argument for the \verb"\cite{}" commands in the text of the article and `\texttt{Bibliography entry}' is the material that is to appear in the list of references, suitably formatted. The commands
-\begin{verbatim}
-\usepackage[numbers,sort&compress]{natbib}
-\bibpunct[, ]{[}{]}{,}{n}{,}{,}
-\renewcommand\bibfont{\fontsize{10}{12}\selectfont}
-\end{verbatim}
-need to be included in the preamble of your .tex file in order to generate the citations and bibliography as described above.
-
-Instead of typing the bibliography by hand, you may prefer to create the list of references using a \textsc{Bib}\TeX\ database. In order to do this, the \texttt{tfq.bst} file needs to be in your working folder or an appropriate directory, and the lines
-\begin{verbatim}
-\bibliographystyle{tfq}
-\bibliography{interacttfqsample}
-\end{verbatim}
-included where the list of references is to appear, where \texttt{tfq.bst} is the name of the \textsc{Bib}\TeX\ bibliography style file for Taylor \& Francis' Reference Style Q and \texttt{interacttfqsample.bib} is the bibliographic database included with the \textsf{Interact}-TFQ \LaTeX\ bundle (to be replaced with the name of your own .bib file). \LaTeX/\textsc{Bib}\TeX\ will extract from your .bib file only those references that are cited in your .tex file and list them in the References section.
-
-Please include a copy of your .bib file and/or the final generated .bbl file among your source files if your .tex file does not contain a reference list in a \texttt{thebibliography} environment.
-
-
-\section{Appendices}
-
-Any appendices should be placed after the list of references, beginning with the command \verb"\appendix" followed by the command \verb"\section" for each appendix title, e.g.
-\begin{verbatim}
-\appendix
-\section{This is the title of the first appendix}
-\section{This is the title of the second appendix}
-\end{verbatim}
-produces:\medskip
-
-\noindent\textbf{Appendix A. This is the title of the first appendix}\medskip
-
-\noindent\textbf{Appendix B. This is the title of the second appendix}\medskip
-
-\noindent Subsections, equations, figures, tables, etc.\ within appendices will then be automatically numbered as appropriate. Some theorem-like environments may need to have their counters reset manually (e.g.\ if they are not numbered within sections in the main text). You can achieve this by using \verb"\numberwithin{remark}{section}" (for example) just after the \verb"\appendix" command.
-
-Note that if the \verb"endfloat" package is used on a document containing any appendices, the \verb"\processdelayedfloats" command must be included immediately before the \verb"\appendix" command in order to ensure that the floats belonging to the main body of the text are numbered as such.
-
-%\processdelayedfloats %%% See above for an explanation of why this command might be needed here.
-
-\appendix
-
-\section{Troubleshooting}
-
-Authors may occasionally encounter problems with the preparation of a manuscript using \LaTeX. The appropriate action to take will depend on the nature of the problem:
-\begin{enumerate}
-\item[(i)] If the problem is with \LaTeX\ itself, rather than with the actual macros, please consult an appropriate \LaTeXe\ manual for initial advice. If the solution cannot be found, or if you suspect that the problem does lie with the macros, then please contact Taylor \& Francis for assistance (\texttt{latex.helpdesk@tandf.co.uk}), clearly stating the title of the journal to which you are submitting.
-\item[(ii)] Problems with page make-up (e.g.\ occasional overlong lines of text; figures or tables appearing out of order): please do not try to fix these using `hard' page make-up commands -- the typesetter will deal with such problems. (You may, if you wish, draw attention to particular problems when submitting the final version of your manuscript.)
-\item[(iii)] If a required font is not available on your system, allow \TeX\ to substitute the font and specify which font is required in a covering letter accompanying your files.
-\end{enumerate}
-
-
-\section{Obtaining the template and class file}
-
-\subsection{Via the Taylor \& Francis website}
-
-This article template and the \texttt{interact} class file may be obtained via the `Instructions for Authors' pages of selected Taylor \& Francis journals.
-
-Please note that the class file calls up the open-source \LaTeX\ packages booktabs.sty, epsfig.sty and rotating.sty, which will, for convenience, unpack with the downloaded template and class file. The template calls for natbib.sty and subfig.sty, which are also supplied for convenience.
-
-
-\subsection{Via e-mail}
-
-This article template, the \texttt{interact} class file and the associated open-source \LaTeX\ packages are also available via e-mail. Requests should be addressed to \texttt{latex.helpdesk@tandf.co.uk}, clearly stating for which journal you require the template and class file.
-
 \end{document}
+

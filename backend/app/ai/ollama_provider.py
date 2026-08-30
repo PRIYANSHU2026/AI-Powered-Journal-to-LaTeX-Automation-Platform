@@ -11,7 +11,7 @@ from app.core import settings
 logger = logging.getLogger(__name__)
 
 
-def _is_stuck_repeating(text: str, min_period: int = 24, max_period: int = 400) -> bool:
+def _is_stuck_repeating(text: str, min_period: int = 24, max_period: int = 2000) -> bool:
     """Detect whether the tail of `text` is a block of `min_period`..`max_period`
     characters immediately repeating against itself.
 
@@ -21,7 +21,10 @@ def _is_stuck_repeating(text: str, min_period: int = 24, max_period: int = 400) 
     halves, since 200 isn't a multiple of 67. Scanning candidate period
     lengths catches a repeat regardless of how long the repeated unit is.
     `min_period` is set high enough to not flag legitimate short repeats
-    (numbered list markers, table rules).
+    (numbered list markers, table rules). `max_period` is large enough to
+    catch a whole duplicated JSON edit-patch object (a real observed
+    failure — a model re-emitting the same ~500-900 char patch twice in one
+    response), not just short repeated phrases.
     """
     n = len(text)
     upper = min(max_period, n // 2)

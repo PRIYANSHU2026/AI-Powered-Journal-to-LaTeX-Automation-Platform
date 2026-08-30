@@ -986,48 +986,13 @@ async def compile_latex(
     # --- End Validation Gate ---
 
     try:
-        # Retrieve image files from the project and map to original filenames
-        # We need to get project again if it wasn't fetched or was out of scope
+        # Retrieve image files / template assets for the project — shared
+        # with the AI agent loop's self-verification compile-check
+        # (app/latex/verify.py) so both call sites stay in sync.
+        from app.latex.verify import resolve_compile_assets
         project = await project_service.get_project(db, data.project_id, current_user.id)
-        image_files = [{"path": img.file_path, "name": img.original_filename} for img in project.images] if project and project.images else []
-        
-        # Get template dir to copy .cls/.sty files
-        template_dir = None
-        
-        # Check if project.template_id is a valid UUID (custom template)
-        is_custom_template = False
-        if project and project.template_id:
-            import uuid
-            try:
-                uuid.UUID(str(project.template_id))
-                is_custom_template = True
-            except ValueError:
-                pass
-                
-        if is_custom_template:
-            from app.models.template import Template
-            from sqlalchemy.future import select
-            stmt = select(Template).where(Template.id == project.template_id)
-            res = await db.execute(stmt)
-            tmpl = res.scalar_one_or_none()
-            if tmpl and tmpl.file_path:
-                template_dir = tmpl.file_path
-        else:
-            # Check for built-in template assets based on document class
-            template_type = "ieee"
-            if "sn-jnl" in latex_content:
-                template_type = "springer"
-            elif "acmart" in latex_content:
-                template_type = "acm"
-            elif "elsarticle" in latex_content:
-                template_type = "elsevier"
-                
-            if template_type == "springer":
-                import os
-                springer_assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../journal_templates/assets/springer")
-                if os.path.exists(springer_assets):
-                    template_dir = springer_assets
-    
+        image_files, template_dir = await resolve_compile_assets(project, latex_content, db)
+
         # Last-resort sanitization: fix environment mismatches, strip tabular from authors, Unicode conversion
         latex_content = _sanitize_final_latex(latex_content)
         
