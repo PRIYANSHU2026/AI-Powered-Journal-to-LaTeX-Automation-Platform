@@ -240,6 +240,43 @@ def _tool_search_latex(args: dict, search_space: str) -> str:
     )
 
 
+def _validate_latex_snippet(text: str) -> list[str]:
+    """Cheap, deterministic LaTeX sanity checks — brace balance and
+    \\begin/\\end pairing — run on a proposal's new/content text before it's
+    queued, so a structurally broken suggestion becomes a correctable
+    observation the model can fix, instead of ever reaching the human."""
+    issues = []
+    depth = 0
+    i = 0
+    unexpected_close = False
+    while i < len(text):
+        if text[i] == '\\' and i + 1 < len(text) and text[i + 1] in '{}':
+            i += 2
+            continue
+        if text[i] == '{':
+            depth += 1
+        elif text[i] == '}':
+            depth -= 1
+            if depth < 0:
+                unexpected_close = True
+                break
+        i += 1
+    if unexpected_close:
+        issues.append("unbalanced braces (unexpected '}')")
+    elif depth > 0:
+        issues.append(f"unbalanced braces ({depth} unclosed '{{')")
+
+    begins = re.findall(r'\\begin\{([a-zA-Z*]+)\}', text)
+    ends = re.findall(r'\\end\{([a-zA-Z*]+)\}', text)
+    if begins or ends:
+        from collections import Counter
+        bc, ec = Counter(begins), Counter(ends)
+        for env in sorted(set(bc) | set(ec)):
+            if bc.get(env, 0) != ec.get(env, 0):
+                issues.append(f'unbalanced \\begin{{{env}}}/\\end{{{env}}}')
+    return issues
+
+
 def _tool_propose_edit(args: dict, search_space: str, strict_scope: bool, selected_text: str | None) -> tuple[str, dict | None]:
     old = args.get("old")
     new = args.get("new")
@@ -255,6 +292,10 @@ def _tool_propose_edit(args: dict, search_space: str, strict_scope: bool, select
         preview = old[:80] + ("..." if len(old) > 80 else "")
         return f'Could not find "{preview}" in the current document{scope_note}. Use search_latex to find the exact current wording before proposing an edit.', None
 
+    issues = _validate_latex_snippet(new)
+    if issues:
+        return f'The proposed "new" text has LaTeX issues: {"; ".join(issues)}. Fix and try again.', None
+
     proposal = {"operation": "replace", "old": old, "new": new, "reason": reason}
     confidence = "an approximate (fuzzy) match" if anchor["fuzzy"] else "an exact match"
     return f'✅ Edit queued for review — found {confidence} for "old".', proposal
@@ -268,6 +309,10 @@ def _tool_propose_insert(args: dict, search_space: str, strict_scope: bool, sele
 
     if not isinstance(content, str) or not content.strip():
         return 'propose_insert requires a non-empty "content" string.', None
+
+    issues = _validate_latex_snippet(content)
+    if issues:
+        return f'The proposed "content" has LaTeX issues: {"; ".join(issues)}. Fix and try again.', None
 
     if strict_scope and selected_text and not (isinstance(anchor_text, str) and anchor_text.strip()):
         # Default to the end of the selection — matches the existing scoped

@@ -20,6 +20,7 @@ from app.ai.document_context import (
     _find_relevant_sections,
     _resolve_template_code,
     _try_build_missing_section_patch,
+    detect_environment,
 )
 from app.api.deps import get_current_user, get_db
 from app.latex.verify import stage_and_verify
@@ -44,6 +45,11 @@ class ChatRequest(BaseModel):
     mode: str = "chat"  # "chat" | "edit" | "generate" | "fix" | "explain"
     selected_text: str | None = None
     active_section: str | None = None
+    # Frontend-computed fallback for when there's no selected_text to derive
+    # this from server-side (e.g. the cursor merely sits inside an
+    # environment with nothing selected). Overridden below whenever the
+    # backend can compute it directly from selected_text's real position.
+    active_environment: str | None = None
     latex_source: str | None = None
     template_type: str | None = None
     custom_template_code: str | None = None
@@ -85,7 +91,10 @@ def _clean_history_content(content: str) -> str:
     return "" if content.strip().startswith("{") else content
 
 
-def _get_system_prompt(mode: str, selected_text: str | None, active_section: str | None, strict_scope: bool = False) -> str:
+def _get_system_prompt(
+    mode: str, selected_text: str | None, active_section: str | None,
+    strict_scope: bool = False, active_environment: str | None = None,
+) -> str:
     """Base system prompt per mode. The agent-protocol tool-call contract
     (exactly one JSON action per turn) is appended separately by
     agent_loop._agent_protocol_addendum — this function only sets the
@@ -143,6 +152,14 @@ def _get_system_prompt(mode: str, selected_text: str | None, active_section: str
 
     if active_section:
         prompt += f"\n\nThe user is currently working on the '{active_section}' section."
+
+    if active_environment:
+        prompt += (
+            f"\n\nThe relevant text is inside a '{active_environment}' LaTeX environment — preserve "
+            "its structure (e.g. table/figure/equation layout) unless explicitly asked to change it. "
+            "Never replace it with a different kind of content (like plain prose) just because "
+            "that's more familiar."
+        )
 
     return prompt
 
@@ -222,15 +239,31 @@ async def chat_message(
             )
         return StreamingResponse(no_content_response(), media_type="text/plain")
 
+    # Prefer a backend-computed environment (authoritative — derived from the
+    # selection's real position in the real current LaTeX) over whatever the
+    # frontend supplied; fall back to the frontend's value only when there's
+    # no selected_text to compute an offset from at all (e.g. cursor-only,
+    # nothing selected).
+    active_environment = data.active_environment
+    if data.selected_text and data.latex_source:
+        idx = data.latex_source.find(data.selected_text)
+        if idx != -1:
+            computed_env = detect_environment(data.latex_source, idx)
+            if computed_env:
+                active_environment = computed_env
+
     if data.strict_scope:
         # Scoped right-click action: small, task-specific context — never
         # the whole-document outline/relevant-section dump the general chat
         # flow sends.
-        doc_context = _build_scoped_context(project, data.selected_text, data.latex_source, template_code, is_lightweight)
+        doc_context = _build_scoped_context(
+            project, data.selected_text, data.latex_source, template_code, is_lightweight,
+            environment=active_environment,
+        )
     else:
         doc_context = _build_document_context(project, data.latex_source, data.message, template_code)
 
-    system_prompt = _get_system_prompt(data.mode, data.selected_text, data.active_section, data.strict_scope)
+    system_prompt = _get_system_prompt(data.mode, data.selected_text, data.active_section, data.strict_scope, active_environment)
 
     # Build conversation history block. A scoped action on a lightweight
     # model skips it entirely — it's a single-shot, focused task, and prior

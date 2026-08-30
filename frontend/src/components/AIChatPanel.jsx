@@ -184,6 +184,8 @@ export default function AIChatPanel({
   latexSource,
   selectedText,
   activeSection,
+  activeEnvironment,
+  modelProfile,
   selectedModel,
   templateType,
   customTemplateCode,
@@ -223,6 +225,8 @@ export default function AIChatPanel({
       sendMessage(pendingAction.message, pendingAction.mode, {
         strictScope: true,
         scopedText: pendingAction.text,
+        scopedSection: pendingAction.section,
+        scopedEnvironment: pendingAction.environment,
       });
     } else {
       inputRef.current?.focus();
@@ -241,9 +245,20 @@ export default function AIChatPanel({
     // the user's cursor may have moved by the time the response streams
     // back, and the boundary this request (and any resulting edit) is
     // constrained to must stay fixed to what was actually right-clicked.
+    // Same reasoning for section/environment — a scoped action uses the
+    // values captured at click time, falling back to the live prop only if
+    // the click handler didn't compute one.
     const effectiveSelectedText = strictScope ? options.scopedText : selectedText;
+    const effectiveSection = strictScope ? (options.scopedSection ?? activeSection) : activeSection;
+    const effectiveEnvironment = strictScope ? (options.scopedEnvironment ?? activeEnvironment) : activeEnvironment;
 
-    const userMsg = { role: 'user', content: msg, mode: chatMode, scopedSelection: strictScope ? options.scopedText : null };
+    // Snapshot of the live document at send-time — lets the editor later
+    // detect that a proposal has gone stale (the user edited the document
+    // after this request was made but before accepting the resulting diff)
+    // by re-checking the anchor against this exact text.
+    const latexSnapshot = latexSource || '';
+
+    const userMsg = { role: 'user', content: msg, mode: chatMode, scopedSelection: strictScope ? options.scopedText : null, latexSnapshot };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
     setInput('');
@@ -251,7 +266,7 @@ export default function AIChatPanel({
 
     // Add placeholder for assistant
     const assistantIdx = newMessages.length;
-    setMessages(prev => [...prev, { role: 'assistant', content: '', mode: chatMode, streaming: true, scopedSelection: userMsg.scopedSelection }]);
+    setMessages(prev => [...prev, { role: 'assistant', content: '', mode: chatMode, streaming: true, scopedSelection: userMsg.scopedSelection, latexSnapshot }]);
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -271,7 +286,8 @@ export default function AIChatPanel({
           model_name: selectedModel || null,
           mode: chatMode,
           selected_text: effectiveSelectedText || null,
-          active_section: activeSection || null,
+          active_section: effectiveSection || null,
+          active_environment: effectiveEnvironment || null,
           latex_source: latexSource || null,
           template_type: templateType || null,
           custom_template_code: customTemplateCode || null,
@@ -295,7 +311,7 @@ export default function AIChatPanel({
         fullContent += chunk;
         setMessages(prev => {
           const updated = [...prev];
-          updated[assistantIdx] = { role: 'assistant', content: fullContent, mode: chatMode, streaming: true, scopedSelection: userMsg.scopedSelection };
+          updated[assistantIdx] = { role: 'assistant', content: fullContent, mode: chatMode, streaming: true, scopedSelection: userMsg.scopedSelection, latexSnapshot };
           return updated;
         });
       }
@@ -308,7 +324,7 @@ export default function AIChatPanel({
         const { trace, display, proposals } = parseAgentResponse(fullContent, chatMode);
         updated[assistantIdx] = {
           role: 'assistant', content: fullContent, mode: chatMode, streaming: false,
-          scopedSelection: userMsg.scopedSelection, trace, display, proposals,
+          scopedSelection: userMsg.scopedSelection, latexSnapshot, trace, display, proposals,
         };
         return updated;
       });
@@ -326,6 +342,7 @@ export default function AIChatPanel({
           streaming: false,
           isError: !wasStopped,
           scopedSelection: userMsg.scopedSelection,
+          latexSnapshot,
         };
         return updated;
       });
@@ -352,19 +369,38 @@ export default function AIChatPanel({
     setTimeout(() => setCopiedIdx(null), 2000);
   };
 
-  // One Apply button per proposal now (the agent loop can queue several).
+  // Accept/Reject per proposal now (the agent loop can queue several), same
+  // pairing Cursor/Trae show per suggestion instead of one blanket "Apply".
   // Parsing/repair already happened once in parseAgentResponse when
-  // streaming completed, so this just forwards the already-validated
+  // streaming completed, so Accept just forwards the already-validated
   // proposal — scopedSelection (set only for a right-click scoped action)
   // tells the editor to bound the search/replace to within that selection,
-  // never anywhere else in the document.
-  const handleApplyProposal = (proposal, scopedSelection) => {
+  // never anywhere else in the document. Reject never touches the document
+  // at all — it just dismisses that one card.
+  const markProposalStatus = (msgIdx, pIdx, status) => {
+    setMessages(prev => {
+      const updated = [...prev];
+      const msg = { ...updated[msgIdx] };
+      const proposals = [...(msg.proposals || [])];
+      proposals[pIdx] = { ...proposals[pIdx], status };
+      msg.proposals = proposals;
+      updated[msgIdx] = msg;
+      return updated;
+    });
+  };
+
+  const handleAcceptProposal = (msgIdx, pIdx, proposal, scopedSelection, latexSnapshot) => {
     if (!onApplyEdit) return;
     if (diffPending) {
-      toast.error('Accept or reject the current proposal first.');
+      toast.error('Accept or reject the current diff in the editor first.');
       return;
     }
-    onApplyEdit(proposal, scopedSelection || null);
+    onApplyEdit(proposal, scopedSelection || null, latexSnapshot || null);
+    markProposalStatus(msgIdx, pIdx, 'accepted');
+  };
+
+  const handleRejectProposal = (msgIdx, pIdx) => {
+    markProposalStatus(msgIdx, pIdx, 'rejected');
   };
 
   // generate mode with no structured proposal (plain text/LaTeX is the
@@ -375,7 +411,7 @@ export default function AIChatPanel({
       toast.error('Accept or reject the current proposal first.');
       return;
     }
-    onApplyEdit(msg.display ?? msg.content, msg.scopedSelection || null);
+    onApplyEdit(msg.display ?? msg.content, msg.scopedSelection || null, msg.latexSnapshot || null);
   };
 
   const renderMessage = (msg, idx) => {
@@ -490,18 +526,21 @@ export default function AIChatPanel({
           </div>
 
           {/* Proposed edits/inserts — one card per proposal, each with its
-              own Apply button and compile-verify badge. The agent loop can
-              queue several in one response, unlike the old single-patch
-              protocol. */}
+              own Accept/Reject pair and compile-verify badge (the same
+              per-suggestion pairing Cursor/Trae use, rather than one
+              blanket "Apply"). The agent loop can queue several in one
+              response, unlike the old single-patch protocol. */}
           {!isUser && !msg.streaming && (msg.proposals || []).map((proposal, pIdx) => {
             const isInsert = proposal.operation === 'insert';
-            const bodyText = isInsert ? (proposal.content || '') : (proposal.new || '');
+            const oldText = isInsert ? '' : (proposal.old || '');
+            const newText = isInsert ? (proposal.content || '') : (proposal.new || '');
             const verify = proposal.verify;
             const verifyConf = verify ? ({
               ok: { color: 'var(--color-success)', icon: '✅', label: 'Compiles cleanly' },
               compile_failed: { color: 'var(--color-error)', icon: '⚠️', label: 'May not compile' },
               skipped: { color: 'var(--text-muted)', icon: 'ℹ️', label: 'Not verified' },
             }[verify.status] || { color: 'var(--text-muted)', icon: 'ℹ️', label: verify.status }) : null;
+            const decided = proposal.status === 'accepted' || proposal.status === 'rejected';
 
             return (
               <div
@@ -512,6 +551,7 @@ export default function AIChatPanel({
                   background: 'var(--surface-bg)',
                   border: '1px solid var(--surface-border)',
                   borderRadius: 'var(--radius-sm)',
+                  opacity: decided ? 0.6 : 1,
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', fontSize: '0.65rem', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
@@ -524,6 +564,31 @@ export default function AIChatPanel({
                     </span>
                   )}
                 </div>
+
+                {/* Diff preview: removed (old) in red-tinted strike, added
+                    (new/content) in green-tinted — so the decision can be
+                    made from the card itself, not just a truncated "new". */}
+                {oldText && (
+                  <pre
+                    style={{
+                      fontSize: '0.68rem',
+                      fontFamily: "'JetBrains Mono', monospace",
+                      margin: '0 0 0.3rem 0',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      color: '#f87171',
+                      background: 'rgba(248, 113, 113, 0.1)',
+                      borderRadius: 'var(--radius-sm)',
+                      padding: '0.3rem 0.4rem',
+                      maxHeight: 80,
+                      overflow: 'auto',
+                      textDecoration: 'line-through',
+                      textDecorationColor: 'rgba(248, 113, 113, 0.5)',
+                    }}
+                  >
+                    − {oldText.slice(0, 240)}{oldText.length > 240 ? '...' : ''}
+                  </pre>
+                )}
                 <pre
                   style={{
                     fontSize: '0.68rem',
@@ -531,34 +596,75 @@ export default function AIChatPanel({
                     margin: 0,
                     whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
-                    color: 'var(--text-secondary)',
+                    color: '#4ade80',
+                    background: 'rgba(74, 222, 128, 0.1)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '0.3rem 0.4rem',
                     maxHeight: 100,
                     overflow: 'auto',
                   }}
                 >
-                  {bodyText.slice(0, 300)}{bodyText.length > 300 ? '...' : ''}
+                  + {newText.slice(0, 300)}{newText.length > 300 ? '...' : ''}
                 </pre>
-                <button
-                  onClick={() => handleApplyProposal(proposal, msg.scopedSelection)}
-                  disabled={diffPending}
-                  style={{
-                    marginTop: '0.4rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.2rem',
-                    fontSize: '0.65rem',
-                    padding: '0.2rem 0.5rem',
-                    background: diffPending ? 'var(--surface-border)' : 'var(--color-primary-500)',
-                    border: 'none',
-                    borderRadius: 'var(--radius-sm)',
-                    color: '#fff',
-                    cursor: diffPending ? 'not-allowed' : 'pointer',
-                    fontWeight: 600,
-                  }}
-                >
-                  <CheckIcon sx={{ fontSize: 11 }} />
-                  Apply
-                </button>
+
+                {!decided && verify?.status === 'compile_failed' && (
+                  <div style={{ marginTop: '0.4rem', fontSize: '0.65rem', color: 'var(--color-error)' }}>
+                    ⚠️ Proposed change failed validation — Accept is disabled. Ask for a regenerated suggestion, or Reject.
+                  </div>
+                )}
+                {proposal.status === 'accepted' && (
+                  <div style={{ marginTop: '0.4rem', fontSize: '0.65rem', color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
+                    <CheckIcon sx={{ fontSize: 11 }} /> Accepted — review the diff in the editor
+                  </div>
+                )}
+                {proposal.status === 'rejected' && (
+                  <div style={{ marginTop: '0.4rem', fontSize: '0.65rem', color: 'var(--text-muted)' }}>
+                    ✕ Rejected
+                  </div>
+                )}
+                {!decided && (
+                  <div style={{ marginTop: '0.4rem', display: 'flex', gap: '0.35rem' }}>
+                    <button
+                      onClick={() => handleAcceptProposal(idx, pIdx, proposal, msg.scopedSelection, msg.latexSnapshot)}
+                      disabled={diffPending || verify?.status === 'compile_failed'}
+                      title={verify?.status === 'compile_failed' ? 'This change failed compile verification — regenerate the suggestion instead.' : undefined}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.2rem',
+                        fontSize: '0.65rem',
+                        padding: '0.2rem 0.5rem',
+                        background: (diffPending || verify?.status === 'compile_failed') ? 'var(--surface-border)' : 'var(--color-success)',
+                        border: 'none',
+                        borderRadius: 'var(--radius-sm)',
+                        color: '#fff',
+                        cursor: (diffPending || verify?.status === 'compile_failed') ? 'not-allowed' : 'pointer',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <CheckIcon sx={{ fontSize: 11 }} />
+                      Accept
+                    </button>
+                    <button
+                      onClick={() => handleRejectProposal(idx, pIdx)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.2rem',
+                        fontSize: '0.65rem',
+                        padding: '0.2rem 0.5rem',
+                        background: 'transparent',
+                        border: '1px solid var(--surface-border)',
+                        borderRadius: 'var(--radius-sm)',
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                      }}
+                    >
+                      ✕ Reject
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -703,6 +809,39 @@ export default function AIChatPanel({
           </button>
         ))}
       </div>
+
+      {/* Selection/model info bar — keeps the boundary and routing this
+          request will actually use visible, rather than implicit. */}
+      {(selectedText || selectedModel) && (
+        <div
+          style={{
+            padding: '0.35rem 0.6rem',
+            borderBottom: '1px solid var(--surface-border)',
+            background: 'var(--surface-bg)',
+            fontSize: '0.62rem',
+            color: 'var(--text-muted)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.15rem',
+          }}
+        >
+          {selectedText && (
+            <div>
+              Selected: {selectedText.split('\n').length} line{selectedText.split('\n').length !== 1 ? 's' : ''}
+              {activeSection && <> · Section: {activeSection}</>}
+              {activeEnvironment && <> · Environment: {activeEnvironment}</>}
+              {templateType && <> · Template: {templateType.toUpperCase()}</>}
+            </div>
+          )}
+          {selectedModel && (
+            <div>
+              Model: {selectedModel}
+              {modelProfile && ` · Mode: ${modelProfile.reasoning_capable ? 'Deep Context' : 'Lightweight'}`}
+              {' · Scope: '}{selectedText ? 'Selection' : 'Document'}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Messages area */}
       <div

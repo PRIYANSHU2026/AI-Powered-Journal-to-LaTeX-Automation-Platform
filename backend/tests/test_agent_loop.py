@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.ai.agent_loop import (
     MAX_STEPS_LIGHTWEIGHT,
     MAX_STEPS_REASONING,
+    _validate_latex_snippet,
     extract_all_json_objects,
     extract_first_json_object,
     parse_agent_action,
@@ -18,6 +19,7 @@ from app.ai.agent_loop import (
     run_agent_loop,
 )
 from app.ai.anchor import find_edit_anchor, find_scoped_edit_anchor
+from app.ai.document_context import detect_environment
 
 
 # ---------------------------------------------------------------------------
@@ -253,6 +255,51 @@ async def test_loop_never_exceeds_max_steps_for_lightweight():
     assert events[-1].kind == "final"
 
 
+# ---------------------------------------------------------------------------
+# _validate_latex_snippet / detect_environment
+# ---------------------------------------------------------------------------
+
+def test_validate_latex_snippet_accepts_clean_text():
+    assert _validate_latex_snippet(r"\textbf{Improved clarity} of the result.") == []
+
+
+def test_validate_latex_snippet_flags_unbalanced_braces():
+    issues = _validate_latex_snippet(r"\textbf{Improved clarity of the result.")
+    assert any("brace" in i for i in issues)
+
+
+def test_validate_latex_snippet_flags_extra_closing_brace():
+    issues = _validate_latex_snippet(r"Improved clarity of the result.}")
+    assert any("brace" in i for i in issues)
+
+
+def test_validate_latex_snippet_flags_unbalanced_environment():
+    issues = _validate_latex_snippet(r"\begin{table}\n\caption{X}\n\begin{tabular}{c}a\end{tabular}")
+    assert any("table" in i for i in issues)
+
+
+def test_validate_latex_snippet_accepts_balanced_environment():
+    text = r"\begin{table}\caption{X}\begin{tabular}{c}a\end{tabular}\end{table}"
+    assert _validate_latex_snippet(text) == []
+
+
+def test_detect_environment_finds_innermost_open_environment():
+    latex = r"\begin{document}\begin{table}\begin{tabular}{c}CELL\end{tabular}\end{table}\end{document}"
+    offset = latex.index("CELL")
+    assert detect_environment(latex, offset) == "tabular"
+
+
+def test_detect_environment_none_outside_any_environment():
+    latex = r"preamble text \documentclass{article} \begin{document}x\end{document}"
+    assert detect_environment(latex, latex.index("preamble")) is None
+
+
+def test_detect_environment_none_after_environment_closes():
+    latex = r"\begin{equation}x=1\end{equation} plain text after"
+    offset = latex.index("plain")
+    assert detect_environment(latex, offset) is None
+
+
 async def test_loop_mode_gating_rejects_disallowed_tool():
     provider = _ScriptedProvider([
         '{"tool": "propose_edit", "args": {"old": "x", "new": "y", "reason": "z"}}',
@@ -270,6 +317,28 @@ async def test_loop_mode_gating_rejects_disallowed_tool():
     final = events[-1]
     assert final.proposals == []  # propose_edit isn't in chat mode's tool set
     assert provider.call_count == 2
+
+
+async def test_loop_rejects_structurally_broken_edit_and_allows_self_correction():
+    latex = r"\begin{document}\begin{abstract}Real text here.\end{abstract}\end{document}"
+    provider = _ScriptedProvider([
+        # Missing closing brace on \textbf{ -- must be rejected before queuing.
+        r'{"tool": "propose_edit", "args": {"old": "Real text here.", "new": "\\textbf{Broken.", "reason": "y"}}',
+        '{"tool": "propose_edit", "args": {"old": "Real text here.", "new": "Fixed text.", "reason": "y"}}',
+        '{"tool": "finish", "args": {"summary": "Fixed it after correcting the brace."}}',
+    ])
+    events = []
+    async for event in run_agent_loop(
+        provider=provider, model_name="qwen2.5:14b", mode="edit",
+        system_prompt="sys", doc_context="ctx", conversation_block="CONVERSATION:\nUser: fix it",
+        latex_source=latex, sections=[], strict_scope=False, selected_text=None,
+        max_steps=MAX_STEPS_REASONING, max_tokens=1200, num_ctx=12288,
+    ):
+        events.append(event)
+
+    final = events[-1]
+    assert len(final.proposals) == 1  # the brace-broken edit must NOT have been queued
+    assert final.proposals[0]["new"] == "Fixed text."
 
 
 if __name__ == "__main__":

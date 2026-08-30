@@ -172,6 +172,25 @@ def _try_build_missing_section_patch(relevant_sections: list[dict], latex_source
     return None
 
 
+def detect_environment(latex_source: str, offset: int) -> str | None:
+    """Stack-based scan of \\begin{X}/\\end{X} tokens up to `offset`, returning
+    the innermost currently-open environment name (e.g. "table", "equation",
+    "figure") or None if the offset isn't inside one. Lets the model know
+    when a selection lives inside a table/figure/equation so it preserves
+    that structure instead of, say, converting a table into a paragraph.
+    """
+    stack: list[str] = []
+    for m in re.finditer(r'\\(begin|end)\{([a-zA-Z*]+)\}', latex_source):
+        if m.start() > offset:
+            break
+        kind, env = m.group(1), m.group(2)
+        if kind == "begin":
+            stack.append(env)
+        elif stack and stack[-1] == env:
+            stack.pop()
+    return stack[-1] if stack else None
+
+
 def _locate_section_in_latex(latex_source: str, sec: dict) -> int | None:
     """Best-effort: find roughly where a classified section's content
     starts within the compiled LaTeX, so a long document's truncated
@@ -318,7 +337,7 @@ def _extract_local_window(latex_source: str, selected_text: str, radius: int) ->
 
 def _build_scoped_context(
     project, selected_text: str | None, latex_source: str | None,
-    template_code: str | None, is_lightweight: bool,
+    template_code: str | None, is_lightweight: bool, environment: str | None = None,
 ) -> str:
     """Minimal context for a right-click scoped action — the template's
     structure plus a small local LaTeX window, never the whole-document
@@ -336,5 +355,13 @@ def _build_scoped_context(
     window = _extract_local_window(latex_source or "", selected_text or "", radius)
     if window:
         parts.append(f"\n--- SURROUNDING LATEX CONTEXT (local only — NOT the full document) ---\n{window}")
+
+    if environment:
+        parts.append(
+            f"\n[The selection is inside a '{environment}' environment — preserve its structure "
+            "(e.g. table/figure/equation layout, row/column syntax) unless the user explicitly "
+            "asks to change it. Never convert it into a different kind of content, like plain "
+            "prose, just because that's more familiar.]"
+        )
 
     return "\n".join(parts)

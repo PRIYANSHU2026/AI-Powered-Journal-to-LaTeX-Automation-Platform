@@ -150,6 +150,41 @@ function findScopedEditAnchor(fullText, oldText, scopedText) {
   return { start: scopeStart + local.start, end: scopeStart + local.end, fuzzy: local.fuzzy };
 }
 
+/**
+ * Stack-based scan of \begin{X}/\end{X} tokens up to `offset`, returning the
+ * innermost currently-open environment name (e.g. "table", "equation") or
+ * null. JS port of the Python detect_environment in document_context.py —
+ * kept duplicated deliberately since it's cheap enough to need instant local
+ * UI feedback (chat header, right-click context) with no round-trip.
+ */
+function detectEnvironment(latexSource, offset) {
+  const stack = [];
+  const re = /\\(begin|end)\{([a-zA-Z*]+)\}/g;
+  let m;
+  while ((m = re.exec(latexSource)) !== null) {
+    if (m.index > offset) break;
+    const kind = m[1], env = m[2];
+    if (kind === 'begin') stack.push(env);
+    else if (stack.length && stack[stack.length - 1] === env) stack.pop();
+  }
+  return stack.length ? stack[stack.length - 1] : null;
+}
+
+/** Nearest \(sub)*section{...} heading at or before `offset` — a lightweight
+ * JS mirror of _locate_section_in_latex's heading search, used to keep the
+ * chat's "active_section" wired to wherever the cursor/selection actually is
+ * instead of a static null. */
+function findNearestSectionHeading(latexSource, offset) {
+  const re = /\\(?:sub)*section\*?\{([^}]*)\}/g;
+  let m;
+  let last = null;
+  while ((m = re.exec(latexSource)) !== null) {
+    if (m.index > offset) break;
+    last = m[1];
+  }
+  return last;
+}
+
 export default function LatexEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -177,8 +212,13 @@ export default function LatexEditorPage() {
   const [pendingChatAction, setPendingChatAction] = useState(null);
   const [diffMode, setDiffMode] = useState(false);
   const [proposedContent, setProposedContent] = useState('');
+  const [pendingEdit, setPendingEdit] = useState(null); // { start, end, text } — offsets for executeEdits, undo-preserving
   const editorRef = useRef(null);
+  const monacoRef = useRef(null);
   const [templateCode, setTemplateCode] = useState('');
+  const [editorSection, setEditorSection] = useState(null);
+  const [editorEnvironment, setEditorEnvironment] = useState(null);
+  const [modelProfiles, setModelProfiles] = useState(null);
 
   // Fetch initial template code from backend based on URL parameter
   useEffect(() => {
@@ -228,6 +268,12 @@ export default function LatexEditorPage() {
           }
         })
         .catch(err => console.error('Model detection failed:', err));
+
+      latexAPI.getModelProfiles()
+        .then(res => {
+          if (res.data?.available) setModelProfiles(res.data.profiles);
+        })
+        .catch(err => console.error('Model profile detection failed:', err));
     }
   }, [projectId]);
 
@@ -242,18 +288,30 @@ export default function LatexEditorPage() {
   // are open-ended (edit/generate *what*?), so they just open the panel in
   // the right mode with the selection captured, and focus the input for the
   // user to say what they want.
-  const handleEditorMount = (editor) => {
+  const handleEditorMount = (editor, monaco) => {
     editorRef.current = editor;
+    monacoRef.current = monaco;
     editor.onDidChangeCursorSelection((e) => {
-      const selection = editor.getModel().getValueInRange(e.selection);
+      const model = editor.getModel();
+      const selection = model.getValueInRange(e.selection);
       setEditorSelectedText(selection || '');
+      const fullText = model.getValue();
+      const offset = model.getOffsetAt(e.selection.getStartPosition());
+      setEditorSection(findNearestSectionHeading(fullText, offset));
+      setEditorEnvironment(detectEnvironment(fullText, offset));
     });
 
     const fireScopedAction = (mode, autoSend, message) => (ed) => {
-      const sel = ed.getModel().getValueInRange(ed.getSelection());
+      const model = ed.getModel();
+      const edSelection = ed.getSelection();
+      const sel = model.getValueInRange(edSelection);
       if (!sel || !sel.trim()) return;
+      const fullText = model.getValue();
+      const offset = model.getOffsetAt(edSelection.getStartPosition());
+      const section = findNearestSectionHeading(fullText, offset);
+      const environment = detectEnvironment(fullText, offset);
       setShowChat(true);
-      setPendingChatAction({ mode, autoSend, text: sel, message: message || '', nonce: Date.now() });
+      setPendingChatAction({ mode, autoSend, text: sel, message: message || '', nonce: Date.now(), section, environment });
     };
 
     editor.addAction({
@@ -281,10 +339,26 @@ export default function LatexEditorPage() {
       run: fireScopedAction('fix', true, 'Fix any LaTeX syntax or compilation errors in the selected text.'),
     });
     editor.addAction({
+      id: 'ai-rewrite-selection',
+      label: 'AI: Rewrite Selection',
+      contextMenuGroupId: '9_ai_actions',
+      contextMenuOrder: 4,
+      precondition: 'editorHasSelection',
+      run: fireScopedAction('edit', true, 'Rewrite the selected text entirely while preserving its core meaning and technical content.'),
+    });
+    editor.addAction({
+      id: 'ai-refactor-selection',
+      label: 'AI: Refactor Selection',
+      contextMenuGroupId: '9_ai_actions',
+      contextMenuOrder: 5,
+      precondition: 'editorHasSelection',
+      run: fireScopedAction('edit', true, 'Refactor the selected LaTeX for cleaner structure and syntax, without changing its rendered meaning or content.'),
+    });
+    editor.addAction({
       id: 'ai-edit-selection',
       label: 'AI: Edit Selection...',
       contextMenuGroupId: '9_ai_actions',
-      contextMenuOrder: 4,
+      contextMenuOrder: 6,
       precondition: 'editorHasSelection',
       run: fireScopedAction('edit', false),
     });
@@ -292,7 +366,7 @@ export default function LatexEditorPage() {
       id: 'ai-generate-selection',
       label: 'AI: Generate From Selection...',
       contextMenuGroupId: '9_ai_actions',
-      contextMenuOrder: 5,
+      contextMenuOrder: 7,
       precondition: 'editorHasSelection',
       run: fireScopedAction('generate', false),
     });
@@ -469,6 +543,49 @@ export default function LatexEditorPage() {
     a.download = 'main.tex';
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  // Applies the staged AI proposal as a real Monaco edit operation
+  // (executeEdits) instead of replacing the whole document value — this is
+  // what makes Ctrl+Z undo exactly this change and nothing else, and lets
+  // the cursor land at the edited content instead of wherever it happened
+  // to be. Falls back to a full-content replace only if pendingEdit
+  // couldn't be computed for some reason (e.g. a proposal shape onApplyEdit
+  // didn't recognize) — that path can't offer undo-preservation, so it's a
+  // safety net, not the common case.
+  const handleAcceptDiff = () => {
+    if (pendingEdit && editorRef.current && monacoRef.current) {
+      const editor = editorRef.current;
+      const model = editor.getModel();
+      const monaco = monacoRef.current;
+      const startPos = model.getPositionAt(pendingEdit.start);
+      const endPos = model.getPositionAt(pendingEdit.end);
+      editor.executeEdits('ai-agent', [{
+        range: new monaco.Range(startPos.lineNumber, startPos.column, endPos.lineNumber, endPos.column),
+        text: pendingEdit.text,
+      }]);
+      // Computed AFTER executeEdits — pendingEdit.start + text.length is a
+      // POST-edit offset, and model reflects the new content by now
+      // (executeEdits mutates synchronously). Resolving it against the
+      // pre-edit model would land mid-string whenever the replacement's
+      // length differs from what it replaced, which is nearly every edit.
+      const newEndPos = model.getPositionAt(pendingEdit.start + pendingEdit.text.length);
+      editor.setSelection(new monaco.Selection(startPos.lineNumber, startPos.column, newEndPos.lineNumber, newEndPos.column));
+      editor.revealPositionInCenterIfOutsideViewport(newEndPos);
+      editor.focus();
+    } else if (proposedContent) {
+      setLatexContent(proposedContent);
+      setSaved(false); // this fallback bypasses handleEditorChange, so setSaved must be explicit
+    }
+    setDiffMode(false);
+    setProposedContent('');
+    setPendingEdit(null);
+  };
+
+  const handleRejectDiff = () => {
+    setDiffMode(false);
+    setProposedContent('');
+    setPendingEdit(null);
   };
 
   return (
@@ -790,8 +907,8 @@ export default function LatexEditorPage() {
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                         {diffMode && (
                           <>
-                            <button onClick={() => { setLatexContent(proposedContent); setDiffMode(false); setProposedContent(''); setSaved(false); }} className="btn btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Accept</button>
-                            <button onClick={() => { setDiffMode(false); setProposedContent(''); }} className="btn btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Reject</button>
+                            <button onClick={handleAcceptDiff} className="btn btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Accept</button>
+                            <button onClick={handleRejectDiff} className="btn btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Reject</button>
                           </>
                         )}
                         <button
@@ -804,11 +921,20 @@ export default function LatexEditorPage() {
                         </button>
                       </div>
                     </div>
-                    <div style={{ flex: 1, overflow: 'hidden' }}>
-                      {diffMode ? (
-                        <DiffEditor height="100%" language="latex" theme={theme === 'dark' ? 'vs-dark' : 'light'} original={latexContent} modified={proposedContent} options={{ fontSize: 14, fontFamily: "'JetBrains Mono', 'Fira Code', monospace", minimap: { enabled: false }, wordWrap: 'on', renderSideBySide: false, readOnly: true }} />
-                      ) : (
+                    <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+                      {/* Always-mounted Editor, CSS-hidden (not conditionally
+                          unmounted) while a diff is staged — @monaco-editor/
+                          react disposes the model AND undo stack on unmount,
+                          which would silently break Ctrl+Z for any AI edit
+                          and leave editorRef/monacoRef pointing at a disposed
+                          instance the moment Accept becomes clickable. */}
+                      <div style={{ position: 'absolute', inset: 0, display: diffMode ? 'none' : 'block' }}>
                         <Editor height="100%" language="latex" theme={theme === 'dark' ? 'vs-dark' : 'light'} value={latexContent} onChange={handleEditorChange} onMount={handleEditorMount} options={{ fontSize: 14, fontFamily: "'JetBrains Mono', 'Fira Code', monospace", minimap: { enabled: true }, wordWrap: 'on', lineNumbers: 'on', smoothScrolling: true, padding: { top: 16 } }} />
+                      </div>
+                      {diffMode && (
+                        <div style={{ position: 'absolute', inset: 0 }}>
+                          <DiffEditor height="100%" language="latex" theme={theme === 'dark' ? 'vs-dark' : 'light'} original={latexContent} modified={proposedContent} options={{ fontSize: 14, fontFamily: "'JetBrains Mono', 'Fira Code', monospace", minimap: { enabled: false }, wordWrap: 'on', renderSideBySide: false, readOnly: true }} />
+                        </div>
                       )}
                     </div>
                   </div>
@@ -877,18 +1003,28 @@ export default function LatexEditorPage() {
             projectId={projectId}
             latexSource={latexContent}
             selectedText={editorSelectedText}
-            activeSection={null}
+            activeSection={editorSection}
+            activeEnvironment={editorEnvironment}
+            modelProfile={(modelProfiles || []).find(p => p.model_name === selectedModel) || null}
             selectedModel={selectedModel}
             templateType={searchParams.get('template') || 'ieee'}
             customTemplateCode={templateCode}
             pendingAction={pendingChatAction}
             diffPending={diffMode}
-            onApplyEdit={(content, scopedSelection) => {
+            onApplyEdit={(content, scopedSelection, latexSnapshot) => {
               if (editorRef.current) {
                 const editor = editorRef.current;
                 const selection = editor.getSelection();
                 const model = editor.getModel();
                 let newFullContent;
+                let newPendingEdit;
+
+                // True only when the anchor genuinely never existed; false
+                // (or unknown) when it merely moved because the document
+                // changed since the proposal was generated — that distinct
+                // case gets its own "outdated, regenerate" message instead
+                // of the generic "couldn't locate" one.
+                const wasStale = (searchFn, ...args) => !!latexSnapshot && !!searchFn(latexSnapshot, ...args);
 
                 if (typeof content === 'object' && content.operation === 'insert') {
                   // A propose_insert from the agent loop — brand-new content
@@ -898,15 +1034,22 @@ export default function LatexEditorPage() {
                     ? findScopedEditAnchor(fullText, content.anchor, scopedSelection)
                     : findEditAnchor(fullText, content.anchor);
                   if (!anchor) {
+                      const stale = scopedSelection
+                        ? wasStale(findScopedEditAnchor, content.anchor, scopedSelection)
+                        : wasStale(findEditAnchor, content.anchor);
                       toast.error(
-                        scopedSelection
-                          ? "Couldn't locate the anchor text within your selection. Select it again and retry."
-                          : "Couldn't locate the anchor text to insert next to, even with fuzzy matching."
+                        stale
+                          ? "This suggestion is outdated because the document has changed since it was generated — regenerate it."
+                          : (scopedSelection
+                              ? "Couldn't locate the anchor text within your selection. Select it again and retry."
+                              : "Couldn't locate the anchor text to insert next to, even with fuzzy matching.")
                       );
                       return;
                   }
                   const pos = content.position === 'before' ? anchor.start : anchor.end;
-                  newFullContent = fullText.slice(0, pos) + '\n' + content.content + '\n' + fullText.slice(pos);
+                  const insertText = '\n' + content.content + '\n';
+                  newFullContent = fullText.slice(0, pos) + insertText + fullText.slice(pos);
+                  newPendingEdit = { start: pos, end: pos, text: insertText };
                   if (anchor.fuzzy) {
                     toast("Applied via approximate match — double-check the diff before accepting.", { icon: '⚠️' });
                   }
@@ -931,14 +1074,20 @@ export default function LatexEditorPage() {
                       // safe, inserting "new" anyway would just duplicate content
                       // next to whatever it was supposed to replace — so refuse
                       // instead of silently mutating the document.
+                      const stale = scopedSelection
+                        ? wasStale(findScopedEditAnchor, oldText, scopedSelection)
+                        : wasStale(findEditAnchor, oldText);
                       toast.error(
-                        scopedSelection
-                          ? "Couldn't locate the text to replace within your selection. Select it again and retry."
-                          : "Couldn't locate the text to replace, even with fuzzy matching. Select the text you want changed in the editor and try again."
+                        stale
+                          ? "This suggestion is outdated because the document has changed since it was generated — regenerate it."
+                          : (scopedSelection
+                              ? "Couldn't locate the text to replace within your selection. Select it again and retry."
+                              : "Couldn't locate the text to replace, even with fuzzy matching. Select the text you want changed in the editor and try again.")
                       );
                       return;
                   }
                   newFullContent = fullText.slice(0, anchor.start) + newText + fullText.slice(anchor.end);
+                  newPendingEdit = { start: anchor.start, end: anchor.end, text: newText };
                   if (anchor.fuzzy) {
                     toast("Applied via approximate match — double-check the diff before accepting.", { icon: '⚠️' });
                   }
@@ -951,26 +1100,40 @@ export default function LatexEditorPage() {
                   const fullText = model.getValue();
                   const idx = fullText.indexOf(scopedSelection);
                   if (idx === -1) {
-                    toast.error("Couldn't locate your selection to insert next to. Select it again and retry.");
+                    const stale = !!latexSnapshot && latexSnapshot.indexOf(scopedSelection) !== -1;
+                    toast.error(
+                      stale
+                        ? "This suggestion is outdated because the document has changed since it was generated — regenerate it."
+                        : "Couldn't locate your selection to insert next to. Select it again and retry."
+                    );
                     return;
                   }
                   const insertAt = idx + scopedSelection.length;
-                  newFullContent = fullText.slice(0, insertAt) + '\n' + content + fullText.slice(insertAt);
+                  const insertText = '\n' + content;
+                  newFullContent = fullText.slice(0, insertAt) + insertText + fullText.slice(insertAt);
+                  newPendingEdit = { start: insertAt, end: insertAt, text: insertText };
                 } else {
-                  // Fallback for simple string output
+                  // Fallback for simple string output — reuse the selection/
+                  // position already captured above, not a fresh live query.
                   if (selection && !selection.isEmpty()) {
                     const before = model.getValueInRange({ startLineNumber: 1, startColumn: 1, endLineNumber: selection.startLineNumber, endColumn: selection.startColumn });
                     const after = model.getValueInRange({ startLineNumber: selection.endLineNumber, startColumn: selection.endColumn, endLineNumber: model.getLineCount(), endColumn: model.getLineMaxColumn(model.getLineCount()) });
                     newFullContent = before + content + after;
+                    const start = model.getOffsetAt({ lineNumber: selection.startLineNumber, column: selection.startColumn });
+                    const end = model.getOffsetAt({ lineNumber: selection.endLineNumber, column: selection.endColumn });
+                    newPendingEdit = { start, end, text: content };
                   } else {
                     const position = editor.getPosition();
                     const before = model.getValueInRange({ startLineNumber: 1, startColumn: 1, endLineNumber: position.lineNumber, endColumn: position.column });
                     const after = model.getValueInRange({ startLineNumber: position.lineNumber, startColumn: position.column, endLineNumber: model.getLineCount(), endColumn: model.getLineMaxColumn(model.getLineCount()) });
                     newFullContent = before + content + after;
+                    const at = model.getOffsetAt(position);
+                    newPendingEdit = { start: at, end: at, text: content };
                   }
                 }
 
                 setProposedContent(newFullContent);
+                setPendingEdit(newPendingEdit);
                 setDiffMode(true);
               }
             }}
