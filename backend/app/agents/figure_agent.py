@@ -4,6 +4,25 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
+def figure_label_key(figure: dict) -> str:
+    """Stable, always-unique label suffix for \\label{fig:<key>} — driven
+    by Python object identity, NOT the figure's 'id' field. That field is
+    unreliable for this purpose two ways: template_filler.py's
+    _get_actual_image_name rewrites it in place to match a real uploaded
+    filename (so a \\ref{} computed before that rewrite and a \\label{}
+    emitted after it could otherwise disagree), and multiple figures from
+    extraction can share the same missing/empty id (a plain `.get("id",
+    default)` fallback only kicks in when the key is absent, not when it's
+    present-but-falsy) — which previously collapsed them onto the same
+    \\label{fig:image}, made template_filler.py's placed-media dedup treat
+    them as the same figure, and silently dropped all but the first.
+    Object identity sidesteps both problems: invariant across any mutation
+    of the dict's other fields, and guaranteed distinct per figure.
+    """
+    return str(id(figure))
+
+
 class FigureAgent:
     @staticmethod
     def process_figure(figure: dict) -> str:
@@ -29,7 +48,13 @@ class FigureAgent:
         latex_lines.append(f"\\begin{{{env_name}}}[htbp]")
         latex_lines.append("\\centering")
         
-        image_name = figure.get("id", "image")
+        # `or`, not `.get("id", "image")`: the latter only falls back when
+        # the key is missing, not when it's present but empty -- which
+        # produced \includegraphics{.png} (an empty filename) and a hard
+        # "Image inclusion failed" compile error for exactly the kind of
+        # id-less figure this file's figure_label_key already had to guard
+        # against for labeling.
+        image_name = figure.get("id") or "image"
         ext = figure.get("ext", "png")
         if ext.startswith("."): ext = ext[1:]
         latex_lines.append(f"\\includegraphics[width=\\linewidth]{{{image_name}.{ext}}}")
@@ -46,7 +71,7 @@ class FigureAgent:
         clean_caption = clean_caption.replace('%', '\\%').replace('$', '\\$').replace('#', '\\#').replace('&', '\\&')
         
         latex_lines.append(f"\\caption{{{clean_caption}}}")
-        latex_lines.append(f"\\label{{fig:{image_name}}}")
+        latex_lines.append(f"\\label{{fig:{figure_label_key(figure)}}}")
         
         latex_lines.append(f"\\end{{{env_name}}}")
         

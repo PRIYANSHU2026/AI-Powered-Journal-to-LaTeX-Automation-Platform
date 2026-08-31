@@ -36,6 +36,13 @@ from app.journal_templates.nature import NATURE_CONFIG
 
 router = APIRouter()
 
+# Trailing marker /generate/stream emits only after the FULL generated LaTeX
+# has been sent — lets the frontend tell a clean finish apart from a stream
+# cut short mid-generation (proxy/timeout/dropped connection), rather than
+# unconditionally reporting success once the reader loop ends. See its use
+# in generate_latex_stream below.
+GENERATION_COMPLETE_SENTINEL = "\n% ---AUTOLATEX-GENERATION-COMPLETE---"
+
 TEMPLATE_CONFIGS = {
     "ieee": IEEE_CONFIG,
     "springer": SPRINGER_CONFIG,
@@ -721,24 +728,37 @@ async def generate_latex_stream(
                 yield f"% Formatting section {i+1}/{len(formatted_sections)}: {sec_type}...\n% "
                 if ollama_available and content:
                     if template_type == "springer":
-                        system_prompt = """You are an expert LaTeX formatter specialized in Springer templates (Version 3.1). Your responsibility is NOT to rewrite the research paper. Your only responsibility is to accurately transform extracted research content into a valid Springer manuscript while preserving every piece of information from the original draft.
+                        # FIGURE/TABLE/EQUATION "RULES" deliberately removed
+                        # (previously instructed the model to invent
+                        # \begin{figure}/\begin{table}/\begin{equation}
+                        # blocks itself from this section's raw TEXT, which
+                        # never even contains the real image/table/equation
+                        # data — that lives in separate extracted lists and
+                        # is placed afterward, deterministically and
+                        # reliably, by figure_agent/table_agent/
+                        # equation_agent in _build_body_sections. Asking
+                        # the model to also do this was pure redundant
+                        # risk: it burned output-token budget the model
+                        # could run out of mid-section (worse for
+                        # multi-figure sections, matching the
+                        # disproportionately larger figure/equation
+                        # shortfall seen specifically on Springer
+                        # generations), and could strip out the section's
+                        # existing "Figure 3"/"Table 2" text mentions that
+                        # the deterministic step's \ref{} linking depends
+                        # on finding.
+                        system_prompt = """You are an expert LaTeX formatter specialized in Springer templates (Version 3.1). Your responsibility is NOT to rewrite the research paper. Your only responsibility is to accurately reformat the PROSE TEXT of one section into valid Springer-style LaTeX while preserving every piece of information from the original draft.
 
 The uploaded Springer template is the only source of formatting truth. Never invent formatting. Never create your document structure. Never replace publisher commands. Never modify the document class, packages, or template macros.
 
 PRIMARY OBJECTIVE
-Preserve 100% of the research content while producing a Springer-compliant LaTeX document that compiles successfully without layout corruption.
+Preserve 100% of the research content while producing Springer-compliant LaTeX prose that compiles successfully.
 
 SECTION RULES
 Never create new sections. Never rename section titles. Never merge sections. Never split sections. Keep every paragraph inside its original section.
 
-FIGURE RULES
-Images are never inline text. Images are never paragraphs. Each detected image must become \\begin{figure} ... \\end{figure}. Never output image filenames inside paragraphs. Never place figures inside sentences.
-
-TABLE RULES
-Every detected table must become a real LaTeX table. Never OCR tables into plain text. Never print [htbp] inside the document. That is a float parameter, not document content.
-
-EQUATION RULES
-Every detected equation must become editable LaTeX math using the template's equation environment.
+FIGURES, TABLES, AND EQUATIONS ARE HANDLED SEPARATELY — DO NOT TOUCH THEM
+A separate, deterministic step places every figure, table, and equation automatically after you finish, using the real extracted image files, table data, and equation source — never anything you produce. Do NOT create \\begin{figure}, \\begin{table}, or \\begin{equation} blocks yourself. Do NOT remove, rewrite, or reword any existing "Figure N" / "Table N" / "Eq. N" mention already in the text — leave every such mention exactly as it is, verbatim. Inventing or touching these yourself only risks corrupting or duplicating what the deterministic step will place correctly on its own.
 
 LIST RULES
 Use standard \\begin{itemize} or \\begin{enumerate}. NEVER use optional parameters like [left]. EVERY item MUST begin with \\item.
@@ -748,17 +768,36 @@ The uploaded draft is the source of truth. Never rewrite, summarize, expand, com
 CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is...'). NO markdown blocks (do not wrap in ```latex). Use only \\textbf and \\textit."""
                     else:
                         system_prompt = "You are an Academic LaTeX Reconstruction Engine.\nFormat raw text into formal LaTeX body text. NO preamble, NO documentclass. Use \\textbf and \\textit. No Markdown blocks."
-                    prompt = f"Reconstruct:\n{content[:4000]}"
+                    # A section longer than this was previously silently
+                    # truncated to content[:4000] before being sent for
+                    # reformatting — the AI would faithfully reformat just
+                    # the truncated fraction, which could still clear the
+                    # is_usable length-ratio check below (compared against
+                    # the ORIGINAL untruncated length) and get accepted as
+                    # the section's final content, permanently discarding
+                    # the tail. Skip the AI reformat entirely for a section
+                    # this long instead — the raw content still renders
+                    # (deterministically, via fill_template's escaping)
+                    # with no AI polish, which is strictly better than a
+                    # confident-looking but silently incomplete rewrite.
+                    MAX_AI_FORMAT_INPUT_CHARS = 12000
+                    if len(content) > MAX_AI_FORMAT_INPUT_CHARS:
+                        logger.warning(f"Section {sec_type} too long ({len(content)} chars) for AI reformat — using raw content unmodified.")
+                        yield "skipped (too long)\n"
+                        formatted_sections[i]["content"] = content
+                        continue
+                    prompt = f"Reconstruct:\n{content}"
                     try:
                         task = asyncio.create_task(provider.generate(
-                            prompt=prompt, system_prompt=system_prompt, temperature=0.15, max_tokens=6000, model_name=data.model_name,
+                            prompt=prompt, system_prompt=system_prompt, temperature=0.15,
+                            max_tokens=6000, model_name=data.model_name, num_ctx=16384,
                         ))
                         while not task.done():
                             _, pending = await asyncio.wait([task], timeout=2.0)
                             if pending: yield "="
                         formatted_content = task.result()
                         yield "✅\n"
-                        
+
                         formatted_content = _sanitize_ai_output(formatted_content)
                         result = formatted_content.strip()
                         # A small model can return a short, truncated stub instead of
@@ -767,6 +806,8 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
                         # drastically shorter than what it was asked to reformat.
                         is_usable = len(result) > 50 and (len(content) <= 20 or len(result) >= len(content) * 0.5)
                         formatted_sections[i]["content"] = result if is_usable else content
+                        if is_usable:
+                            formatted_sections[i]["ai_formatted"] = True
                     except Exception as e:
                         logger.warning(f"AI format failed for {sec_type}: {e}")
                         formatted_sections[i]["content"] = content
@@ -807,6 +848,20 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
         chunk_size = 100
         for i in range(0, len(latex_code), chunk_size):
             yield latex_code[i:i + chunk_size]
+
+        # Emitted ONLY after the full, complete latex_code has been sent —
+        # the frontend must see this exact trailing marker before it may
+        # treat the generation as successful. Without it (stream cut short
+        # by a proxy/timeout/dropped connection partway through a
+        # multi-minute, several-sequential-Ollama-call generation), the
+        # frontend previously had no way to distinguish a clean finish from
+        # silent mid-stream truncation and would report success regardless
+        # — which is how a truncated document reached /compile's
+        # Validation Gate looking like a legitimate "the AI dropped
+        # content" failure rather than a "the response never fully
+        # arrived" one. Formatted as a LaTeX comment so even if the
+        # frontend somehow failed to strip it, it would still compile fine.
+        yield GENERATION_COMPLETE_SENTINEL
 
     return StreamingResponse(event_generator(), media_type="text/plain")
 

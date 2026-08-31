@@ -4,6 +4,17 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
+def equation_label_key(equation: dict) -> str:
+    """Stable, always-unique label suffix for \\label{eq:<key>} — see the
+    identical rationale in figure_agent.figure_label_key. The previous
+    `equation.get('id', '1')` fallback used the SAME literal '1' for every
+    equation missing an id, so any document with more than one such
+    equation collapsed them all onto \\label{eq:1} and lost the rest.
+    """
+    return str(equation.get("id") or id(equation))
+
+
 class EquationAgent:
     @staticmethod
     def process_equation(equation: dict) -> str:
@@ -71,20 +82,28 @@ class EquationAgent:
         # LaTeX's own scratch dimension register, so this needs no new
         # \newlength declaration (which would collide across equations) and
         # no extra package.
-        math_body = f"$\\displaystyle {latex_text} $"
+        # \settowidth measures outside any surrounding math mode, so its
+        # argument needs its own $...$ to be measured as math. But
+        # \begin{equation} below already puts everything after it in math
+        # mode — using that SAME $-wrapped form as the actual rendered
+        # content (as this used to) nests a $...$ inside math mode, which
+        # is invalid LaTeX ("Missing $ inserted" / "\eqno in horizontal
+        # mode" at compile time). The two need different forms.
+        math_body_for_measuring = f"$\\displaystyle {latex_text} $"
+        math_content = f"\\displaystyle {latex_text}"
         latex_lines = []
         latex_lines.append("\\begin{equation}")
         latex_lines.append("\\makeatletter")
-        latex_lines.append(f"\\settowidth{{\\@tempdima}}{{{math_body}}}")
+        latex_lines.append(f"\\settowidth{{\\@tempdima}}{{{math_body_for_measuring}}}")
         latex_lines.append("\\ifdim\\@tempdima>\\columnwidth")
-        latex_lines.append(f"\\resizebox{{\\columnwidth}}{{!}}{{{math_body}}}")
+        latex_lines.append(f"\\resizebox{{\\columnwidth}}{{!}}{{{math_content}}}")
         latex_lines.append("\\else")
-        latex_lines.append(math_body)
+        latex_lines.append(math_content)
         latex_lines.append("\\fi")
         latex_lines.append("\\makeatother")
         if eq_number:
             latex_lines.append(f"\\tag{{{eq_number}}}")
-        latex_lines.append(f"\\label{{eq:{equation.get('id', '1')}}}")
+        latex_lines.append(f"\\label{{eq:{equation_label_key(equation)}}}")
         latex_lines.append("\\end{equation}")
 
         return "\n".join(latex_lines)
