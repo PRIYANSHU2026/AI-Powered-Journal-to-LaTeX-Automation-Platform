@@ -420,6 +420,10 @@ export default function LatexEditorPage() {
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8');
+      const initialLogPrefix = `Using Ollama (${selectedModel || 'default'}) to format sections and fill template...\n\n`;
+      // Must match the exact text /generate/stream yields right before the
+      // real LaTeX ("% DONE — streaming LaTeX code below:\n\n", em dash).
+      const DONE_MARKER = '% DONE — streaming LaTeX code below:\n\n';
       let fullContent = '';
       let latexStarted = false;
 
@@ -430,17 +434,23 @@ export default function LatexEditorPage() {
         const chunk = decoder.decode(value, { stream: true });
         fullContent += chunk;
 
-        // Show progress comments in the log, but start editor once we see real LaTeX
-        if (!latexStarted && chunk.includes('% DONE')) {
-          latexStarted = true;
-          setLatexContent('');
-        }
-
-        if (latexStarted) {
-          setLatexContent(prev => prev + chunk);
+        // Recomputed from the FULL accumulated text every iteration, not
+        // by testing whether THIS chunk contains the marker and then
+        // appending the whole chunk to whichever side "won" — a network
+        // read boundary has no reason to line up with the marker, so a
+        // chunk straddling it (progress text like a trailing "✅" before
+        // "% DONE" on one side, real LaTeX after it on the other, both in
+        // the same read()) previously let that leftover progress text leak
+        // into latexContent and get sent to /compile as if it were part
+        // of the document — exactly what a stray "✅ character can't
+        // encode" crash further downstream was actually a symptom of.
+        const doneIdx = fullContent.indexOf(DONE_MARKER);
+        if (doneIdx === -1) {
+          setCompileLog(initialLogPrefix + fullContent);
         } else {
-          // Show streaming progress comments in the log
-          setCompileLog(prev => prev + chunk);
+          latexStarted = true;
+          setCompileLog(initialLogPrefix + fullContent.slice(0, doneIdx + DONE_MARKER.length));
+          setLatexContent(fullContent.slice(doneIdx + DONE_MARKER.length));
         }
       }
 

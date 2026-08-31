@@ -70,6 +70,29 @@ class EquationAgent:
         if not re.search(r'[A-Za-z0-9]', latex_text):
             return ""
 
+        # Defensive safety net: even with a correctly-tuned classifier, a
+        # long prose paragraph that happens to end in a parenthetical
+        # number can still get misclassified upstream as an "equation" —
+        # and math mode ($\displaystyle ... $) does NOT respect prose
+        # word-spacing the way text mode does, so wrapping a real sentence
+        # in it renders every word visually run together. If this doesn't
+        # actually look like an equation (too many words, more than one
+        # sentence-ending punctuation mark), render it as a plain,
+        # correctly-spaced paragraph instead of a math block — this fixes
+        # already-misclassified content immediately, without requiring a
+        # re-classify, on top of the classifier-side fix.
+        word_count = len(latex_text.split())
+        sentence_enders = len(re.findall(r'[.!?](?:\s|$)', latex_text))
+        if word_count > 28 or sentence_enders > 1:
+            plain = latex_text
+            # Brace-related escapes must run before the backslash escape,
+            # since \textbackslash{} itself introduces literal braces that
+            # must NOT be re-escaped afterward.
+            for ch, esc in (('{', '\\{'), ('}', '\\}'), ('&', '\\&'), ('%', '\\%'),
+                            ('#', '\\#'), ('_', '\\_'), ('\\', '\\textbackslash{}')):
+                plain = plain.replace(ch, esc)
+            return plain
+
         # If it's already wrapped in an equation environment, return as is
         if "\\begin{equation}" in latex_text or "\\[" in latex_text:
             return latex_text

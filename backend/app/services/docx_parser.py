@@ -77,18 +77,24 @@ def _is_table_caption(text: str) -> bool:
 
 
 def _is_equation_text(text: str) -> bool:
-    """Detect if a text block is a display equation."""
-    stripped = text.strip()
-    has_number = bool(re.search(r'\(\d+\)$|\[\d+\]$', stripped))
-    has_math = bool(re.search(r'[=+\-*/∑∏∫∞<>]', stripped))
-    has_commands = bool(re.search(r'\\[a-zA-Z]+', stripped))
-    math_density = sum(not c.isalnum() and not c.isspace() for c in stripped) / max(len(stripped), 1)
+    """Detect if a text block is a display equation.
 
-    if has_number and has_math:
-        return True
-    if has_commands and math_density > 0.15 and stripped.count('\n') < 4:
-        return True
-    return False
+    This used to check only `has_number and has_math`, where `has_math`
+    treated a bare ASCII hyphen as a math character -- meaning any prose
+    paragraph containing a hyphenated word ("state-of-the-art", "GIS-based",
+    "agent-based" -- extremely common in academic writing) and ending in a
+    parenthetical number (a citation, a page reference, anything) was
+    misclassified as an equation. Once classified that way, equation_agent.py
+    wraps the ENTIRE paragraph in LaTeX math mode ($\\displaystyle ... $),
+    which doesn't respect prose word-spacing the way text mode does --
+    rendering what should be readable prose as a visually run-together
+    block. Ported the same word-count/sentence-count rejection and
+    hyphen-excluding math-character set already proven for the PDF parsing
+    path in document_parser.py's _is_equation_block, rather than duplicating
+    a second, independently-drifting heuristic.
+    """
+    from app.services.document_parser import _is_equation_block
+    return _is_equation_block(text)
 
 
 def _extract_images_from_docx(docx_path: str) -> dict[str, bytes]:

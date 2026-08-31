@@ -118,7 +118,7 @@ app.mount("/storage", StaticFiles(directory="storage"), name="storage")
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     body = await request.body()
-    with open("422_errors.log", "a") as f:
+    with open("422_errors.log", "a", encoding="utf-8") as f:
         f.write(f"422 ERROR on {request.url.path}\n")
         f.write(f"REQUEST BODY: {body.decode(errors='ignore')}\n\n")
     return JSONResponse(

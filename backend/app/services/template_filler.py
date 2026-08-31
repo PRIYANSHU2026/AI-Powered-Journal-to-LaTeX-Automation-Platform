@@ -108,34 +108,80 @@ def _escape_latex(text: str) -> str:
     return escaped
 
 
+_TEMPLATE_BOILERPLATE_MARKERS = (
+    "template text",
+    "please ensure that all template",
+    "prior to submission to the conference",
+    "failure to remove the template text",
+    "guidance text for composing and formatting",
+    "sample text only",
+    "instructions for authors",
+    "this template provides authors",
+    "do not use it for the final",
+    "delete this text and replace",
+    "remove this text before submission",
+)
+
+
+def _strip_template_boilerplate(text: str) -> str:
+    """Drop paragraphs that are a publisher's OWN leftover template
+    instructions (e.g. IEEE's well-known "template text... must be removed
+    prior to submission" reminder) rather than the author's real content.
+
+    This shows up when a source draft was built on top of the raw
+    template without deleting that reminder text -- it's plain prose, so
+    nothing else in the pipeline (equation/figure detection, the
+    Validation Gate's counts) has any reason to flag it, and it was
+    reaching the final compiled document verbatim. Two or more marker
+    phrases in the SAME paragraph is a conservative bar deliberately set
+    above one: a single generic phrase like "template text" could
+    theoretically appear in a legitimate paper (one that happens to be
+    about LaTeX templates), but real publisher boilerplate reliably packs
+    several of these phrases into one reminder paragraph at once.
+    """
+    if not text:
+        return text
+    paragraphs = re.split(r'\n{2,}', text)
+    kept = []
+    for para in paragraphs:
+        lower = para.lower()
+        hits = sum(1 for marker in _TEMPLATE_BOILERPLATE_MARKERS if marker in lower)
+        if hits >= 2:
+            continue
+        kept.append(para)
+    return "\n\n".join(kept)
+
+
 def _strip_latex_wrappers(text: str) -> str:
     """Strip out hallucinated LaTeX document wrappers from AI-generated section content."""
     if not text:
         return ""
-    
+
     # Remove \documentclass{...} or \documentclass[...]{...}
     text = re.sub(r'\\documentclass(\[[^\]]*\])?\{[^}]*\}', '', text)
-    
+
     # Remove \usepackage{...} or \usepackage[...]{...}
     text = re.sub(r'\\usepackage(\[[^\]]*\])?\{[^}]*\}', '', text)
-    
+
     # Remove \begin{document} and \end{document}
     text = re.sub(r'\\begin\{document\}', '', text)
     text = re.sub(r'\\end\{document\}', '', text)
-    
+
     # Remove \begin{abstract} and \end{abstract} (prevent double wrapping)
     text = re.sub(r'\\begin\{abstract\}', '', text)
     text = re.sub(r'\\end\{abstract\}', '', text)
-    
+
     # Remove keywords environments (prevent double wrapping)
     text = re.sub(r'\\begin\{keywords\}', '', text)
     text = re.sub(r'\\end\{keywords\}', '', text)
     text = re.sub(r'\\begin\{IEEEkeywords\}', '', text)
     text = re.sub(r'\\end\{IEEEkeywords\}', '', text)
-    
+
     # Remove \section{...} tags that the AI hallucinates, as we inject our own
     text = re.sub(r'\\section\{[^\}]*\}', '', text)
-    
+
+    text = _strip_template_boilerplate(text)
+
     # Strip any leading/trailing whitespace that might be left over
     return text.strip()
 

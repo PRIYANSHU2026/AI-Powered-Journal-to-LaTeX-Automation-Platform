@@ -43,6 +43,24 @@ router = APIRouter()
 # in generate_latex_stream below.
 GENERATION_COMPLETE_SENTINEL = "\n% ---AUTOLATEX-GENERATION-COMPLETE---"
 
+# Appended to the per-section AI-reformat system prompt only for reasoning-
+# capable models (see _is_reasoning_model in generate_latex_stream) — a
+# more capable model can reliably follow more nuanced constraints than a
+# short, simple instruction set, so it gets these on top of the base
+# prompt rather than instead of it. Directly motivated by real leaks
+# observed in a generated document: the model reproducing a publisher's
+# own leftover template-instruction boilerplate (e.g. IEEE's "template
+# text must be removed before submission" reminder, present verbatim in
+# the source draft) as if it were paper content, since nothing else in
+# the pipeline recognizes that text as not-real-content.
+_REASONING_TIER_ADDENDUM = """
+
+ADDITIONAL INSTRUCTIONS FOR HIGH-CAPABILITY MODELS:
+- Preserve the exact order and sequence of all content exactly as given — never reorder, merge, split, or reorganize paragraphs, lists, or ideas for "better flow".
+- Figures, tables, and equations are placed automatically elsewhere in the pipeline based on their real position in the source document — never mention, describe, or imply where any figure/table/equation "should" go, and never invent placement instructions of your own.
+- If the input text contains generic template instructions, publisher boilerplate, or meta-commentary about the template itself rather than the author's actual research content — for example "template text must be removed before submission", "this is guidance text for composing your paper", "failure to remove template text may result in..." — OMIT that text entirely. It is not part of the paper and must never appear in your output.
+- Do not add your own commentary, summaries, section headers, or explanations beyond directly reformatting the given text."""
+
 TEMPLATE_CONFIGS = {
     "ieee": IEEE_CONFIG,
     "springer": SPRINGER_CONFIG,
@@ -62,31 +80,71 @@ def _sanitize_ai_output(text: str) -> str:
     if not text:
         return ""
     
+    # Strip <think>...</think> reasoning blocks a "thinking"/reasoning model
+    # (e.g. DeepSeek-R1 distills) can emit before its real answer, in case
+    # the provider doesn't already strip them. Non-greedy + DOTALL so it
+    # doesn't eat past the first closing tag into real content.
+    text = _re.sub(r'<think>.*?</think>', '', text, flags=_re.DOTALL | _re.IGNORECASE)
+
     # Strip document wrappers
     text = _re.sub(r'\\documentclass(\[[^\]]*\])?\{[^}]*\}', '', text)
     text = _re.sub(r'\\usepackage(\[[^\]]*\])?\{[^}]*\}', '', text)
     text = _re.sub(r'\\begin\{document\}', '', text)
     text = _re.sub(r'\\end\{document\}', '', text)
-    
+
     # Strip optional parameters from lists (e.g. \begin{enumerate}[left])
     text = _re.sub(r'\\begin\{(itemize|enumerate)\}\[.*?\]', r'\\begin{\1}', text)
-    
+
     # Strip hallucinated python-style pseudocode commands. \if/\else/\fi are
     # deliberately excluded — those are core TeX conditional primitives, and
     # stripping a \fi anywhere leaves any \iffalse without its closing tag,
     # an unrecoverable "Incomplete \iffalse ... Emergency stop" compile crash.
     text = _re.sub(r'\\(load|print|new)\b', r'\1', text)
-    
-    # Strip conversational filler
-    text = _re.sub(r"^(?:Here is|I'll reconstruct|Please note|Please let me know|Sure).*?\n", "", text, flags=_re.MULTILINE | _re.IGNORECASE)
-    
+
+    # Strip conversational filler. This used to only match a narrow, exact
+    # phrase list ("Here is", "Sure", ...) at the very start of the text —
+    # real models paraphrase constantly ("Heres the reconstructed...",
+    # "Here you go", "I've reformatted...") and also add a CLOSING remark
+    # after the content ("This structured reconstruction maintains..."),
+    # neither of which the old check caught, so both leaked straight into
+    # the final document. This is intentionally broader: any line at the
+    # very start or very end of the text that reads like the model talking
+    # ABOUT its output rather than being LaTeX content itself, plus any
+    # standalone "—"/"--"/"***" line the model uses as its own visual
+    # section divider around that commentary.
+    lines = text.split("\n")
+    _META_LINE_RE = _re.compile(
+        r"^\s*(?:here'?s?\b|here is\b|here you go\b|i'?ll\b|i'?ve\b|i have\b|sure[,.]?$|"
+        r"please note\b|please let me know\b|note:|this (?:structured )?(?:reconstruction|reformatting|"
+        r"version|output|result)\b.*(?:maintains|preserves|follows|uses)\b)",
+        _re.IGNORECASE,
+    )
+    _DIVIDER_LINE_RE = _re.compile(r"^\s*(?:-{2,}|—+|\*{3,})\s*$")
+    def _is_skippable(line):
+        return line.strip() == "" or _META_LINE_RE.match(line) or _DIVIDER_LINE_RE.match(line)
+    # Blank lines are included in what gets skipped so this can see PAST a
+    # blank line separating a meta/divider line from the real content that
+    # follows (or precedes) it -- e.g. "Heres the reconstructed...\n\n---\n\nActual content".
+    while lines and _is_skippable(lines[0]):
+        lines.pop(0)
+    while lines and _is_skippable(lines[-1]):
+        lines.pop()
+    text = "\n".join(lines)
+
     # Strip section/subsection headers (system adds these)
     text = _re.sub(r'\\section\*?\{[^}]*\}', '', text)
     text = _re.sub(r'\\subsection\*?\{[^}]*\}', '', text)
-    
+
     # Strip markdown code fences
     text = _re.sub(r'```(?:latex|tex)?\s*', '', text)
     text = _re.sub(r'```\s*$', '', text, flags=_re.MULTILINE)
+
+    # Convert literal markdown emphasis to real LaTeX — the system prompt
+    # says "use \textbf and \textit", but a model still frequently reaches
+    # for markdown syntax instead, which then prints as literal asterisks
+    # in the compiled PDF rather than being interpreted as formatting.
+    text = _re.sub(r'\*\*(.+?)\*\*', r'\\textbf{\1}', text)
+    text = _re.sub(r'(?<!\*)\*([^*\n]+?)\*(?!\*)', r'\\textit{\1}', text)
     
     # Strip hallucinated table/figure/equation environments AND THEIR CONTENTS
     text = _re.sub(r'\\begin\{table\*?\}.*?\\end\{table\*?\}', '', text, flags=_re.DOTALL)
@@ -589,6 +647,7 @@ async def generate_latex_stream(
     4. Stream the finished code back to the editor progressively.
     """
     from app.ai.ollama_provider import OllamaProvider
+    from app.ai.model_router import model_router
     from app.services.template_filler import fill_template
     from app.models.template import Template
     from sqlalchemy.future import select
@@ -607,6 +666,23 @@ async def generate_latex_stream(
 
     SECTIONS_TO_AI_FORMAT = {"introduction", "literature_review", "methodology", "experimental_setup", "results", "discussion", "conclusion", "future_work"}
 
+    # This whole per-section AI-reformat loop previously applied the exact
+    # same fixed input-length cap, context window, and output budget
+    # regardless of which model was selected — a genuinely reasoning-
+    # capable, long-context model (e.g. deepseek-r1) got treated identically
+    # to a 1B lightweight one, so selecting it changed nothing about the
+    # result. Detect it once here and size the per-section call accordingly;
+    # the deterministic assembly (fill_template, figure/table/equation
+    # placement) stays IDENTICAL either way — only how much of each
+    # section's text the model gets to see and how much room it has to
+    # respond changes, never whether figures/tables/citations/sections get
+    # placed (that safety net is model-tier-independent by design).
+    _model_profile = model_router.detect_profile(data.model_name or "")
+    _is_reasoning_model = _model_profile.reasoning_capable
+    AI_FORMAT_MAX_TOKENS = 8000 if _is_reasoning_model else 6000
+    AI_FORMAT_NUM_CTX = 32768 if _is_reasoning_model else 16384
+    AI_FORMAT_MAX_INPUT_CHARS = 32000 if _is_reasoning_model else 12000
+
     async def event_generator():
         provider = OllamaProvider()
         ollama_available = await provider.is_available()
@@ -615,7 +691,11 @@ async def generate_latex_stream(
         yield f"% AI GENERATE STARTED\n"
         yield f"% Template: {template_type}\n"
         yield f"% Model: {data.model_name or 'auto'}\n"
-        yield f"% Ollama: {'available' if ollama_available else 'not available (using plain text)'}\n\n"
+        yield f"% Ollama: {'available' if ollama_available else 'not available (using plain text)'}\n"
+        yield (
+            f"% Pipeline tier: {'Reasoning (larger per-section context/output budget)' if _is_reasoning_model else 'Lightweight'}"
+            f" — sections up to {AI_FORMAT_MAX_INPUT_CHARS} chars get AI polish\n\n"
+        )
 
         formatted_sections_json = dict(sections_json)
         formatted_sections = [dict(s) for s in sections]
@@ -768,6 +848,8 @@ The uploaded draft is the source of truth. Never rewrite, summarize, expand, com
 CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is...'). NO markdown blocks (do not wrap in ```latex). Use only \\textbf and \\textit."""
                     else:
                         system_prompt = "You are an Academic LaTeX Reconstruction Engine.\nFormat raw text into formal LaTeX body text. NO preamble, NO documentclass. Use \\textbf and \\textit. No Markdown blocks."
+                    if _is_reasoning_model:
+                        system_prompt += _REASONING_TIER_ADDENDUM
                     # A section longer than this was previously silently
                     # truncated to content[:4000] before being sent for
                     # reformatting — the AI would faithfully reformat just
@@ -780,8 +862,11 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
                     # (deterministically, via fill_template's escaping)
                     # with no AI polish, which is strictly better than a
                     # confident-looking but silently incomplete rewrite.
-                    MAX_AI_FORMAT_INPUT_CHARS = 12000
-                    if len(content) > MAX_AI_FORMAT_INPUT_CHARS:
+                    # The cap itself is model-tier-aware (AI_FORMAT_MAX_INPUT_CHARS,
+                    # computed above from model_router) — a reasoning/long-
+                    # context model gets a much higher ceiling before this
+                    # skip kicks in at all.
+                    if len(content) > AI_FORMAT_MAX_INPUT_CHARS:
                         logger.warning(f"Section {sec_type} too long ({len(content)} chars) for AI reformat — using raw content unmodified.")
                         yield "skipped (too long)\n"
                         formatted_sections[i]["content"] = content
@@ -790,7 +875,7 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
                     try:
                         task = asyncio.create_task(provider.generate(
                             prompt=prompt, system_prompt=system_prompt, temperature=0.15,
-                            max_tokens=6000, model_name=data.model_name, num_ctx=16384,
+                            max_tokens=AI_FORMAT_MAX_TOKENS, model_name=data.model_name, num_ctx=AI_FORMAT_NUM_CTX,
                         ))
                         while not task.done():
                             _, pending = await asyncio.wait([task], timeout=2.0)
@@ -1051,10 +1136,17 @@ async def compile_latex(
         # Last-resort sanitization: fix environment mismatches, strip tabular from authors, Unicode conversion
         latex_content = _sanitize_final_latex(latex_content)
         
-        # DEBUG: Dump the latex content to a file for inspection
+        # DEBUG: Dump the latex content to a file for inspection.
+        # encoding='utf-8' is required explicitly -- without it, open() on
+        # Windows defaults to the system's active code page (commonly
+        # cp1252), which raises UnicodeEncodeError the moment latex_content
+        # contains any character outside that codepage (e.g. an en-dash,
+        # a math symbol, a non-Latin author name) -- exactly the crash this
+        # was hit by. Mac/Linux default to UTF-8, so this went unnoticed
+        # until testing on Windows.
         import os
         os.makedirs("scratch", exist_ok=True)
-        with open("scratch/failed.tex", "w") as f:
+        with open("scratch/failed.tex", "w", encoding="utf-8") as f:
             f.write(latex_content)
             
         # Compile

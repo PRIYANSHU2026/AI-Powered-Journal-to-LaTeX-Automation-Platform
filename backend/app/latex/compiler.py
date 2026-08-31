@@ -80,10 +80,16 @@ class LatexCompiler:
         try:
             tex_path = os.path.join(work_dir, "main.tex")
 
-            # Write references.bib if provided
+            # Write references.bib if provided. encoding='utf-8' is required
+            # explicitly everywhere in this file -- Windows' open() defaults
+            # to the system's active code page (commonly cp1252) rather than
+            # UTF-8, which raises UnicodeEncodeError the moment the content
+            # has a character outside that codepage (a math symbol, an
+            # en-dash, a non-Latin name) -- invisible on Mac/Linux, whose
+            # default IS UTF-8, until tested on Windows.
             if bibtex_content:
                 bib_path = os.path.join(work_dir, "references.bib")
-                with open(bib_path, "w") as f:
+                with open(bib_path, "w", encoding="utf-8") as f:
                     f.write(bibtex_content)
 
             # Copy template files (e.g. .cls, .sty, .bst) if custom template is used
@@ -166,7 +172,7 @@ class LatexCompiler:
             latex_content = re.sub(r'\\includegraphics(?:\[(.*?)\])?\{(.*?)\}', replace_missing_graphics, latex_content)
             
             # Write main.tex with missing images commented out
-            with open(tex_path, "w") as f:
+            with open(tex_path, "w", encoding="utf-8") as f:
                 f.write(latex_content)
 
             # Run compilation pipeline: pdflatex -> bibtex -> pdflatex -> pdflatex
@@ -225,12 +231,12 @@ class LatexCompiler:
         
         try:
             tex_path = os.path.join(work_dir, "main.tex")
-            with open(tex_path, "w") as f:
+            with open(tex_path, "w", encoding="utf-8") as f:
                 f.write(latex_content)
 
             if bibtex_content:
                 bib_path = os.path.join(work_dir, "references.bib")
-                with open(bib_path, "w") as f:
+                with open(bib_path, "w", encoding="utf-8") as f:
                     f.write(bibtex_content)
 
             # Copy template files (e.g. .cls, .sty, .bst) if custom template is used
@@ -339,12 +345,12 @@ class LatexCompiler:
 \\newcommand{{\\revised}}[1]{{}}
 \\newcommand{{\\accepted}}[1]{{}}
 """
-                with open(os.path.join(target_dir, f"{cls_name}.cls"), "w") as f:
+                with open(os.path.join(target_dir, f"{cls_name}.cls"), "w", encoding="utf-8") as f:
                     f.write(dummy_cls)
-                    
+
             def _generate_dummy_sty(sty_name: str, target_dir: str):
                 dummy_sty = f"\\ProvidesPackage{{{sty_name}}}[2025/01/01 Dummy package fallback]\n"
-                with open(os.path.join(target_dir, f"{sty_name}.sty"), "w") as f:
+                with open(os.path.join(target_dir, f"{sty_name}.sty"), "w", encoding="utf-8") as f:
                     f.write(dummy_sty)
 
             max_retries = 3
@@ -353,6 +359,8 @@ class LatexCompiler:
                     [tectonic_cmd, "-X", "compile", "-Z", "continue-on-errors", "main.tex"],
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=120,
                     cwd=work_dir,
                 )
@@ -405,6 +413,8 @@ class LatexCompiler:
                 ],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=60,
                 cwd=work_dir,
             )
@@ -426,6 +436,8 @@ class LatexCompiler:
                 [self.bibtex_cmd, "main"],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=30,
                 cwd=work_dir,
             )

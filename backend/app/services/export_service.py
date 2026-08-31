@@ -39,8 +39,12 @@ class ExportService:
             shutil.copy2(source_path, file_path)
             file_size = os.path.getsize(file_path)
         elif content:
-            mode = "wb" if isinstance(content, bytes) else "w"
-            with open(file_path, mode) as f:
+            is_binary = isinstance(content, bytes)
+            mode = "wb" if is_binary else "w"
+            # encoding is only valid for text mode -- passing it alongside
+            # "wb" raises ValueError, so it's conditional here rather than
+            # always-on like the other fixes in this pass.
+            with open(file_path, mode, encoding=None if is_binary else "utf-8") as f:
                 f.write(content)
             file_size = os.path.getsize(file_path)
 
