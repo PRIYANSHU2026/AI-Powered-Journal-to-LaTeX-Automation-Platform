@@ -1,6 +1,7 @@
 """Intelligent agents for verifying and formatting specific LaTeX components based on a Template Knowledge Graph."""
 
 import logging
+import re
 from app.ai.ollama_provider import OllamaProvider
 
 logger = logging.getLogger(__name__)
@@ -11,6 +12,51 @@ def _get_rules(kg: dict) -> dict:
     return kg.get("llm_extracted_rules", {})
 
 
+def _escape_latex_text(text: str) -> str:
+    """Minimal LaTeX special-character escaping for raw fallback text
+    (Ollama unavailable/failed/hallucinated, so this is going into the
+    document completely unprocessed). Without this, a perfectly ordinary
+    "&"/"%"/"_" in an email address or department name -- e.g.
+    nomails1337@gmail.com already needs its "_" escaped the moment one
+    appears -- breaks compilation outright.
+    """
+    if not text:
+        return ""
+    for ch, esc in (('\\', '\\textbackslash{}'), ('&', '\\&'), ('%', '\\%'),
+                     ('#', '\\#'), ('_', '\\_'), ('{', '\\{'), ('}', '\\}'),
+                     ('~', '\\textasciitilde{}'), ('^', '\\textasciicircum{}')):
+        text = text.replace(ch, esc)
+    return text
+
+
+def _safe_command_arg(text: str) -> str:
+    """Make raw text safe to sit inside a LaTeX command's {...} argument as
+    a last-resort fallback -- e.g. \\author{...} or \\affiliation{...}.
+    Unlike an environment (\\begin{abstract}...\\end{abstract}), a command
+    ARGUMENT cannot contain a blank-line paragraph break; extraction
+    commonly hands back multiple authors/departments/affiliations already
+    joined with blank lines (mirroring how other multi-item content is
+    joined elsewhere in this pipeline), and substituting that directly
+    into \\author{{blob}} produced exactly "Paragraph ended before
+    \\affiliation was complete." Collapses blank-line breaks into an
+    explicit, valid LaTeX line break instead of leaving them as literal
+    blank lines, then applies the same special-character escaping.
+    """
+    if not text:
+        return ""
+    # Escape each blank-line-separated segment BEFORE joining them with the
+    # literal LaTeX line-break marker -- escaping the other way around
+    # (join first, escape the whole result after) would also catch and
+    # mangle the "\\" marker just inserted, since _escape_latex_text has no
+    # way to tell it apart from a stray backslash in the original text.
+    segments = re.split(r'\n\s*\n+', text.strip())
+    escaped_segments = []
+    for seg in segments:
+        seg = re.sub(r'\s*\n\s*', ' ', seg)  # remaining single newlines -> space
+        escaped_segments.append(_escape_latex_text(seg))
+    return ' \\\\ '.join(escaped_segments)
+
+
 async def verify_title_format(title: str, kg: dict, model_name: str | None = None) -> str:
     rules = _get_rules(kg).get("heading_styles", "Use standard \\title{}")
     system = f"""You are a LaTeX Title Formatting Agent.
@@ -19,17 +65,17 @@ Return ONLY the exact LaTeX code for the title (e.g. \\title{{My Title}}). Do no
     
     provider = OllamaProvider()
     if not await provider.is_available():
-        return f"\\title{{{title}}}"
-        
+        return f"\\title{{{_safe_command_arg(title)}}}"
+
     try:
         response = await provider.generate(prompt=title, system_prompt=system, temperature=0.1, max_tokens=200, model_name=model_name)
         if _is_hallucinated(response, title):
             logger.warning("Title agent hallucinated. Falling back to raw text.")
-            return f"\\title{{{title}}}"
+            return f"\\title{{{_safe_command_arg(title)}}}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Title agent failed: {e}")
-        return f"\\title{{{title}}}"
+        return f"\\title{{{_safe_command_arg(title)}}}"
 
 
 async def verify_author_format(authors: str, kg: dict, model_name: str | None = None) -> str:
@@ -43,17 +89,17 @@ Return ONLY the exact LaTeX code (e.g. \\author{{...}} or \\IEEEauthorblockN{{..
     
     provider = OllamaProvider()
     if not await provider.is_available():
-        return f"\\author{{{authors}}}"
-        
+        return f"\\author{{{_safe_command_arg(authors)}}}"
+
     try:
         response = await provider.generate(prompt=authors, system_prompt=system, temperature=0.1, max_tokens=500, model_name=model_name)
         if _is_hallucinated(response, authors):
             logger.warning("Author agent hallucinated. Falling back to raw text.")
-            return f"\\author{{{authors}}}"
+            return f"\\author{{{_safe_command_arg(authors)}}}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Author agent failed: {e}")
-        return f"\\author{{{authors}}}"
+        return f"\\author{{{_safe_command_arg(authors)}}}"
 
 
 async def verify_abstract_format(abstract: str, kg: dict, model_name: str | None = None) -> str:
@@ -63,18 +109,22 @@ Format the provided abstract text according to these template rules: {rules}
 Return ONLY the exact LaTeX code including the abstract environment. Do not include explanations."""
     
     provider = OllamaProvider()
+    # \begin{abstract}...\end{abstract} is an ENVIRONMENT, not a command
+    # argument -- a blank-line paragraph break inside it is structurally
+    # fine (unlike \author{}/\title{}), so only special-character escaping
+    # is needed here, via _escape_latex_text rather than _safe_command_arg.
     if not await provider.is_available():
-        return f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}"
-        
+        return f"\\begin{{abstract}}\n{_escape_latex_text(abstract)}\n\\end{{abstract}}"
+
     try:
         response = await provider.generate(prompt=abstract, system_prompt=system, temperature=0.1, max_tokens=1000, model_name=model_name)
         if _is_hallucinated(response, abstract):
             logger.warning("Abstract agent hallucinated. Falling back to raw text.")
-            return f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}"
+            return f"\\begin{{abstract}}\n{_escape_latex_text(abstract)}\n\\end{{abstract}}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Abstract agent failed: {e}")
-        return f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}"
+        return f"\\begin{{abstract}}\n{_escape_latex_text(abstract)}\n\\end{{abstract}}"
 
 
 async def format_section(section_title: str, section_content: str, kg: dict, model_name: str | None = None) -> str:
@@ -87,19 +137,22 @@ Font Rules: {font_rules}
 Return ONLY the formatted LaTeX text. Do not include \\begin{{document}} or explanations."""
     
     provider = OllamaProvider()
+    # section_title goes inside \section{...} (a command argument, so
+    # _safe_command_arg); section_content is body text, where a blank-line
+    # paragraph break is fine structurally, so only _escape_latex_text.
     if not await provider.is_available():
-        return f"\\section{{{section_title}}}\n{section_content}"
-        
+        return f"\\section{{{_safe_command_arg(section_title)}}}\n{_escape_latex_text(section_content)}"
+
     prompt = f"Section Title: {section_title}\n\nContent:\n{section_content}"
     try:
         response = await provider.generate(prompt=prompt, system_prompt=system, temperature=0.1, max_tokens=3000, model_name=model_name)
         if _is_hallucinated(response, section_content):
             logger.warning("Section agent hallucinated. Falling back to raw text.")
-            return f"\\section{{{section_title}}}\n{section_content}"
+            return f"\\section{{{_safe_command_arg(section_title)}}}\n{_escape_latex_text(section_content)}"
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Section agent failed: {e}")
-        return f"\\section{{{section_title}}}\n{section_content}"
+        return f"\\section{{{_safe_command_arg(section_title)}}}\n{_escape_latex_text(section_content)}"
 
 
 async def format_references(references: str, kg: dict, model_name: str | None = None) -> str:
@@ -164,7 +217,6 @@ def _clean_latex(text: str) -> str:
     text = text.strip()
     
     # Strip \begin{document} and \end{document} as they should never be generated by section agents
-    import re
     text = re.sub(r'\\begin\{document\}', '', text)
     text = re.sub(r'\\end\{document\}', '', text)
         

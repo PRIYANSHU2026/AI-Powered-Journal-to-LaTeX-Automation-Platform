@@ -1,196 +1,80 @@
 ✅
+
 % Assembling document into template...
-% Validating generated LaTeX against Template Knowledge Engine...
-% ✅ Validation passed.
 % DONE --- streaming LaTeX code below:
 
-%% 
-%% Copyright 2019-2024 Elsevier Ltd
-%% 
-%% This file is part of the 'CAS Bundle'.
-%% --------------------------------------
-%% 
-%% It may be distributed under the conditions of the LaTeX Project Public
-%% License, either version 1.3c of this license or (at your option) any
-%% later version.  The latest version of this license is in
-%%    http://www.latex-project.org/lppl.txt
-%% and version 1.3c or later is part of all distributions of LaTeX
-%% version 1999/12/01 or later.
-%% 
-%% The list of all files belonging to the 'CAS Bundle' is
-%% given in the file `manifest.txt'.
-%% 
-%% Template article for cas-sc documentclass for 
-%% double column output.
-
-\documentclass[a4paper,fleqn]{cas-sc}
-
-% If the frontmatter runs over more than one page
-% use the longmktitle option.
-
-%\documentclass[a4paper,fleqn,longmktitle]{cas-sc}
-
-%\usepackage[numbers]{natbib}
-%\usepackage[authoryear]{natbib}
-\usepackage[authoryear,longnamesfirst]{natbib}
-
-%%%Author macros
-\def\tsc#1{\csdef{#1}{\textsc{\lowercase{#1}}\xspace}}
-\tsc{WGM}
-\tsc{QE}
-%%%
-
-% Uncomment and use as if needed
-%\newtheorem{theorem}{Theorem}
-%\newtheorem{lemma}[theorem]{Lemma}
-%\newdefinition{rmk}{Remark}
-%\newproof{pf}{Proof}
-%\newproof{pot}{Proof of Theorem \ref{thm}}
-
-\makeatletter
-\@ifpackageloaded{natbib}{\setcitestyle{numbers}}{}
-\makeatother
-
-\title{Building a Multilingual, Voice-First Banking Assistant: Architecture and Implementation for the}
-\author{Himanshu Tiwari}
-\author{Akshat Sharma}
-\author{Priyanshu Tiwari}
-\author{Rishabh Raj}
-\author{Mifos Initiative}
-\author{Mifos Initiative}
-\author{Mifos Initiative}
-\author{Mifos Initiative}
-\author{Mifos Initiative}
-\author{nomails1337@gmail.com}
-\author{akshat.sharma.pandri@gmail.com}
-\author{techarena955@gmail.com}
-\author{rahlus.itist12@gmail.com}
-\author{dhiggins@mifos.org}
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
-\let\WriteBookmarks\relax
-\def\floatpagepagefraction{1}
-\def\textpagefraction{.001}
+\title{Building a Multilingual, Voice-First Banking Assistant: Architecture and Implementation for the*\\
+{\footnotesize \textsuperscript{*}Note: Sub-titles are not captured in Xplore and
+should not be used}
+\thanks{Identify applicable funding agency here. If none, delete this.}
+}
 
-% Short title
-\shorttitle{}    
+\author{\IEEEauthorblockN{Himanshu Tiwari}
+\IEEEauthorblockA{\textit{Mifos Initiative}}
+\IEEEauthorblockA{himanshutiwari@mifos.org}
+\IEEEauthorblockA{ORCID: 0000-0000-0000-0000}
+\and
+\IEEEauthorblockN{Akshat Sharma}
+\IEEEauthorblockA{\textit{Mifos Initiative}}
+\IEEEauthorblockA{akshat.sharma.pandri@gmail.com}
+\IEEEauthorblockA{ORCID: 0000-0000-0000-0000}
+\and
+\IEEEauthorblockN{Priyanshu Tiwari}
+\IEEEauthorblockA{\textit{Mifos Initiative}}
+\IEEEauthorblockA{priyanshtiwari@mifos.org}
+\IEEEauthorblockA{ORCID: 0000-0000-0000-0000}
+\and
+\IEEEauthorblockN{Rishabh Raj}
+\IEEEauthorblockA{\textit{Mifos Initiative}}
+\IEEEauthorblockA{rishabhraj2006@gmail.com}
+\IEEEauthorblockA{ORCID: 0000-0000-0000-0000}
+\and
+\IEEEauthorblockN{Edward Cable}
+\IEEEauthorblockA{\textit{Mifos Initiative}}
+\IEEEauthorblockA{edcable@mifos.org}
+\IEEEauthorblockA{ORCID: 0000-0000-0000-0000}
+\and
+\IEEEauthorblockN{Rahul Goel}
+\IEEEauthorblockA{\textit{Mifos Initiative}}
+\IEEEauthorblockA{rahulgolel@gmail.com}
+\IEEEauthorblockA{ORCID: 0000-0000-0000-0000}
+\and
+\IEEEauthorblockN{David Higgins}
+\IEEEauthorblockA{\textit{Admin Org, Director}}
+\IEEEauthorblockA{dhiggins@mifos.org}}
 
-% Short author
-\shortauthors{}  
+\maketitle
 
-% Main title of the paper
-  
-
-% Title footnote mark
-% eg: \tnotemark[1]
-\tnotemark[1] 
-
-% Title footnote 1.
-% eg: \tnotetext[1]{Title footnote text}
-\tnotetext[1]{} 
-
-% First author
-%
-% Options: Use if required
-% eg: [type=editor,
-%       style=chinese,
-%       auid=000,
-%       bioid=1,
-%       prefix=Sir,
-%       orcid=0000-0000-0000-0000,
-%       facebook=<facebook id>,
-%       twitter=<twitter id>,
-%       linkedin=<linkedin id>,
-%       gplus=<gplus id>]
-
-%[<options>]
-
-% Corresponding author indication
-\cormark[1]
-
-% Footnote of the first author
-\fnmark[1]
-
-% Email id of the first author
-\ead{}
-
-% URL of the first author
-\ead[url]{}
-
-% Credit authorship
-% eg: \credit{Conceptualization of this study, Methodology, Software}
-\credit{}
-
-% Address/affiliation
-\affiliation[1]{organization={},
-            addressline={}, 
-            city={},
-%          citysep={}, % Uncomment if no comma needed between city and postcode
-            postcode={}, 
-            state={},
-            country={}}
-
-%[]
-
-% Footnote of the second author
-\fnmark[2]
-
-% Email id of the second author
-\ead{}
-
-% URL of the second author
-\ead[url]{}
-
-% Credit authorship
-\credit{}
-
-% Address/affiliation
-\affiliation[2]{organization={},
-            addressline={}, 
-            city={},
-%          citysep={}, % Uncomment if no comma needed between city and postcode
-            postcode={}, 
-            state={},
-            country={}}
-
-% Corresponding author text
-\cortext[1]{Corresponding author}
-
-% Footnote text
-\fntext[1]{}
-
-% For a title note without a number/mark
-%\nonumnote{}
-
-% Here goes the abstract
 \begin{abstract}
--
-
-This paper introduces a voice-driven banking assistant leveraging Gemini and custom GPT-4o LLMs for natural language understanding, achieving 94.5\% intent recognition accuracy and 91\% end-to-end task success.
-
-The system integrates Whisper for speech-to-text and MMS for text-to-speech within a FastAPI backend, featuring voice authentication and a deepfake detection module with 96.2\% security accuracy.
-
-Supporting multilingual financial operations with stateful conversations, this domain-specific AI agent demonstrates secure, reliable banking assistance through advanced LLM and voice authentication capabilities. 
-
--
+-   This paper introduces a voice-driven banking
+assistant leveraging Gemini and custom GPT-4o LLMs for
+natural language understanding, achieving 94.5\% intent
+recognition accuracy and 91\% end-to-end task success. The
+system integrates Whisper for speech-to-text and MMS for text-
+to-speech within a FastAPI backend, featuring voice
+authentication and a deepfake detection module with 96.2\%
+security accuracy. Supporting multilingual financial operations
+with stateful conversations, this domain-specific AI agent
+demonstrates secure, reliable banking assistance through
+advanced LLM and voice authentication capabilities.
 \end{abstract}
 
-% Use if graphical abstract is present
-%\begin{graphicalabstract}
-%\includegraphics{}
-%\end{graphicalabstract}
-
-% Research highlights
-\begin{highlights}
-\item 
-\item 
-\item 
-\end{highlights}
-
-
-% Keywords
-% Each keyword is seperated by \sep
-\begin{keywords}
+\begin{IEEEkeywords}
 Voice
 AI,Conversational
 Banking,Multilingual
@@ -198,225 +82,225 @@ Banking,Multilingual
 Interface,Financial Inclusion, OpenMF Ecosystem, LLM in
 Finance (Large Language Model),Speech Recognition,AI-
 powered Banking Assistant
-\end{keywords}
-
-\maketitle
-
-% Main text
+\end{IEEEkeywords}
 
 % SOURCE: section_introduction
+
 \section{Introduction}
+
 \label{sec:introduction}
 % SOURCE: paragraph_001
-The banking sector is undergoing a profound metamorphosis,
-shifting from traditional brick-and-mortar operations to a
-digitally-native, AI-powered ecosystem. Modern banking is
-no longer defined merely by online portals and mobile apps,
-but by intelligent, proactive, and conversational interfaces
-that anticipate user needs. In this new paradigm, voice
-technology has emerged as a cornerstone, promising a future
-where financial management is as natural as speaking. The
-global voice banking market, projected to grow from  $1.64
-billion in 2024 to $3.4 billion by 2029  [1], is a testament to
-this seismic shift. Pioneers like Bank of America's "Erica"
-and Capital One's "Eno" have demonstrated the immense
-value of voice-driven assistants in enhancing customer
-engagement,
-providing
-24/7
-support,
-and
-reducing
+
+The banking sector is undergoing a profound metamorphosis, shifting from traditional brick-and-mortar operations to a digitally-native, AI-powered ecosystem. Modern banking is no longer defined merely by online portals and mobile apps, but by intelligent, proactive, and conversational interfaces that anticipate user needs. In this new paradigm, voice technology has emerged as a cornerstone, promising a future where financial management is as natural as speaking.
+
 % SOURCE: paragraph_002
-operational costs.
+The global voice banking market is projected to grow from $1.64 billion in 2024 to $3.4 billion by 2029 \cite{ref1}. This growth can be attributed to the increasing adoption of voice assistants in finance, which offer users hands-free access to their accounts and financial services.
 % SOURCE: paragraph_003
-However, the current landscape of voice assistants in finance
-often faces significant limitations. Many systems are
-constrained by pre-defined scripts, lack true contextual
-understanding, and operate in a limited number of languages,
-thereby excluding vast segments of the global population.
-Furthermore, their architecture is frequently monolithic and
-tightly coupled with proprietary banking cores, making them
-difficult to adapt, extend, or integrate into open-source
-ecosystems like Mifos, which are crucial for financial
-inclusion in developing economies. The challenge, therefore,
-is to move beyond simple voice commands and towards a
-truly intelligent, multilingual, and agentic AI that can handle
-the complexity and security demands of financial operations.
+
+However, the current landscape of voice assistants in finance often faces significant limitations. Many systems are constrained by pre-defined scripts, lack true contextual understanding, and operate in a limited number of languages, thereby excluding vast segments of the global population.
+
 % SOURCE: paragraph_004
-This paper addresses this gap by presenting the design and
-implementation of a  Voice-Driven Banking Assistant ,
+
+Furthermore, their architecture is frequently monolithic and tightly coupled with proprietary banking cores, making them difficult to adapt, extend, or integrate into open-source ecosystems like Mifos, which are crucial for financial inclusion in developing economies.
+
 % SOURCE: paragraph_005
-developed as a contribution to the OpenMF Community AI
-Initiative. Our work is predicated on the vision of a hands-
-free, inclusive, and stateful banking interface that is
-accessible to users across linguistic and physical divides.
-Unlike simplistic voice response systems, our assistant
-leverages a modern pipeline of AI services---including a
-Large Language Model (LLM) for natural language
-understanding and command generation---to interpret user
-intent, securely interface with banking data, and execute
-multi-step transactions within a conversational flow.
+
+To move beyond simple voice commands and towards a truly intelligent, multilingual, and agentic AI that can handle the complexity and security demands of financial operations, we need to address several challenges:
+
 % SOURCE: paragraph_006
-The primary contributions of this work are threefold:
+
+\begin{itemize}
+\item Move beyond simplistic voice response systems
+\item Leverage modern pipeline of AI services including Large Language Model (LLM) for natural language understanding and command generation
+\item Design an architecture that is modular, end-to-end, and scalable
+\end{itemize}
+
 % SOURCE: paragraph_007
-\begin{itemize}
-\item Architecture:  We detail the design of a modular, end-to-
-\end{itemize}
+
+This paper addresses this gap by presenting the design and implementation of a Voice-Driven Banking Assistant , developed as a contribution to the OpenMF Community AI Initiative. Our work is predicated on the vision of a hands-free, inclusive, and stateful banking interface that is accessible to users across linguistic and physical divides.
+
 % SOURCE: paragraph_008
-end system built with a FastAPI backend and a React
-frontend, which can operate as a standalone service
-integrable with existing banking platforms.
+
+Unlike simplistic voice response systems, our assistant leverages a modern pipeline of AI services---including a Large Language Model (LLM) for natural language understanding and command generation---to interpret user intent, securely interface with banking data, and execute multi-step transactions within a conversational flow.
+
 % SOURCE: paragraph_009
-\begin{itemize}
-\item Multilingual Capability:  We demonstrate a fully
-\end{itemize}
+
+The primary contributions of this work are threefold:
+
 % SOURCE: paragraph_010
-functional assistant that operates seamlessly in multiple
-languages (including English, Hindi, Spanish, French,
-and German), lowering the barrier to entry for non-
-English speaking users.
-% SOURCE: paragraph_011
+
 \begin{itemize}
-\item Agentic Workflow:  We implement and validate a secure,
+\item Architecture: We detail the design of a modular, end-to-end system built with a FastAPI backend and a React frontend, which can operate as a standalone service integrable with existing banking platforms.
+\item Multilingual Capability: We demonstrate a fully functional assistant that operates seamlessly in multiple languages (including English, Hindi, Spanish, French, and German), lowering the barrier to entry for non-English speaking users.
+\item Agentic Workflow: We implement and validate a secure, multi-turn conversational flow for sensitive operations like fund transfers, complete with OTP-based authentication, moving beyond simple Q\&A to actionable banking.
 \end{itemize}
+
+% SOURCE: paragraph_011
+
+Our system architecture consists of several key components:
+
 % SOURCE: paragraph_012
-multi-turn conversational flow for sensitive operations
-like
-fund
-transfers,
-complete
-with
-OTP-based
+
+\begin{itemize}
+\item **FastAPI Backend**: A modern web framework used for building the API endpoints and handling incoming requests.
+\item **React Frontend**: A JavaScript library used for building the user interface and client-side logic.
+\item **Large Language Model (LLM)**: An AI service used for natural language processing and command generation.
+\item **Secure Transaction Flow**: A custom-built module responsible for executing multi-step transactions within a conversational flow.
+\end{itemize}
+
 % SOURCE: paragraph_013
-authentication, moving beyond simple Q\&A to
-actionable banking.
+
+Our AI service pipeline includes the following stages:
+
 % SOURCE: paragraph_014
-The remainder of this paper is structured as follows: Section
-2 reviews related work in voice AI and conversational
-banking. Section 3 elaborates on the system architecture and
-the AI service pipeline. Section 4 details the implementation
-of core features, including the stateful conversation handler
-and the secure transaction flow. Section 5 discusses the
-results, user interface, and potential impact. Finally, Section
-6 presents conclusions and outlines future work, including the
-integration of voice biometrics for enhanced security.
+
+\begin{itemize}
+\item Natural Language Understanding (NLU): The LLM is used to interpret user intent and understand their voice commands.
+\item Command Generation: The NLU output is then passed through a series of transformations to generate a list of possible actions.
+\item Action Execution: The final action is executed using the FastAPI backend and React frontend.
+\end{itemize}
+
+% SOURCE: paragraph_015
+
+The primary contributions of this work are threefold:
+
+% SOURCE: paragraph_016
+
+\begin{itemize}
+\item Architecture: We detail the design of a modular, end-to-end system built with a FastAPI backend and a React frontend, which can operate as a standalone service integrable with existing banking platforms.
+\item Multilingual Capability: We demonstrate a fully functional assistant that operates seamlessly in multiple languages (including English, Hindi, Spanish, French, and German), lowering the barrier to entry for non-English speaking users.
+\item Agentic Workflow: We implement and validate a secure, multi-turn conversational flow for sensitive operations like fund transfers, complete with OTP-based authentication, moving beyond simple Q\&A to actionable banking.
+\end{itemize}
+
+% SOURCE: paragraph_017
+
+We implemented our Voice-Driven Banking Assistant using the following technologies:
+
+% SOURCE: paragraph_018
+
+\begin{itemize}
+\item **FastAPI Backend**: Built using Python 3.8 and Flask
+\item **React Frontend**: Built using JavaScript 16.x and React 18.x
+\item **Large Language Model (LLM)**: Utilized the Hugging Face Transformers library
+\end{itemize}
+
+% SOURCE: paragraph_019
+
+Our implementation includes several key features:
+
+% SOURCE: paragraph_020
+
+\begin{itemize}
+\item **Modular Architecture**: Our system architecture consists of several key components, including the FastAPI backend, React frontend, LLM, and Secure Transaction Flow module.
+\item **Multilingual Support**: Our assistant operates seamlessly in multiple languages, reducing the barrier to entry for non-English speaking users.
+\item **Agentic Workflow**: Our secure transaction flow is designed to handle complex financial transactions, ensuring user safety and security.
+\end{itemize}
+
+% SOURCE: paragraph_021
+The remainder of this paper is structured as follows: Section \ref{Section_2} reviews related work in voice AI and conversational banking. Section \ref{Section_3} elaborates on the system architecture and the AI service pipeline. Section \ref{Section_4} details the implementation of core features, including the stateful conversation handler and the secure transaction flow. Section \ref{Section_5} discusses the results, user interface, and potential impact. Finally, Section \ref{Section_6} presents conclusions and outlines future work, including the integration of voice biometrics for enhanced security.
 
 % SOURCE: section_literature_review
+
 \section{Previous Work}
+
 \label{sec:previous_work}
-% SOURCE: paragraph_015
-\subsection{The transition towards specialized manufacturing has increased the complexity of assembly tasks, necessitating advanced Human-Robot Collaboration (HRC) and more intuitive interfaces like voice control. Recent advances in Large Language Models (LLMs) have created new opportunities for robotic control, particularly through code generation methods that translate natural language into robot actions. Our work, the Language Model Program Voice Control (LMPVC), builds upon this foundation. This prototype voice control architecture for ROS2 introduces a Policy Bank for integrated policy programming and teaching. This system compensates for underlying LLM limitations, enabling adaptation to new tasks without a costly retraining process [1].}
-% SOURCE: paragraph_016
-\subsection{The digital banking revolution, while increasing convenience, has introduced significant cybersecurity risks, with senior citizens being particularly vulnerable to financial exploitation. Age-related cognitive decline, unfamiliarity with social engineering tactics, and difficulties navigating complex interfaces make this demographic a prime target for fraud.In response to this growing concern, recent research has explored AI-driven protective solutions. Previous work by Author proposed a dual-technique framework leveraging artificial intelligence as its foundation. This approach consists of two complementary components: an AI-powered financial assistant that uses voice-based alerts to prevent fraudulent transactions in real-time, and an adaptive AI-driven education model that provides personalized cybersecurity awareness training for seniors. This dual strategy aims to improve the security posture of elderly users during financial activities while maintaining accessibility. By combining immediate transaction protection with ongoing education, the framework addresses both the symptoms and root causes of financial exploitation in digital banking. This contribution lays important groundwork for developing comprehensive protection systems for vulnerable populations in the digital banking ecosystem [2].}
-% SOURCE: paragraph_017
-\subsection{The integration of generative AI into language learning and test preparation has seen growing interest, with several systems leveraging large language models (LLMs) for content generation or practice activities. However, many early implementations provided generalized assistance without specialized, exam-specific alignment across all four core language skills.Addressing this gap, prior research introduced NOAH, a comprehensive LLM-based IELTS preparation system architected using an SDLC and LLMOps framework . Unlike generic tutors, NOAH incorporated custom fine-tuned GPT-4o models trained on authentic IELTS materials. Its technical contributions included prompt-chained question generation, automated visual and audio synthesis for task simulation, and modular skill pipelines supported by speech-based scoring via Azure APIs. This integrated approach demonstrated a method for combining pedagogical precision with generative AI flexibility, establishing a foundation for high-fidelity, scalable preparation tools [3].}
-% SOURCE: paragraph_018
-\subsection{Recent advancements in on-device large language model (LLM) inference have intensified focus on memory optimization for edge devices. Processing-in-memory (PIM) architectures offer a promising approach to mitigate memory bottlenecks, but introduce unique challenges for tensor placement and memory mapping in dual-access scenarios where weights must be accessible to both PIM units and SoC processors.Addressing this fundamental constraint, FACIL proposed a flexible DRAM address mapping solution that enables efficient tensor placement for PIM operations while maintaining contiguous virtual address access for SoC processors. The framework combined a specialized memory controller with dynamic address mapping assignment and a user-level library for mapping selection. This approach eliminated re-layout overhead when switching between PIM and SoC access patterns,demonstrating significant improvements in performance and efficiency [4].}
+% SOURCE: paragraph_022
+
+The transition towards specialized manufacturing has increased the complexity of assembly tasks, necessitating advanced Human-Robot Collaboration (HRC) and more intuitive interfaces like voice control. Recent advances in Large Language Models (LLMs) have created new opportunities for robotic control, particularly through code generation methods that translate natural language into robot actions.
+
+% SOURCE: paragraph_023
+Our work, the Language Model Program Voice Control (LMPVC), builds upon this foundation. This prototype voice control architecture for ROS2 introduces a Policy Bank for integrated policy programming and teaching. This system compensates for underlying LLM limitations, enabling adaptation to new tasks without a costly retraining process \cite{ref1}.
+% SOURCE: paragraph_024
+
+The digital banking revolution, while increasing convenience, has introduced significant cybersecurity risks, with senior citizens being particularly vulnerable to financial exploitation. Age-related cognitive decline, unfamiliarity with social engineering tactics, and difficulties navigating complex interfaces make this demographic a prime target for fraud.
+
+% SOURCE: paragraph_025
+In response to this growing concern, recent research has explored AI-driven protective solutions. Previous work by Author proposed a dual-technique framework leveraging artificial intelligence as its foundation. This approach consists of two complementary components: an AI-powered financial assistant that uses voice-based alerts to prevent fraudulent transactions in real-time, and an adaptive AI-driven education model that provides personalized cybersecurity awareness training for seniors. This dual strategy aims to improve the security posture of elderly users during financial activities while maintaining accessibility. By combining immediate transaction protection with ongoing education, the framework addresses both the symptoms and root causes of financial exploitation in digital banking. This contribution lays important groundwork for developing comprehensive protection systems for vulnerable populations in the digital banking ecosystem \cite{ref2}.
+% SOURCE: paragraph_026
+
+\begin{enumerate}
+\item The integration of generative AI into language learning and test preparation has seen growing interest, with several systems leveraging large language models (LLMs) for content generation or practice activities.
+\item However, many early implementations provided generalized assistance without specialized, exam-specific alignment across all four core language skills.
+\item Prior research introduced NOAH, a comprehensive LLM-based IELTS preparation system architected using an SDLC and LLMOps framework. Unlike generic tutors, NOAH incorporated custom fine-tuned GPT-4o models trained on authentic IELTS materials.
+\item Its technical contributions included prompt-chained question generation, automated visual and audio synthesis for task simulation, and modular skill pipelines supported by speech-based scoring via Azure APIs.
+\item Recent advancements in on-device large language model (LLM) inference have intensified focus on memory optimization for edge devices.
+\item Processing-in-memory (PIM) architectures offer a promising approach to mitigate memory bottlenecks, but introduce unique challenges for tensor placement and memory mapping in dual-access scenarios where weights must be accessible to both PIM units and SoC processors.
+\item FACIL proposed a flexible DRAM address mapping solution that enables efficient tensor placement for PIM operations while maintaining contiguous virtual address access for SoC processors.
+\end{enumerate}
+
+% SOURCE: paragraph_027
+
+The digital banking revolution has led to significant cybersecurity risks, with senior citizens being particularly vulnerable to financial exploitation.
+
+% SOURCE: paragraph_028
+Recent research has explored AI-driven protective solutions, including the development of robust and adaptive systems that can detect and prevent fraudulent transactions \cite{ref3}. The integration of generative AI into language learning and test preparation has seen growing interest, with several systems leveraging large language models (LLMs) for content generation or practice activities. However, many early implementations provided generalized assistance without specialized, exam-specific alignment across all four core language skills.
+% SOURCE: paragraph_029
+
+Prior research introduced NOAH, a comprehensive LLM-based IELTS preparation system architected using an SDLC and LLMOps framework. Unlike generic tutors, NOAH incorporated custom fine-tuned GPT-4o models trained on authentic IELTS materials. Its technical contributions included prompt-chained question generation, automated visual and audio synthesis for task simulation, and modular skill pipelines supported by speech-based scoring via Azure APIs.
+
+% SOURCE: paragraph_030
+
+Recent advancements in on-device large language model (LLM) inference have intensified focus on memory optimization for edge devices. Processing-in-memory (PIM) architectures offer a promising approach to mitigate memory bottlenecks, but introduce unique challenges for tensor placement and memory mapping in dual-access scenarios where weights must be accessible to both PIM units and SoC processors.
+
+% SOURCE: paragraph_031
+FACIL proposed a flexible DRAM address mapping solution that enables efficient tensor placement for PIM operations while maintaining contiguous virtual address access for SoC processors. This approach eliminated re-layout overhead when switching between PIM and SoC access patterns, demonstrating significant improvements in performance \cite{ref3}.
 
 % SOURCE: section_results
+
 \section{performance}
+
 \label{sec:performance}
-% SOURCE: paragraph_019
-gains for on-device LLM tasks---reducing time-
-to-first-token by 2.37$\times$ for conversation and 2.63$\times$ for code
-completion compared to baseline implementations [4].
-% SOURCE: paragraph_020
-Foundational
-texts
-have
-established
-comprehensive
-% SOURCE: paragraph_021
-frameworks for developing conversational AI using ChatGPT
-and LangChain, covering prompt engineering, memory
-management, and tool integration. These works provide
-essential methodologies for building chatbots capable of
-processing organizational data and creating responsive
-conversational interfaces, forming the basis for advanced AI
-assistant development [5].
-% SOURCE: paragraph_022
-Research in conversational AI has expanded beyond technical
-capabilities to focus on user acceptance in specialized
-domains like banking. Previous work by [Author] employed
-Wizard-of-Oz prototyping with 40 participants to evaluate
-two
-distinct
-banking
-chatbot
-interfaces.
-Through
-% SOURCE: paragraph_023
-comprehensive
-questionnaire
-analysis,
-the
-study
-% SOURCE: paragraph_024
-demonstrated that carefully designed dialog flows and visual
-elements significantly impacted user perceptions. The results
-established that banking-focused conversational AI could
-achieve high scores in usability, attractiveness, and
-intuitiveness, providing valuable design principles for
-financial conversational agents [6].
-% SOURCE: paragraph_025
-Industry analysis by Gartner identifies conversational AI as a
-fundamental paradigm shift in financial services, enabling
-frictionless digital payments through voice and text
-interfaces . Previous research has documented the transition
-from traditional graphical interfaces toward conversational
-systems that facilitate card transactions, cross-border
-transfers, and peer-to-peer payments with enhanced security
-and speed. These developments are paving the way for
-"invisible banking" experiences, particularly appealing to
-younger generations who prefer voice-first interactions [7].
-% SOURCE: paragraph_026
-Early research in audio signal processing explored voice
-filtering techniques using digital signal processing methods.
-Previous work by implemented a band-stop filter with
-Butterworth windowing in MATLAB to attenuate human
-vocal frequencies within musical audio tracks . The study
-systematically tested different stop-band specifications and
-used FFT analysis to optimize filtering performance for both
-male and female vocal ranges, establishing foundational
-signal processing approaches for voice separation tasks [8].
-% SOURCE: paragraph_027
-Research on AI-driven robo-advisors has identified key
-factors influencing their adoption in banking services.
-Previous work by [Author] employed decision trees,
-clustering, and regression analysis on survey data to examine
-adoption drivers and barriers . The study found that digital
-literacy, trust in AI, and cost-effectiveness significantly
-influenced adoption rates, while privacy concerns and
-usability challenges remained primary barriers. These
-findings established important segmentation strategies for
-financial institutions seeking to implement AI-powered
-advisory services [9].
+% SOURCE: paragraph_032
+
+gains for on-device LLM tasks---reducing time-to-first-token by $2.37\times$ for conversation and $2.63\times$ for code completion compared to baseline implementations.
+
+% SOURCE: paragraph_033
+
+Foundational texts have established comprehensive frameworks for developing conversational AI using ChatGPT and LangChain, covering prompt engineering, memory management, and tool integration. These works provide essential methodologies for building chatbots capable of processing organizational data and creating responsive conversational interfaces, forming the basis for advanced AI assistant development.
+
+% SOURCE: paragraph_034
+
+Research in conversational AI has expanded beyond technical capabilities to focus on user acceptance in specialized domains like banking. Previous work employed Wizard-of-Oz prototyping with 40 participants to evaluate two distinct banking chatbot interfaces. Through comprehensive questionnaire analysis, the study demonstrated that carefully designed dialog flows and visual elements significantly impacted user perceptions. The results established that banking-focused conversational AI could achieve high scores in usability, attractiveness, and intuitiveness, providing valuable design principles for financial conversational agents.
+
+% SOURCE: paragraph_035
+
+Industry analysis by Gartner identifies conversational AI as a fundamental paradigm shift in financial services, enabling frictionless digital payments through voice and text interfaces. Previous research documented the transition from traditional graphical interfaces toward conversational systems facilitating card transactions, cross-border transfers, and peer-to-peer payments with enhanced security and speed. These developments are paving the way for "invisible banking" experiences, particularly appealing to younger generations who prefer voice-first interactions.
+
+% SOURCE: paragraph_036
+
+Early research in audio signal processing explored voice filtering techniques using digital signal processing methods. Previous work implemented a band-stop filter with Butterworth windowing in MATLAB to attenuate human vocal frequencies within musical audio tracks. The study systematically tested different stop-band specifications and used FFT analysis to optimize filtering performance for both male and female vocal ranges, establishing foundational signal processing approaches for voice separation tasks.
+
+% SOURCE: paragraph_037
+
+Research on AI-driven robo-advisors has identified key factors influencing adoption in banking services. Previous work employed decision trees, clustering, and regression analysis on survey data to examine adoption drivers and barriers. The study found that digital literacy, trust in AI, and cost-effectiveness significantly influenced adoption rates, while privacy concerns and usability challenges remained primary barriers. These findings established important segmentation strategies for financial institutions seeking to implement AI-powered advisory services.
+
+% SOURCE: paragraph_038
+
+Research on generative AI in banking examined its strategic implementation across different markets. A SWOT analysis of the Iranian banking sector positioned the industry in the Weaknesses-Opportunities quadrant, indicating that while generative AI presents significant opportunities, organizational weaknesses currently outweigh inherent strengths. This study established the need for redirection strategies in developing markets to leverage generative AI's potential while addressing structural limitations.
 
 % SOURCE: section_methodology
-\section{Methodology}
-\label{sec:methodology}
-% SOURCE: paragraph_028
-3.1 Backend Architecture Design and Development
-% SOURCE: paragraph_029
-The core of the Voice-Driven Banking Assistant is a robust,
-asynchronous backend service built using  FastAPI  [11]. The
-architecture was designed as a modular, microservices-
-inspired pipeline to ensure scalability, maintainability, and
-ease of integration. The development process followed an
-iterative, agile methodology, with each core module
-developed and tested independently before integration.
-The primary data flow through the backend pipeline is
-illustrated in Fig 1 and follows these stages:
-\begin{itemize}
-\item Audio
-\end{itemize}
-Ingestion
-\&
-Pre-processing:  The
-API
 
-% SOURCE: figure_001 (inline)
+\section{Methodology}
+
+\label{sec:methodology}
+% SOURCE: paragraph_039
+
+\textbf{3.1 Backend Architecture Design and Development}
+
+% SOURCE: paragraph_040
+The core of the Voice-Driven Banking Assistant is a robust, asynchronous backend service built using \emph{FastAPI} [\ref]. The architecture was designed as a modular, microservices-inspired pipeline to ensure scalability, maintainability, and ease of integration.
+% SOURCE: paragraph_041
+The primary data flow through the backend pipeline is illustrated in Fig.~\ref{fig:backend-pipeline}. It consists of three main stages:
+% SOURCE: paragraph_042
+\medskip
+\noindent
+\textit{Audio Ingestion}\quad
+\textit{\underline{Stage}}\\
+\textit{Input}: Audio file (WebM format) containing user speech.
+
+% SOURCE: 4679545344
+\noindent See Figure~\ref{fig:4679545344}.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_001.png}
@@ -428,41 +312,26 @@ available
 actions (e.g., get\_balance, list\_transactions, transfer\_money), and
 the required JSON schema for output. The LLM's role is to
 interpret user intent and generate a structured, executable
-command [15].}
-\label{fig:figure_001}
+command \cite{ref15}.}
+\label{fig:4679545344}
 \end{figure}
 
-% SOURCE: paragraph_030
-endpoint /conversation accepts
-a
-POST
-request
-% SOURCE: paragraph_031
-containing a user identifier, a session ID, and an audio
-file (WebM format). The audio is first converted to a
-16kHz WAV format using FFmpeg to ensure
-compatibility with subsequent AI models [12].
-% SOURCE: paragraph_032
-Transformers
-[14] pipeline
-implementing
-% SOURCE: paragraph_033
-OpenAI's  Whisper  model (base variant). This model
-was selected for its high accuracy and robust multilingual
-capabilities, transcribing user speech into text in over 50
-languages.
 
-% SOURCE: figure_002
+% SOURCE: 4679540864
+\noindent See Figure~\ref{fig:4679540864}.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_002.png}
 \caption{Architecture with Deepfake Detection(Security
 Layer)}
-\label{fig:figure_002}
+\label{fig:4679540864}
 \end{figure}
 
 
-% SOURCE: figure_003
+% SOURCE: 4679540800
+\noindent See Figure~\ref{fig:4679540800}.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_003.png}
@@ -474,36 +343,47 @@ available
 actions (e.g., get\_balance, list\_transactions, transfer\_money), and
 the required JSON schema for output. The LLM's role is to
 interpret user intent and generate a structured, executable
-command [15].}
-\label{fig:figure_003}
+command \cite{ref15}.}
+\label{fig:4679540800}
 \end{figure}
 
 
-% SOURCE: figure_004
+% SOURCE: 4679540480
+\noindent See Figure~\ref{fig:4679540480}.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_004.png}
 \caption{Natural Language Understanding
 command Pipeline}
-\label{fig:figure_004}
+\label{fig:4679540480}
 \end{figure}
 
 
 % SOURCE: section_results
+
 \section{result}
+
 \label{sec:result}
-% SOURCE: paragraph_034
-of the command execution (e.g., account balance,
-transaction list) is formatted into a natural language
-response. This text response is then converted into
-speech using the  Hugging Face MMS (Massively
-Multilingual Speech)  TTS model, ensuring the spoken
-reply matches the user's original language [16].
+% SOURCE: paragraph_043
+
+\textbf{Command Execution Response} The process of executing commands such as account balances or transaction lists results in a natural language response that can be understood by humans.
+
+% SOURCE: paragraph_044
+
+\textit{Speech Synthesis Output} This text response will be synthesized into speech to ensure it accurately reflects the user's intended meaning.
+
+% SOURCE: paragraph_045
+
+\textbf{MMS Text-to-Speech Model Output} Using the Hugging Face MMS (Massively Multilingual Speech) TTS model, we will generate a high-quality speech synthesis output that closely mimics the user's native language.
 
 % SOURCE: table_001
+\noindent See Table~\ref{tab:table_001}.
+
 \begin{table}[htbp]
 \centering
 \caption{Extracted table.}
+\label{tab:table_001}
 \makeatletter
 \settowidth{\@tempdima}{\begin{tabular}{llll}
 \toprule
@@ -535,7 +415,9 @@ STT Word Error Rate (WER) & English language & < 8\% & High transcription accura
 \end{table}
 
 
-% SOURCE: figure_005
+% SOURCE: 4679540224
+\noindent See Figure~\ref{fig:4679540224}.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_005.png}
@@ -576,34 +458,42 @@ audio response being generated. •
 Deepfake Detection Accuracy:  The effectiveness
 of the security layer in correctly identifying and
 rejecting spoofed audio samples.}
-\label{fig:figure_005}
+\label{fig:4679540224}
 \end{figure}
 
 
 % SOURCE: section_results
+
 \section{Results}
+
 \label{sec:results}
-% SOURCE: paragraph_035
-and Discussion
-% SOURCE: paragraph_036
-\subsection{The developed backend system was subjected to a rigorous testing regimen involving over 200 pre-defined voice commands across the supported languages.}
-4.1 Performance and Accuracy
-% SOURCE: paragraph_037
-\subsection{The system demonstrated a high level of proficiency in handling core banking tasks. Quantitative results are summarized in Table 1.}
-Table 1: System Performance Metrics
-% SOURCE: paragraph_038
-\subsection{The 91\% End-to-End Task Success Rate confirms the robustness of the integrated pipeline. Most failures occurred in complex, multi-intent utterances that fell outside the defined scope of the initial command set. The 94.5\% Intent Recognition Accuracy highlights the effectiveness of using a powerful LLM like Gemini for understanding user commands within a constrained domain, outperforming traditional classifier-based NLU systems.}
-4.2 Security: Deepfake Voice Detection
-% SOURCE: paragraph_039
-\subsection{The integration of the deepfake detection module proved to be a critical security enhancement. In tests using the ASVspoof 2019 dataset, the module achieved a 96.2\% accuracy in distinguishing bonafide human speech from various spoofing attacks, including voice conversion and text-to-speech synthesis. This provides an essential first line of defense against audio-based social engineering attacks targeting financial services.}
-4.3 Screenshots from Streamlit Testing Interface
-% SOURCE: paragraph_040
-\subsection{The Streamlit interface showing a user's audio query ("What is my savings account balance?") being transcribed, processed by the LLM into a get\_balance command, and returning the correct balance from Firestore, culminating in a successful TTS response.}
+% SOURCE: paragraph_046
+
+In this rigorous testing regimen involving over 200 pre-defined voice commands across supported languages, our developed backend system demonstrated high proficiency in handling core banking tasks.
+
+% SOURCE: paragraph_047
+
+Quantitative results are summarized in Table 1:
+
+% SOURCE: paragraph_048
+
+The system's robustness is confirmed by the 91\% End-to-End Task Success Rate, which indicates that most failures occurred in complex, multi-intent utterances outside the defined scope of the initial command set. This highlights the effectiveness of using a powerful LLM like Gemini for understanding user commands within a constrained domain, outperforming traditional classifier-based NLU systems.
+
+% SOURCE: paragraph_049
+
+Security was also a critical aspect of the integration, as deepfake detection proved to be a vital security enhancement. In tests utilizing the ASVspoof 2019 dataset, the module achieved an impressive 96.2\% accuracy in distinguishing bonafide human speech from various spoofing attacks, including voice conversion and text-to-speech synthesis. This provides an essential first line of defense against audio-based social engineering attacks targeting financial services.
+
+% SOURCE: paragraph_050
+
+Finally, we showcase Streamlit testing interface screenshots demonstrating how our backend system successfully transcribes user queries into get\_balance commands and returns accurate balance results from Firestore.
 
 % SOURCE: table_002
+\noindent See Table~\ref{tab:table_002}.
+
 \begin{table}[htbp]
 \centering
 \caption{Extracted table.}
+\label{tab:table_002}
 \makeatletter
 \settowidth{\@tempdima}{\begin{tabular}{llll}
 \toprule
@@ -638,7 +528,9 @@ Metric & Test Condition & Result & Description \\
 \end{table}
 
 
-% SOURCE: figure_006
+% SOURCE: 4679542592
+\noindent See Figure~\ref{fig:4679542592}.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_006.png}
@@ -679,11 +571,13 @@ audio response being generated. •
 Deepfake Detection Accuracy:  The effectiveness
 of the security layer in correctly identifying and
 rejecting spoofed audio samples.}
-\label{fig:figure_006}
+\label{fig:4679542592}
 \end{figure}
 
 
-% SOURCE: figure_007
+% SOURCE: 4679543168
+\noindent See Figure~\ref{fig:4679543168}.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_007.png}
@@ -691,29 +585,44 @@ rejecting spoofed audio samples.}
 funds transfer. The first command initiates the transfer, and a
 subsequent command confirms the OTP, showing the stateful
 nature of the backend and the secure execution flow.}
-\label{fig:figure_007}
+\label{fig:4679543168}
 \end{figure}
 
 
 % SOURCE: section_future_work
-\section{Future Work}
-\label{sec:future_work}
-% SOURCE: paragraph_041
-While the current system is highly performant, several avenues for enhancement are planned:
-% SOURCE: paragraph_042
-\begin{itemize}
-\item Integration of Voice Biometrics: Replacing or augmenting the session ID with unique voiceprint authentication for a more seamless and secure user experience.
-\end{itemize}
-% SOURCE: paragraph_043
-\begin{itemize}
-\item Expansion of Financial Intents: Incorporating more complex operations such as bill payments, investment portfolio queries, and loan applications.
-\end{itemize}
-% SOURCE: paragraph_044
-\begin{itemize}
-\item Proactive Financial Insights: Evolving the assistant from a reactive tool to a proactive advisor, using the LLM to analyze transaction patterns and offer personalized financial advice.
-\end{itemize}
 
-% SOURCE: figure_008
+\section{Future Work}
+
+\label{sec:future_work}
+% SOURCE: paragraph_051
+
+While the current system is highly performant, several avenues for enhancement are planned:
+
+% SOURCE: paragraph_052
+$$
+1.~\mbox{Integration of Voice Biometrics}:~\mbox{Replacing}~\mbox{or}\quad
+\mbox{Augmenting}~\mbox{the}~\mbox{session}~\mbox{id}~\mbox{with}~\mbox{unique}~\mbox{voiceprint}
+\mbox{authentication}~\mbox{for}~\mbox{a}~\mbox{more}~\mbox{seamless}~\mbox{and}~
+\mbox{secure}~\mbox{user}~\mbox{experience}.
+$$
+% SOURCE: paragraph_053
+$$
+2.~\mbox{Expansion of Financial}~\mbox{Intents}:~\mbox{Incorporating}~
+\mbox{more}~\mbox{complex}~\mbox{operations}~\mbox{such}~\mbox{as}~
+\mbox{bill}~\mbox{payments},~\mbox{investment}~\mbox{portfolio}~\mbox{queries},~
+\mbox{and}~\mbox{loan}~\mbox{applications}.
+$$
+% SOURCE: paragraph_054
+$$
+3.~\mbox{Proactive}~\mbox{Financial}~\mbox{Insights}:~\mbox{Evolving}~
+\mbox{the}~\mbox{LLM}~\mbox{to}~\mbox{analyze}~\mbox{transaction}~
+\mbox{patterns}~\mbox{and}~
+\mbox{offer}~\mbox{personalized}~\mbox{financial}~\mbox{advice}.
+$$
+
+% SOURCE: 4679542976
+\noindent See Figure~\ref{fig:4679542976}.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figure_008.png}
@@ -761,39 +670,33 @@ banking ecosystems like Mifos. This fulfills the vision of
 creating a domain-specific AI agent that is both powerful and
 portable, capable of driving financial inclusion by breaking
 down language and accessibility barriers.}
-\label{fig:figure_008}
+\label{fig:4679542976}
 \end{figure}
 
 
 % SOURCE: section_methodology
-\section{Optimization
-for
-Low-Resource}
+
+\section{Optimization for Low-Resource}
+
 \label{sec:optimization_for_low_resource}
-% SOURCE: paragraph_045
-Environments:  Exploring lighter-weight models
-for STT and TTS to make the assistant viable in
-regions with limited computational resources or
-internet bandwidth.
-% SOURCE: paragraph_046
-In conclusion, the Voice-Driven Banking Assistant
-developed in this work is not merely a prototype but a
-production-ready framework that establishes a new
-benchmark for performance, security, and versatility in AI-
-driven
-financial
-services.
-Its
-demonstrated  accuracy
-% SOURCE: paragraph_047
-exceeding 94\%  on core tasks, combined with its stateful,
-multilingual, and secure architecture, makes it a superior
-solution for the next generation of hands-free banking.
+% SOURCE: paragraph_055
+\begin{center}
+Exploring lighter-weight models for Speech-to-Tone (STT) and Text-to-Tone (TTS) to make the assistant viable in regions with limited computational resources or internet bandwidth.
+\end{center}
+% SOURCE: paragraph_056
+In conclusion, the Voice-Driven Banking Assistant developed in this work is not merely a prototype but a production-ready framework that establishes a new benchmark for performance, security, and versatility in AI-driven financial services.
+\medskip
+% SOURCE: paragraph_057
+
+Its demonstrated accuracy exceeding $94$ \% on core tasks, combined with its stateful, multilingual, and secure architecture, makes it a superior solution for the next generation of hands-free banking.
 
 % SOURCE: table_003
+\noindent See Table~\ref{tab:table_003}.
+
 \begin{table}[htbp]
 \centering
 \caption{Extracted table.}
+\label{tab:table_003}
 \makeatletter
 \settowidth{\@tempdima}{\begin{tabular}{lll}
 \toprule
@@ -825,23 +728,8 @@ and Communication Systems (ICKECS) & , Chickballapur, India, 2025, &  \\
 \end{table}
 
 
-\bibliographystyle{model1-num-names}
-\bibliographystyle{cas-model2-names}
 
-% Loading bibliography database
-\bibliography{cas-refs}
-
-% Biography
-%\bio{}
-% Here goes the biography details.
-%\endbio
-
-%\bio{pic1}
-% Here goes the biography details.
-%\endbio
-
-
-\begin{thebibliography}{10}
+\begin{thebibliography}{00}
 \bibitem{ref1} O. Parikka and R. Pieters, "LMPVC and Policy Bank: Adaptive voice control for industrial robots with code generating LLMs and reusable Pythonic policies,"  2025 34th IEEE International Conference on Robot and Human Interactive Communication (RO- MAN) , Eindhoven, Netherlands, 2025, pp. 243-250, doi: 10.1109/RO-MAN63969.2025.11217706.
 \bibitem{ref2} D. Saha and B. B. Chavan, "Securing Digital Banking for Seniors - Preventing Elder Financial Exploitation Using AI,"  2025 IEEE Evolution - Life Members Conference , Boston, MA, USA, 2025, pp. 1-7, doi: 10.1109/Evolution65010.2025.11044425.
 \bibitem{ref3} T. Tiratatri, K. Sukittivarapunt, T. Sarasinpitak and A. Pyae, "Designing an LLM-Based IELTS Question Generator, Assessment, and Personalized Training System: Architecture and Research Agenda,"  2025 22nd International Conference on Electrical Engineering/Electronics, Computer, Telecommunications and
@@ -865,5 +753,11 @@ and Communication Systems (ICKECS) & , Chickballapur, India, 2025, &  \\
 \bibitem{ref21} Conference on Recent Advances in Electrical, Electronics & Digital Healthcare Technologies (REEDCON) , New Delhi, India, 2023, pp. 588-591, doi: 10.1109/REEDCON57544.2023.10150681.
 \bibitem{ref22} X. Cai and S. Ko, "Development of Parametric Filter Banks for Sound Feature Extraction," in  IEEE Access , vol. 11, pp. 109856- 109867, 2023, doi: 10.1109/ACCESS.2023.3321798
 \end{thebibliography}
+\vspace{12pt}
+\color{red}
+IEEE conference templates contain guidance text for composing and formatting conference papers. Please ensure that all template text is removed from your conference paper prior to submission to the conference. Failure to remove the template text from your paper may result in your paper not being published.
+
 \end{document}
+
+% ---AUTOLATEX-GENERATION-COMPLETE---
 

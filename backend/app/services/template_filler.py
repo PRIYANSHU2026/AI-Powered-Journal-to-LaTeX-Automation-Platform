@@ -9,10 +9,11 @@ from typing import Optional
 from app.core import settings
 from app.ai.ollama_provider import OllamaProvider
 from app.agents.reference_agent import reference_agent
-from app.agents.table_agent import table_agent
-from app.agents.figure_agent import figure_agent
-from app.agents.equation_agent import equation_agent
+from app.agents.table_agent import table_agent, table_label_key
+from app.agents.figure_agent import figure_agent, figure_label_key
+from app.agents.equation_agent import equation_agent, equation_label_key
 from app.agents.algorithm_agent import algorithm_agent
+from app.latex.citation_generator import citation_generator
 
 logger = logging.getLogger(__name__)
 
@@ -107,34 +108,80 @@ def _escape_latex(text: str) -> str:
     return escaped
 
 
+_TEMPLATE_BOILERPLATE_MARKERS = (
+    "template text",
+    "please ensure that all template",
+    "prior to submission to the conference",
+    "failure to remove the template text",
+    "guidance text for composing and formatting",
+    "sample text only",
+    "instructions for authors",
+    "this template provides authors",
+    "do not use it for the final",
+    "delete this text and replace",
+    "remove this text before submission",
+)
+
+
+def _strip_template_boilerplate(text: str) -> str:
+    """Drop paragraphs that are a publisher's OWN leftover template
+    instructions (e.g. IEEE's well-known "template text... must be removed
+    prior to submission" reminder) rather than the author's real content.
+
+    This shows up when a source draft was built on top of the raw
+    template without deleting that reminder text -- it's plain prose, so
+    nothing else in the pipeline (equation/figure detection, the
+    Validation Gate's counts) has any reason to flag it, and it was
+    reaching the final compiled document verbatim. Two or more marker
+    phrases in the SAME paragraph is a conservative bar deliberately set
+    above one: a single generic phrase like "template text" could
+    theoretically appear in a legitimate paper (one that happens to be
+    about LaTeX templates), but real publisher boilerplate reliably packs
+    several of these phrases into one reminder paragraph at once.
+    """
+    if not text:
+        return text
+    paragraphs = re.split(r'\n{2,}', text)
+    kept = []
+    for para in paragraphs:
+        lower = para.lower()
+        hits = sum(1 for marker in _TEMPLATE_BOILERPLATE_MARKERS if marker in lower)
+        if hits >= 2:
+            continue
+        kept.append(para)
+    return "\n\n".join(kept)
+
+
 def _strip_latex_wrappers(text: str) -> str:
     """Strip out hallucinated LaTeX document wrappers from AI-generated section content."""
     if not text:
         return ""
-    
+
     # Remove \documentclass{...} or \documentclass[...]{...}
     text = re.sub(r'\\documentclass(\[[^\]]*\])?\{[^}]*\}', '', text)
-    
+
     # Remove \usepackage{...} or \usepackage[...]{...}
     text = re.sub(r'\\usepackage(\[[^\]]*\])?\{[^}]*\}', '', text)
-    
+
     # Remove \begin{document} and \end{document}
     text = re.sub(r'\\begin\{document\}', '', text)
     text = re.sub(r'\\end\{document\}', '', text)
-    
+
     # Remove \begin{abstract} and \end{abstract} (prevent double wrapping)
     text = re.sub(r'\\begin\{abstract\}', '', text)
     text = re.sub(r'\\end\{abstract\}', '', text)
-    
+
     # Remove keywords environments (prevent double wrapping)
     text = re.sub(r'\\begin\{keywords\}', '', text)
     text = re.sub(r'\\end\{keywords\}', '', text)
     text = re.sub(r'\\begin\{IEEEkeywords\}', '', text)
     text = re.sub(r'\\end\{IEEEkeywords\}', '', text)
-    
+
     # Remove \section{...} tags that the AI hallucinates, as we inject our own
     text = re.sub(r'\\section\{[^\}]*\}', '', text)
-    
+
+    text = _strip_template_boilerplate(text)
+
     # Strip any leading/trailing whitespace that might be left over
     return text.strip()
 
@@ -555,6 +602,12 @@ def _fill_custom_template_naive(
     
     references_raw = sections_by_type.get("references", {}).get("content", "")
     ref_items = reference_agent.process_references(references_raw) if references_raw else ""
+    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
+    # already-assembled body into real \cite{refN} cross-references to the
+    # \bibitem{refN} keys process_references just assigned (1-indexed, in
+    # extraction order) -- out-of-range markers are left untouched rather
+    # than risk an undefined-reference compile error.
+    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
 
     # Try to smartly replace content while preserving the custom template's layout
     doc_match = re.search(r'(.*?\\begin\{document\})(.*?)(\\end\{document\}.*)', template_code, re.DOTALL)
@@ -705,6 +758,12 @@ def _fill_with_placeholders(
     # 4. Extract and Format References via Reference Agent
     references_raw = sections_by_type.get("references", {}).get("content", "")
     ref_items = reference_agent.process_references(references_raw) if references_raw else ""
+    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
+    # already-assembled body into real \cite{refN} cross-references to the
+    # \bibitem{refN} keys process_references just assigned (1-indexed, in
+    # extraction order) -- out-of-range markers are left untouched rather
+    # than risk an undefined-reference compile error.
+    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
 
     result = template_code
     result = result.replace("{{TITLE}}", safe_title)
@@ -744,9 +803,14 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
     placed_media = set()  # Track placed items to prevent duplicates
 
     def _get_actual_image_name(f_item):
-        if image_filenames:
+        # Guard against a missing/empty "id": name.startswith("") is TRUE
+        # for every filename, so without this check every figure lacking a
+        # real id would match the FIRST entry in image_filenames and all
+        # get silently remapped to the SAME uploaded image.
+        fid = f_item.get("id")
+        if image_filenames and fid:
             for name in image_filenames:
-                if name.startswith(f_item["id"]):
+                if name.startswith(fid):
                     f_item["id"] = name.rsplit('.', 1)[0]
                     return f_item
         return f_item
@@ -788,11 +852,11 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
 
     media_section_idx: dict = {}
     for tbl in tables:
-        media_section_idx[tbl.get("id", id(tbl))] = _best_section_for_media(tbl.get("page", 0), _media_y0(tbl))
+        media_section_idx[table_label_key(tbl)] = _best_section_for_media(tbl.get("page", 0), _media_y0(tbl))
     for fig in figures:
-        media_section_idx[fig.get("id")] = _best_section_for_media(fig.get("page", 0), _media_y0(fig))
+        media_section_idx[figure_label_key(fig)] = _best_section_for_media(fig.get("page", 0), _media_y0(fig))
     for eq in equations:
-        media_section_idx[eq.get("id", id(eq))] = _best_section_for_media(eq.get("page", 0), _media_y0(eq))
+        media_section_idx[equation_label_key(eq)] = _best_section_for_media(eq.get("page", 0), _media_y0(eq))
 
     para_global_idx = 0  # Global paragraph counter for traceability
     used_labels: set = set()  # Disambiguate when the same heading appears more than once
@@ -867,39 +931,44 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                     list_lines.append("\\end{itemize}")
                 para = "\n".join(list_lines)
 
-            body_parts.append(para)
+            # 2. Inline Media Placement — find figure/table mentions in this
+            # paragraph and REWRITE them into real \ref{} cross-references
+            # (rather than leaving the plain-text mention as-is and placing
+            # the figure/table nearby unlinked) before the paragraph is
+            # appended, so every figure/table placed this way always has a
+            # working \ref{} pointing at it, in the same sentence that
+            # mentioned it.
+            figs_to_place = []
 
-            # 2. Inline Media Placement
-            # Check for figure mentions in this paragraph
-            fig_matches = re.finditer(r'(?i)(?:fig\.?|figure)\s*(?:~)?\s*(\d+)', para)
-            for match in fig_matches:
+            def _fig_repl(match):
                 fig_num = match.group(1)
                 for f_idx, fig in enumerate(figures):
-                    fig_id = fig.get("id")
+                    fig_id = figure_label_key(fig)
                     if fig_id in placed_media:
                         continue
                     caption = (fig.get("caption") or "").lower()
                     if f"fig. {fig_num}" in caption or f"figure {fig_num}" in caption or str(f_idx + 1) == fig_num:
                         actual_fig = _get_actual_image_name(fig)
-                        body_parts.append(f"\n% SOURCE: {fig_id} (inline)")
-                        body_parts.append(figure_agent.process_all([actual_fig]) + "\n")
                         placed_media.add(fig_id)
-                        break
+                        figs_to_place.append(actual_fig)
+                        return f"Figure~\\ref{{fig:{fig_id}}}"
+                return match.group(0)  # no matching figure -- leave the mention as plain text
+
+            para = re.sub(r'(?i)(?:fig\.?|figure)\s*(?:~)?\s*(\d+)', _fig_repl, para)
 
             # Check for table mentions in this paragraph (Arabic or Roman numerals,
             # e.g. "Table 2" or the IEEE-style "TABLE II")
-            tbl_matches = re.finditer(
-                r'(?i)\btable\s*(?:~)?\s*(\d+|' + _ROMAN_NUMERAL_RE + r')\b', para
-            )
-            for match in tbl_matches:
+            tbls_to_place = []
+
+            def _tbl_repl(match):
                 raw_num = match.group(1)
                 if not raw_num:
-                    continue
+                    return match.group(0)
                 tbl_num_int = int(raw_num) if raw_num.isdigit() else _roman_to_int(raw_num)
                 if tbl_num_int is None:
-                    continue
+                    return match.group(0)
                 for t_idx, tbl in enumerate(tables):
-                    tbl_id = tbl.get("id", id(tbl))
+                    tbl_id = table_label_key(tbl)
                     if tbl_id in placed_media:
                         continue
                     caption = (tbl.get("caption") or "")
@@ -911,17 +980,31 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                         cap_raw = caption_match.group(1)
                         caption_num = int(cap_raw) if cap_raw.isdigit() else _roman_to_int(cap_raw)
                     if caption_num == tbl_num_int or (caption_num is None and t_idx + 1 == tbl_num_int):
-                        body_parts.append(f"\n% SOURCE: {tbl_id} (inline)")
-                        body_parts.append(table_agent.process_all([tbl]) + "\n")
                         placed_media.add(tbl_id)
-                        break
+                        tbls_to_place.append(tbl)
+                        return f"Table~\\ref{{tab:{tbl_id}}}"
+                return match.group(0)
+
+            para = re.sub(
+                r'(?i)\btable\s*(?:~)?\s*(\d+|' + _ROMAN_NUMERAL_RE + r')\b', _tbl_repl, para
+            )
+
+            body_parts.append(para)
+
+            for fig in figs_to_place:
+                body_parts.append(f"\n% SOURCE: {figure_label_key(fig)} (inline)")
+                body_parts.append(figure_agent.process_all([fig]) + "\n")
+
+            for tbl in tbls_to_place:
+                body_parts.append(f"\n% SOURCE: {table_label_key(tbl)} (inline)")
+                body_parts.append(table_agent.process_all([tbl]) + "\n")
 
             # Check for equation mentions in this paragraph
             eq_matches = re.finditer(r'(?i)(?:eq\.?|equation)\s*(?:~)?\s*\(?(\d+)\)?', para)
             for match in eq_matches:
                 eq_num = match.group(1)
                 for e_idx, eq in enumerate(equations):
-                    eq_id = eq.get("id", id(eq))
+                    eq_id = equation_label_key(eq)
                     if eq_id in placed_media:
                         continue
                     eq_text = (eq.get("latex") or "")
@@ -949,30 +1032,37 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
                     return True
             return is_last_body
 
-        # Place tables that belong to this section's pages
+        # Place tables that belong to this section's pages. No inline
+        # textual mention was found for these (that path already handled
+        # them above and marked them placed) — so a short reference note
+        # is inserted immediately before the block itself, guaranteeing a
+        # \ref{} always precedes the table somewhere earlier in the text.
         for t_idx, tbl in enumerate(tables):
-            tbl_id = tbl.get("id", id(tbl))
+            tbl_id = table_label_key(tbl)
             if tbl_id in placed_media:
                 continue
             if _should_place_media(tables, t_idx, tbl.get("page", 0), tbl_id):
                 body_parts.append(f"\n% SOURCE: {tbl_id}")
+                body_parts.append(f"\\noindent See Table~\\ref{{tab:{tbl_id}}}.\n")
                 body_parts.append(table_agent.process_all([tbl]) + "\n")
                 placed_media.add(tbl_id)
 
-        # Place figures that belong to this section's pages
+        # Place figures that belong to this section's pages — same
+        # preceding-reference-note treatment as tables above.
         for f_idx, fig in enumerate(figures):
-            fig_id = fig.get("id")
+            fig_id = figure_label_key(fig)
             if fig_id in placed_media:
                 continue
             if _should_place_media(figures, f_idx, fig.get("page", 0), fig_id):
                 fig = _get_actual_image_name(fig)
                 body_parts.append(f"\n% SOURCE: {fig_id}")
+                body_parts.append(f"\\noindent See Figure~\\ref{{fig:{fig_id}}}.\n")
                 body_parts.append(figure_agent.process_all([fig]) + "\n")
                 placed_media.add(fig_id)
 
         # Place equations that belong to this section's pages
         for e_idx, eq in enumerate(equations):
-            eq_id = eq.get("id", id(eq))
+            eq_id = equation_label_key(eq)
             if eq_id in placed_media:
                 continue
             if _should_place_media(equations, e_idx, eq.get("page", 0), eq_id):
@@ -985,22 +1075,24 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
         body_parts.append("")
 
     # Dump any remaining unplaced media at the end of body (before References)
-    remaining_tables = [t for t in tables if t.get("id", id(t)) not in placed_media]
-    remaining_figures = [f for f in figures if f.get("id") not in placed_media]
-    remaining_equations = [e for e in equations if e.get("id", id(e)) not in placed_media]
-    
+    remaining_tables = [t for t in tables if table_label_key(t) not in placed_media]
+    remaining_figures = [f for f in figures if figure_label_key(f) not in placed_media]
+    remaining_equations = [e for e in equations if equation_label_key(e) not in placed_media]
+
     if remaining_tables:
         for t in remaining_tables:
-            body_parts.append(f"% SOURCE: {t.get('id', 'table_unplaced')}")
+            body_parts.append(f"% SOURCE: {table_label_key(t)}")
+            body_parts.append(f"\\noindent See Table~\\ref{{tab:{table_label_key(t)}}}.\n")
         body_parts.append("\n" + table_agent.process_all(remaining_tables))
     if remaining_figures:
         for i, f in enumerate(remaining_figures):
             remaining_figures[i] = _get_actual_image_name(f)
-            body_parts.append(f"% SOURCE: {f.get('id', 'figure_unplaced')}")
+            body_parts.append(f"% SOURCE: {figure_label_key(remaining_figures[i])}")
+            body_parts.append(f"\\noindent See Figure~\\ref{{fig:{figure_label_key(remaining_figures[i])}}}.\n")
         body_parts.append("\n" + figure_agent.process_all(remaining_figures))
     if remaining_equations:
         for e in remaining_equations:
-            body_parts.append(f"% SOURCE: {e.get('id', 'equation_unplaced')}")
+            body_parts.append(f"% SOURCE: {equation_label_key(e)}")
         body_parts.append("\n" + equation_agent.process_all(remaining_equations))
 
     return "\n".join(body_parts)
@@ -1020,6 +1112,12 @@ def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, auth
     
     author_block = _parse_authors_for_ieee(authors, sections, author_elements)
     ref_items = reference_agent.process_references(references) if references else ""
+    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
+    # already-assembled body into real \cite{refN} cross-references to the
+    # \bibitem{refN} keys process_references just assigned (1-indexed, in
+    # extraction order) -- out-of-range markers are left untouched rather
+    # than risk an undefined-reference compile error.
+    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
     safe_title = _escape_latex(title)
 
     return f"""\\documentclass[conference]{{IEEEtran}}
@@ -1072,6 +1170,12 @@ def _fill_springer(title, authors, sections, sections_by_type, image_filenames, 
     kw_formatted = _format_keywords_springer(keywords) if keywords else ""
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
     ref_items = reference_agent.process_references(references) if references else ""
+    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
+    # already-assembled body into real \cite{refN} cross-references to the
+    # \bibitem{refN} keys process_references just assigned (1-indexed, in
+    # extraction order) -- out-of-range markers are left untouched rather
+    # than risk an undefined-reference compile error.
+    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
     safe_title = _escape_latex(title)
     author_block = _parse_authors_generic(authors, sections, author_elements)
 
@@ -1128,6 +1232,12 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames, autho
 
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
     ref_items = reference_agent.process_references(references) if references else ""
+    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
+    # already-assembled body into real \cite{refN} cross-references to the
+    # \bibitem{refN} keys process_references just assigned (1-indexed, in
+    # extraction order) -- out-of-range markers are left untouched rather
+    # than risk an undefined-reference compile error.
+    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
     safe_title = _escape_latex(title)
     author_block = _parse_authors_standard(authors, sections, author_elements)
 
@@ -1170,6 +1280,12 @@ def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, 
     kw_formatted = _format_keywords_elsevier(keywords) if keywords else ""
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
     ref_items = reference_agent.process_references(references) if references else ""
+    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
+    # already-assembled body into real \cite{refN} cross-references to the
+    # \bibitem{refN} keys process_references just assigned (1-indexed, in
+    # extraction order) -- out-of-range markers are left untouched rather
+    # than risk an undefined-reference compile error.
+    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
     safe_title = _escape_latex(title)
     author_block = _parse_authors_standard(authors, sections, author_elements)
 
@@ -1232,6 +1348,12 @@ def _fill_nature(title, authors, sections, sections_by_type, image_filenames, au
 
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms, starred=True)
     ref_items = reference_agent.process_references(references) if references else ""
+    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
+    # already-assembled body into real \cite{refN} cross-references to the
+    # \bibitem{refN} keys process_references just assigned (1-indexed, in
+    # extraction order) -- out-of-range markers are left untouched rather
+    # than risk an undefined-reference compile error.
+    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
     safe_title = _escape_latex(title)
     author_block = _parse_authors_standard(authors, sections, author_elements)
 

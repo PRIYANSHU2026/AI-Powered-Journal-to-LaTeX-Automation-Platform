@@ -90,6 +90,49 @@ class CitationGenerator:
         """Get the bibliography style for a journal type."""
         return BIBLIOGRAPHY_STYLES.get(journal_type, "plain")
 
+    def linkify_citations(self, body_text: str, num_references: int) -> str:
+        """Replace numbered inline citation markers ([1], [1,2], [1-3]) with
+        real \\cite{refN} cross-references to the \\bibitem{refN} keys
+        reference_agent.process_references assigns — 1-indexed, in the
+        original reference list's extraction order, which is exactly what
+        a numbered marker like "[3]" in body text is referring to.
+
+        A marker whose number(s) fall outside 1..num_references is left
+        untouched rather than guessed at: inventing a \\cite to a
+        \\bibitem that doesn't exist trades one broken-reference problem
+        (a bare "[3]" as plain text) for a worse one (an undefined-
+        reference LaTeX compile error), so this only ever converts markers
+        it can map with confidence.
+        """
+        if num_references <= 0 or not body_text:
+            return body_text
+
+        def repl(match):
+            raw = match.group(1)
+            numbers = []
+            for part in raw.split(","):
+                part = part.strip()
+                if "-" in part:
+                    bounds = part.split("-")
+                    if len(bounds) == 2 and bounds[0].strip().isdigit() and bounds[1].strip().isdigit():
+                        start, end = int(bounds[0]), int(bounds[1])
+                        if start <= end:
+                            numbers.extend(range(start, end + 1))
+                            continue
+                    return match.group(0)  # malformed range -- leave untouched
+                elif part.isdigit():
+                    numbers.append(int(part))
+                else:
+                    return match.group(0)  # not purely numeric -- leave untouched
+
+            if not numbers or any(n < 1 or n > num_references for n in numbers):
+                return match.group(0)  # out of range -- never invent a dangling \cite
+
+            keys = ",".join(f"ref{n}" for n in numbers)
+            return f"\\cite{{{keys}}}"
+
+        return re.sub(r"\[(\d+(?:\s*[,\-]\s*\d+)*)\]", repl, body_text)
+
     def detect_citation_placeholders(self, text: str) -> list[dict]:
         """Detect citation placeholders in text like [1], [2,3], (Author, 2024)."""
         placeholders = []

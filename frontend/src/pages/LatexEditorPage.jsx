@@ -5,6 +5,8 @@ import { Panel, Group as PanelGroup, Separator as PanelResizeHandle } from 'reac
 import Editor, { DiffEditor } from '@monaco-editor/react';
 import { latexAPI, projectsAPI } from '../api/client';
 import { useTheme } from '../contexts/ThemeContext';
+import { detectEnvironment, findNearestSectionHeading } from '../utils/latexStructure';
+import VisualEditor from '../components/visual-editor/VisualEditor';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import SaveIcon from '@mui/icons-material/Save';
 import CodeIcon from '@mui/icons-material/Code';
@@ -21,6 +23,12 @@ import ReviewClassification from './ReviewClassification';
 import AIChatPanel from '../components/AIChatPanel';
 
 const _escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Must match GENERATION_COMPLETE_SENTINEL in backend/app/api/v1/latex.py
+// exactly — its presence is the only reliable signal that /generate/stream
+// sent the FULL document rather than being cut short mid-stream by a
+// proxy/timeout/dropped connection.
+const GENERATION_COMPLETE_SENTINEL = '\n% ---AUTOLATEX-GENERATION-COMPLETE---';
 
 /**
  * Locate the AI's "old" excerpt inside the live editor content.
@@ -150,41 +158,6 @@ function findScopedEditAnchor(fullText, oldText, scopedText) {
   return { start: scopeStart + local.start, end: scopeStart + local.end, fuzzy: local.fuzzy };
 }
 
-/**
- * Stack-based scan of \begin{X}/\end{X} tokens up to `offset`, returning the
- * innermost currently-open environment name (e.g. "table", "equation") or
- * null. JS port of the Python detect_environment in document_context.py —
- * kept duplicated deliberately since it's cheap enough to need instant local
- * UI feedback (chat header, right-click context) with no round-trip.
- */
-function detectEnvironment(latexSource, offset) {
-  const stack = [];
-  const re = /\\(begin|end)\{([a-zA-Z*]+)\}/g;
-  let m;
-  while ((m = re.exec(latexSource)) !== null) {
-    if (m.index > offset) break;
-    const kind = m[1], env = m[2];
-    if (kind === 'begin') stack.push(env);
-    else if (stack.length && stack[stack.length - 1] === env) stack.pop();
-  }
-  return stack.length ? stack[stack.length - 1] : null;
-}
-
-/** Nearest \(sub)*section{...} heading at or before `offset` — a lightweight
- * JS mirror of _locate_section_in_latex's heading search, used to keep the
- * chat's "active_section" wired to wherever the cursor/selection actually is
- * instead of a static null. */
-function findNearestSectionHeading(latexSource, offset) {
-  const re = /\\(?:sub)*section\*?\{([^}]*)\}/g;
-  let m;
-  let last = null;
-  while ((m = re.exec(latexSource)) !== null) {
-    if (m.index > offset) break;
-    last = m[1];
-  }
-  return last;
-}
-
 export default function LatexEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -219,6 +192,7 @@ export default function LatexEditorPage() {
   const [editorSection, setEditorSection] = useState(null);
   const [editorEnvironment, setEditorEnvironment] = useState(null);
   const [modelProfiles, setModelProfiles] = useState(null);
+  const [editorMode, setEditorMode] = useState('code'); // 'code' | 'visual'
 
   // Fetch initial template code from backend based on URL parameter
   useEffect(() => {
@@ -446,32 +420,60 @@ export default function LatexEditorPage() {
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder('utf-8');
+      const initialLogPrefix = `Using Ollama (${selectedModel || 'default'}) to format sections and fill template...\n\n`;
+      // Must match the exact text /generate/stream yields right before the
+      // real LaTeX ("% DONE — streaming LaTeX code below:\n\n", em dash).
+      const DONE_MARKER = '% DONE — streaming LaTeX code below:\n\n';
       let fullContent = '';
       let latexStarted = false;
-      
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        
+
         const chunk = decoder.decode(value, { stream: true });
         fullContent += chunk;
-        
-        // Show progress comments in the log, but start editor once we see real LaTeX
-        if (!latexStarted && chunk.includes('% DONE')) {
-          latexStarted = true;
-          setLatexContent('');
-        }
-        
-        if (latexStarted) {
-          setLatexContent(prev => prev + chunk);
+
+        // Recomputed from the FULL accumulated text every iteration, not
+        // by testing whether THIS chunk contains the marker and then
+        // appending the whole chunk to whichever side "won" — a network
+        // read boundary has no reason to line up with the marker, so a
+        // chunk straddling it (progress text like a trailing "✅" before
+        // "% DONE" on one side, real LaTeX after it on the other, both in
+        // the same read()) previously let that leftover progress text leak
+        // into latexContent and get sent to /compile as if it were part
+        // of the document — exactly what a stray "✅ character can't
+        // encode" crash further downstream was actually a symptom of.
+        const doneIdx = fullContent.indexOf(DONE_MARKER);
+        if (doneIdx === -1) {
+          setCompileLog(initialLogPrefix + fullContent);
         } else {
-          // Show streaming progress comments in the log
-          setCompileLog(prev => prev + chunk);
+          latexStarted = true;
+          setCompileLog(initialLogPrefix + fullContent.slice(0, doneIdx + DONE_MARKER.length));
+          setLatexContent(fullContent.slice(doneIdx + DONE_MARKER.length));
         }
       }
-      
-      setCompileLog(prev => prev + '\n\n✅ AI Generation completed! Sections formatted and assembled into template.\nYou can now compile to PDF.');
-      
+
+      // A multi-minute, several-sequential-Ollama-call generation can be
+      // cut short mid-stream by a proxy/timeout/dropped connection with no
+      // visible error — the reader loop above still exits via `done`
+      // either way. GENERATION_COMPLETE_SENTINEL is only ever emitted by
+      // the backend after the FULL latex_code has been sent, so its
+      // absence is the actual signal that something got truncated —
+      // trusting "the stream ended" alone is exactly what let a partial
+      // document reach /compile and fail the Validation Gate looking like
+      // "the AI dropped content" rather than "the response never fully arrived".
+      const complete = fullContent.includes(GENERATION_COMPLETE_SENTINEL);
+      if (complete && latexStarted) {
+        setLatexContent(prev => prev.split(GENERATION_COMPLETE_SENTINEL).join(''));
+        setCompileLog(prev => prev + '\n\n✅ AI Generation completed! Sections formatted and assembled into template.\nYou can now compile to PDF.');
+      } else if (latexStarted) {
+        setCompileLog(prev => prev + '\n\n⚠️ Generation was interrupted before it finished (the connection may have dropped or timed out partway through) — the content shown is likely missing sections, figures, or tables. Please try again, or use "Fill Template" for an instant, complete (non-AI) version.');
+        setSaved(false);
+      } else {
+        setCompileLog(prev => prev + '\n\n❌ AI Generation did not complete — see the messages above for details.');
+      }
+
     } catch (err) {
       console.error('AI Generation failed:', err);
       setCompileLog(prev => prev + '\n\n❌ AI Generation failed: ' + err.message);
@@ -905,6 +907,23 @@ export default function LatexEditorPage() {
                         LaTeX Source
                       </span>
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        {!diffMode && (
+                          <div style={{ display: 'flex', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
+                            <button
+                              onClick={() => setEditorMode('code')}
+                              style={{ padding: '0.15rem 0.6rem', fontSize: '0.72rem', border: 'none', cursor: 'pointer', background: editorMode === 'code' ? 'var(--color-primary-500)' : 'transparent', color: editorMode === 'code' ? '#fff' : 'var(--text-muted)', fontWeight: 600 }}
+                            >
+                              Code
+                            </button>
+                            <button
+                              onClick={() => setEditorMode('visual')}
+                              style={{ padding: '0.15rem 0.6rem', fontSize: '0.72rem', border: 'none', cursor: 'pointer', background: editorMode === 'visual' ? 'var(--color-primary-500)' : 'transparent', color: editorMode === 'visual' ? '#fff' : 'var(--text-muted)', fontWeight: 600 }}
+                              title="Rich, formatted editing of the same LaTeX source — sections, bold/italic/underline, lists, and inline math render and edit directly. Anything else (tables, figures, equations, custom macros) shows as plain editable LaTeX."
+                            >
+                              Visual
+                            </button>
+                          </div>
+                        )}
                         {diffMode && (
                           <>
                             <button onClick={handleAcceptDiff} className="btn btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}>Accept</button>
@@ -922,14 +941,27 @@ export default function LatexEditorPage() {
                       </div>
                     </div>
                     <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
-                      {/* Always-mounted Editor, CSS-hidden (not conditionally
-                          unmounted) while a diff is staged — @monaco-editor/
-                          react disposes the model AND undo stack on unmount,
-                          which would silently break Ctrl+Z for any AI edit
-                          and leave editorRef/monacoRef pointing at a disposed
-                          instance the moment Accept becomes clickable. */}
-                      <div style={{ position: 'absolute', inset: 0, display: diffMode ? 'none' : 'block' }}>
+                      {/* Both Editor and VisualEditor stay permanently
+                          mounted, toggled via CSS display rather than
+                          conditional rendering — @monaco-editor/react
+                          disposes the model AND undo stack on unmount, and
+                          TipTap/ProseMirror resets its own undo history on
+                          unmount the same way, which would silently break
+                          Ctrl+Z for any edit and (for Monaco) leave
+                          editorRef/monacoRef pointing at a disposed instance
+                          the moment Accept becomes clickable. */}
+                      <div style={{ position: 'absolute', inset: 0, display: (diffMode || editorMode !== 'code') ? 'none' : 'block' }}>
                         <Editor height="100%" language="latex" theme={theme === 'dark' ? 'vs-dark' : 'light'} value={latexContent} onChange={handleEditorChange} onMount={handleEditorMount} options={{ fontSize: 14, fontFamily: "'JetBrains Mono', 'Fira Code', monospace", minimap: { enabled: true }, wordWrap: 'on', lineNumbers: 'on', smoothScrolling: true, padding: { top: 16 } }} />
+                      </div>
+                      <div style={{ position: 'absolute', inset: 0, display: (diffMode || editorMode !== 'visual') ? 'none' : 'block' }}>
+                        <VisualEditor
+                          latexContent={latexContent}
+                          onChange={(newLatex) => { setLatexContent(newLatex); setSaved(false); }}
+                          onScopedAction={(mode, autoSend, message, text, section, environment) => {
+                            setShowChat(true);
+                            setPendingChatAction({ mode, autoSend, text, message: message || '', nonce: Date.now(), section, environment });
+                          }}
+                        />
                       </div>
                       {diffMode && (
                         <div style={{ position: 'absolute', inset: 0 }}>

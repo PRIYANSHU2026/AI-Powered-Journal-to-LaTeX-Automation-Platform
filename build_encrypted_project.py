@@ -154,7 +154,17 @@ if [ "$machine" == "Mac" ]; then
         
         echo "Installing missing Journal packages (IEEE, Elsevier, ACM, Springer) via tlmgr..."
         sudo tlmgr update --self
-        sudo tlmgr install ieeetran acmart elsarticle revtex amsmath babel biblatex biber caption cite cleveref enumitem epstopdf etoolbox float geometry graphicx hyperref lineno microtype multirow natbib pgfplots siunitx subcaption tcolorbox tikz url wrapfig xcolor
+        # booktabs, algorithms, amsfonts, and listings were missing from this
+        # list despite being used by every generated document: booktabs by
+        # every generated table, algorithms by the algorithmic package the
+        # IEEE preamble declares plus the algorithm agent's output, amsfonts
+        # by the ams-symbol commands every template's math packages line
+        # pulls in, and listings by the algorithm agent's code-listing
+        # output. A fresh BasicTeX install (deliberately minimal, unlike
+        # Linux's broad texlive-latex-extra/texlive-science meta-packages,
+        # or Windows' full TeX Live scheme below) would fail to compile any
+        # generated document with a missing-style-file error without these.
+        sudo tlmgr install ieeetran acmart elsarticle revtex amsmath amsfonts babel biblatex biber booktabs caption cite cleveref enumitem epstopdf etoolbox float geometry graphicx hyperref algorithms lineno listings microtype multirow natbib pgfplots siunitx subcaption tcolorbox tikz url wrapfig xcolor
     else
         echo "LaTeX is already installed. Skipping installation."
     fi

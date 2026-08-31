@@ -4,6 +4,17 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
+def equation_label_key(equation: dict) -> str:
+    """Stable, always-unique label suffix for \\label{eq:<key>} — see the
+    identical rationale in figure_agent.figure_label_key. The previous
+    `equation.get('id', '1')` fallback used the SAME literal '1' for every
+    equation missing an id, so any document with more than one such
+    equation collapsed them all onto \\label{eq:1} and lost the rest.
+    """
+    return str(equation.get("id") or id(equation))
+
+
 class EquationAgent:
     @staticmethod
     def process_equation(equation: dict) -> str:
@@ -59,6 +70,29 @@ class EquationAgent:
         if not re.search(r'[A-Za-z0-9]', latex_text):
             return ""
 
+        # Defensive safety net: even with a correctly-tuned classifier, a
+        # long prose paragraph that happens to end in a parenthetical
+        # number can still get misclassified upstream as an "equation" —
+        # and math mode ($\displaystyle ... $) does NOT respect prose
+        # word-spacing the way text mode does, so wrapping a real sentence
+        # in it renders every word visually run together. If this doesn't
+        # actually look like an equation (too many words, more than one
+        # sentence-ending punctuation mark), render it as a plain,
+        # correctly-spaced paragraph instead of a math block — this fixes
+        # already-misclassified content immediately, without requiring a
+        # re-classify, on top of the classifier-side fix.
+        word_count = len(latex_text.split())
+        sentence_enders = len(re.findall(r'[.!?](?:\s|$)', latex_text))
+        if word_count > 28 or sentence_enders > 1:
+            plain = latex_text
+            # Brace-related escapes must run before the backslash escape,
+            # since \textbackslash{} itself introduces literal braces that
+            # must NOT be re-escaped afterward.
+            for ch, esc in (('{', '\\{'), ('}', '\\}'), ('&', '\\&'), ('%', '\\%'),
+                            ('#', '\\#'), ('_', '\\_'), ('\\', '\\textbackslash{}')):
+                plain = plain.replace(ch, esc)
+            return plain
+
         # If it's already wrapped in an equation environment, return as is
         if "\\begin{equation}" in latex_text or "\\[" in latex_text:
             return latex_text
@@ -71,20 +105,28 @@ class EquationAgent:
         # LaTeX's own scratch dimension register, so this needs no new
         # \newlength declaration (which would collide across equations) and
         # no extra package.
-        math_body = f"$\\displaystyle {latex_text} $"
+        # \settowidth measures outside any surrounding math mode, so its
+        # argument needs its own $...$ to be measured as math. But
+        # \begin{equation} below already puts everything after it in math
+        # mode — using that SAME $-wrapped form as the actual rendered
+        # content (as this used to) nests a $...$ inside math mode, which
+        # is invalid LaTeX ("Missing $ inserted" / "\eqno in horizontal
+        # mode" at compile time). The two need different forms.
+        math_body_for_measuring = f"$\\displaystyle {latex_text} $"
+        math_content = f"\\displaystyle {latex_text}"
         latex_lines = []
         latex_lines.append("\\begin{equation}")
         latex_lines.append("\\makeatletter")
-        latex_lines.append(f"\\settowidth{{\\@tempdima}}{{{math_body}}}")
+        latex_lines.append(f"\\settowidth{{\\@tempdima}}{{{math_body_for_measuring}}}")
         latex_lines.append("\\ifdim\\@tempdima>\\columnwidth")
-        latex_lines.append(f"\\resizebox{{\\columnwidth}}{{!}}{{{math_body}}}")
+        latex_lines.append(f"\\resizebox{{\\columnwidth}}{{!}}{{{math_content}}}")
         latex_lines.append("\\else")
-        latex_lines.append(math_body)
+        latex_lines.append(math_content)
         latex_lines.append("\\fi")
         latex_lines.append("\\makeatother")
         if eq_number:
             latex_lines.append(f"\\tag{{{eq_number}}}")
-        latex_lines.append(f"\\label{{eq:{equation.get('id', '1')}}}")
+        latex_lines.append(f"\\label{{eq:{equation_label_key(equation)}}}")
         latex_lines.append("\\end{equation}")
 
         return "\n".join(latex_lines)
