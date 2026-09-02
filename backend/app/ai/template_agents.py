@@ -128,31 +128,56 @@ Return ONLY the exact LaTeX code including the abstract environment. Do not incl
 
 
 async def format_section(section_title: str, section_content: str, kg: dict, model_name: str | None = None) -> str:
-    rules = _get_rules(kg).get("heading_styles", "Use \\section{} and \\subsection{}")
-    font_rules = _get_rules(kg).get("font_specifications", "")
-    system = f"""You are a LaTeX Section Formatting Agent.
-Format the provided section content according to these template rules:
-Heading Rules: {rules}
-Font Rules: {font_rules}
-Return ONLY the formatted LaTeX text. Do not include \\begin{{document}} or explanations."""
-    
-    provider = OllamaProvider()
-    # section_title goes inside \section{...} (a command argument, so
-    # _safe_command_arg); section_content is body text, where a blank-line
-    # paragraph break is fine structurally, so only _escape_latex_text.
-    if not await provider.is_available():
-        return f"\\section{{{_safe_command_arg(section_title)}}}\n{_escape_latex_text(section_content)}"
+    """Reformat one section's PROSE only.
 
-    prompt = f"Section Title: {section_title}\n\nContent:\n{section_content}"
+    This used to also ask the model to produce the section's own
+    \\section{}/\\subsection{} heading (per a "Heading Rules" instruction)
+    -- but _build_body_sections ALWAYS adds that heading itself,
+    deterministically, for every section, regardless of what's in the
+    content it's given. The result was a duplicated heading in the final
+    document for every AI-formatted custom-template section. It also had
+    no instruction at all about figures/tables/equations, unlike the
+    built-in-template prompts -- so nothing stopped the model (especially
+    a thorough reasoning model) from rewording or dropping an existing
+    "Figure N"/"Table N" mention while reformatting a paragraph, which is
+    exactly the text _build_body_sections's placement step searches for to
+    know where to insert the real figure/table. When that search finds
+    nothing, every figure/table/equation falls through to the
+    end-of-document fallback instead of being interleaved where it
+    belongs -- this is what "images/tables going to last" in custom
+    templates traces back to. Both are fixed the same way the built-in
+    Springer prompt already was: narrow this agent's job to prose only,
+    and tell it explicitly to leave existing figure/table/equation
+    mentions untouched.
+    """
+    font_rules = _get_rules(kg).get("font_specifications", "")
+    system = f"""You are a LaTeX prose formatting agent. Your only job is to reformat the given section's body text into clean LaTeX prose, following this style guidance: {font_rules}
+
+Do NOT include a \\section{{}}, \\subsection{{}}, or any other heading command in your output -- the heading is added automatically elsewhere. Output ONLY the body text.
+Do NOT create \\begin{{figure}}, \\begin{{table}}, or \\begin{{equation}} blocks. A separate, deterministic step places every figure, table, and equation automatically after you finish, using the real extracted image/table/equation data -- never anything you produce.
+Do NOT remove, rewrite, or reword any existing "Figure N" / "Table N" / "Eq. N" mention in the text -- leave every such mention exactly as it is, verbatim. That deterministic placement step depends on finding that exact text to know where each figure/table belongs; rewording it (even just paraphrasing "as shown in Figure 1") is what causes figures and tables to end up dumped at the end of the document instead of next to the text that discusses them.
+Return ONLY the formatted LaTeX body text. Do not include \\begin{{document}} or explanations."""
+
+    provider = OllamaProvider()
+    if not await provider.is_available():
+        return _escape_latex_text(section_content)
+
+    prompt = f"This is the '{section_title}' section. Content:\n{section_content}"
     try:
         response = await provider.generate(prompt=prompt, system_prompt=system, temperature=0.1, max_tokens=3000, model_name=model_name)
         if _is_hallucinated(response, section_content):
             logger.warning("Section agent hallucinated. Falling back to raw text.")
-            return f"\\section{{{_safe_command_arg(section_title)}}}\n{_escape_latex_text(section_content)}"
+            return _escape_latex_text(section_content)
+        if _has_forbidden_media_construct(response):
+            logger.warning("Section agent invented a figure/table/equation block despite instructions not to. Falling back to raw text so existing Figure/Table mentions are preserved.")
+            return _escape_latex_text(section_content)
+        if not _media_mentions_preserved(section_content, response):
+            logger.warning("Section agent altered or removed an existing Figure/Table/Eq mention despite instructions not to. Falling back to raw text.")
+            return _escape_latex_text(section_content)
         return _clean_latex(response)
     except Exception as e:
         logger.warning(f"Section agent failed: {e}")
-        return f"\\section{{{_safe_command_arg(section_title)}}}\n{_escape_latex_text(section_content)}"
+        return _escape_latex_text(section_content)
 
 
 async def format_references(references: str, kg: dict, model_name: str | None = None) -> str:
@@ -177,6 +202,49 @@ Return ONLY the exact LaTeX code (usually \\begin{{thebibliography}}...\\end{{th
         logger.warning(f"Reference agent failed: {e}")
         from app.agents.reference_agent import reference_agent
         return f"\\begin{{thebibliography}}{{10}}\n{reference_agent.process_references(references)}\n\\end{{thebibliography}}"
+
+
+_FORBIDDEN_SECTION_CONSTRUCTS = (
+    "\\begin{figure}", "\\begin{figure*}", "\\begin{table}", "\\begin{table*}",
+    "\\begin{equation}", "\\begin{tabular}", "\\includegraphics",
+)
+
+
+_MEDIA_MENTION_RE = re.compile(
+    r'(?:fig\.?|figure)\s*~?\s*\d+|\btable\s*~?\s*(?:\d+|[IVXLCDM]+)\b|(?:eq\.?|equation)\s*~?\s*\(?\d+\)?',
+    re.IGNORECASE,
+)
+
+
+def _media_mentions_preserved(original: str, response: str) -> bool:
+    """True if every "Figure N"/"Table N"/"Eq. N" mention found in the
+    original section text still appears, verbatim, in the reformatted
+    response. _build_body_sections's placement step depends on finding
+    these exact substrings to know where each real figure/table/equation
+    belongs. A model can comply with "don't invent \\begin{figure}
+    blocks" while still silently rewording a mention, or "helpfully"
+    wrapping it in its own \\ref{} command pointing at a label that
+    doesn't actually exist anywhere in the document (it has no way to
+    know the real one) -- directly observed both. Either one breaks the
+    same downstream detection just as thoroughly as inventing a whole
+    block does, so this checks for exact substring survival rather than
+    trusting the model complied.
+    """
+    return all(m in response for m in _MEDIA_MENTION_RE.findall(original))
+
+
+def _has_forbidden_media_construct(text: str) -> bool:
+    """True if a section-reformat response invented its own figure/table/
+    equation block despite being told not to. Prompt instructions alone
+    turned out not to be reliable -- directly observed a model produce
+    \\includegraphics and a fabricated \\begin{tabular} (with invented
+    numbers, nowhere in the source) instead of leaving the original
+    "Figure 1"/"Table 1" text mention alone, despite the system prompt
+    explicitly saying not to. This is the deterministic backstop: reject
+    the response outright regardless of what the model was told, rather
+    than trust it was followed.
+    """
+    return any(c in text for c in _FORBIDDEN_SECTION_CONSTRUCTS)
 
 
 def _is_hallucinated(text: str, original: str = "") -> bool:

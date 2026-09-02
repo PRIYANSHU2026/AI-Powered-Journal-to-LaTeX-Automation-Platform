@@ -282,6 +282,42 @@ pause
 
 :SkipLatex
 
+:: The backend's compiler (backend/app/latex/compiler.py) looks for a local
+:: backend\\tectonic.exe FIRST, before falling back to a much less resilient
+:: three-pass pdflatex compile with no recovery from a missing .cls/.sty file
+:: and classic 8-bit font encoding that chokes on many Unicode math symbols a
+:: PDF's math font can produce. Without this step, EVERY Windows install
+:: silently used that pdflatex fallback (macOS's install.sh gets tectonic via
+:: Homebrew separately) -- this brings Windows onto the same, more robust
+:: compile path. Pinned to a specific version (0.17.0), matching the same
+:: exact-version convention already used throughout requirements.txt, rather
+:: than a "latest" URL whose asset naming could change without notice.
+if exist backend\\tectonic.exe (
+    echo Tectonic is already installed. Skipping installation.
+    goto SkipTectonic
+)
+
+echo ========================================================
+echo Installing Tectonic (a modern, self-contained LaTeX engine)...
+echo This gives compilation a more resilient path than pdflatex alone.
+echo ========================================================
+powershell -Command "try { Invoke-WebRequest -Uri 'https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%%400.17.0/tectonic-0.17.0-x86_64-pc-windows-msvc.zip' -OutFile 'tectonic.zip' } catch { exit 1 }"
+if exist tectonic.zip (
+    powershell -Command "Expand-Archive -Path 'tectonic.zip' -DestinationPath 'tectonic_extracted' -Force"
+    if exist tectonic_extracted\\tectonic.exe (
+        move /Y tectonic_extracted\\tectonic.exe backend\\tectonic.exe >nul
+        echo Tectonic installed successfully.
+    ) else (
+        echo WARNING: Tectonic download succeeded but the executable was not found after extraction. Compilation will fall back to pdflatex.
+    )
+    del tectonic.zip
+    if exist tectonic_extracted rmdir /s /q tectonic_extracted
+) else (
+    echo WARNING: Could not download Tectonic ^(no internet access, or GitHub unreachable^). Compilation will fall back to pdflatex, which needs the full TeX Live installation above.
+)
+
+:SkipTectonic
+
 echo Installing Backend dependencies...
 cd backend
 %PYTHON_CMD% -m venv venv

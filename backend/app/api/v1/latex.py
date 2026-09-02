@@ -208,27 +208,76 @@ def _sanitize_final_latex(content: str) -> str:
             clean_author = _re.sub(r'\\end\{table\*?\}', '', clean_author)
             content = content[:start] + clean_author + content[pos-1:]
     
-    # 2. Replace common Unicode math symbols with LaTeX commands
+    # 2. Replace common Unicode math symbols with LaTeX commands. pdflatex
+    # (unlike tectonic/XeTeX) uses classic 8-bit font encodings by default
+    # and cannot render most non-ASCII characters directly -- a literal
+    # Unicode math symbol here (as PDF text extraction commonly produces
+    # from a document's embedded math font, e.g. the Greek letter tau
+    # appearing as a literal Unicode character instead of \tau) is a
+    # fatal "Unicode character X not set up for use with LaTeX" on that
+    # engine. Converting to the equivalent LaTeX command sidesteps the
+    # issue on every engine, not just the ones with native Unicode support.
+    # This list was previously missing the bulk of the Greek alphabet
+    # (uppercase entirely) and most set/logic/calculus operators --
+    # directly observed real documents needing tau, the asterisk operator,
+    # the increment symbol, and the subset symbol, none of which were covered.
     unicode_map = {
-        '∈': '$\\in$', '∉': '$\\notin$',
-        '∑': '$\\sum$', '∏': '$\\prod$',
-        '∫': '$\\int$', '∞': '$\\infty$',
-        '×': '$\\times$', '÷': '$\\div$',
-        '≤': '$\\leq$', '≥': '$\\geq$',
-        '≠': '$\\neq$', '≈': '$\\approx$',
+        '∈': '$\\in$', '∉': '$\\notin$', '∋': '$\\ni$',
+        '∑': '$\\sum$', '∏': '$\\prod$', '∐': '$\\coprod$',
+        '∫': '$\\int$', '∬': '$\\iint$', '∭': '$\\iiint$', '∮': '$\\oint$',
+        '∞': '$\\infty$',
+        '×': '$\\times$', '÷': '$\\div$', '∗': '$\\ast$', '⋆': '$\\star$',
+        '∙': '$\\cdot$', '·': '$\\cdot$', '•': '$\\bullet$',
+        '≤': '$\\leq$', '≥': '$\\geq$', '≪': '$\\ll$', '≫': '$\\gg$',
+        '≠': '$\\neq$', '≈': '$\\approx$', '≡': '$\\equiv$', '≅': '$\\cong$', '∼': '$\\sim$', '≃': '$\\simeq$', '≜': '$\\triangleq$',
         '±': '$\\pm$', '∓': '$\\mp$',
-        'α': '$\\alpha$', 'β': '$\\beta$', 'γ': '$\\gamma$',
-        'δ': '$\\delta$', 'ε': '$\\epsilon$', 'θ': '$\\theta$',
-        'λ': '$\\lambda$', 'μ': '$\\mu$', 'σ': '$\\sigma$',
-        'π': '$\\pi$', 'ω': '$\\omega$', 'φ': '$\\phi$',
+        '∪': '$\\cup$', '∩': '$\\cap$', '⊂': '$\\subset$', '⊃': '$\\supset$',
+        '⊆': '$\\subseteq$', '⊇': '$\\supseteq$', '⊄': '$\\not\\subset$',
+        '∅': '$\\emptyset$', '∖': '$\\setminus$',
+        '∀': '$\\forall$', '∃': '$\\exists$', '∄': '$\\nexists$',
+        '∧': '$\\land$', '∨': '$\\lor$', '¬': '$\\neg$',
+        '⇒': '$\\Rightarrow$', '⇐': '$\\Leftarrow$', '⇔': '$\\Leftrightarrow$',
+        '⊥': '$\\perp$', '∥': '$\\parallel$', '∝': '$\\propto$',
+        '∇': '$\\nabla$', '∂': '$\\partial$', '√': '$\\sqrt{}$',
+        '∴': '$\\therefore$', '∵': '$\\because$',
+        '⊗': '$\\otimes$', '⊕': '$\\oplus$', '⊙': '$\\odot$',
+        '∘': '$\\circ$', '⌈': '$\\lceil$', '⌉': '$\\rceil$', '⌊': '$\\lfloor$', '⌋': '$\\rfloor$',
+        '⟨': '$\\langle$', '⟩': '$\\rangle$',
+        # Greek lowercase (complete)
+        'α': '$\\alpha$', 'β': '$\\beta$', 'γ': '$\\gamma$', 'δ': '$\\delta$',
+        'ε': '$\\epsilon$', 'ζ': '$\\zeta$', 'η': '$\\eta$', 'θ': '$\\theta$',
+        'ι': '$\\iota$', 'κ': '$\\kappa$', 'λ': '$\\lambda$', 'μ': '$\\mu$',
+        'ν': '$\\nu$', 'ξ': '$\\xi$', 'ο': 'o', 'π': '$\\pi$',
+        'ρ': '$\\rho$', 'ς': '$\\varsigma$', 'σ': '$\\sigma$', 'τ': '$\\tau$',
+        'υ': '$\\upsilon$', 'φ': '$\\phi$', 'χ': '$\\chi$', 'ψ': '$\\psi$', 'ω': '$\\omega$',
+        # Greek uppercase (the ones with distinct glyphs from Latin -- others
+        # like capital Alpha/Beta are visually identical to Latin A/B and
+        # essentially never appear as a deliberate Greek letter in practice)
+        'Γ': '$\\Gamma$', 'Δ': '$\\Delta$', 'Θ': '$\\Theta$', 'Λ': '$\\Lambda$',
+        'Ξ': '$\\Xi$', 'Π': '$\\Pi$', 'Σ': '$\\Sigma$', 'Υ': '$\\Upsilon$',
+        'Φ': '$\\Phi$', 'Ψ': '$\\Psi$', 'Ω': '$\\Omega$',
+        '∆': '$\\Delta$',  # U+2206 INCREMENT -- visually identical to Greek Delta, common in math PDFs
         '−': '-', '–': '--', '—': '---',
         'ˆ': '\\^{}',
         '←': '$\\leftarrow$', '→': '$\\rightarrow$',
-        '↑': '$\\uparrow$', '↓': '$\\downarrow$',
+        '↑': '$\\uparrow$', '↓': '$\\downarrow$', '↔': '$\\leftrightarrow$',
+        # Superscript digits (footnote/citation markers in extracted text, not real math)
+        '¹': '1', '²': '2', '³': '3', '⁰': '0', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
     }
     for char, replacement in unicode_map.items():
         content = content.replace(char, replacement)
-        
+
+    # 2.05 Strip ASCII C0 control characters (U+0000-U+001F) other than tab/
+    # newline/CR, which have no legitimate purpose in a LaTeX source file at
+    # all -- their presence (rendering in a pdflatex log as e.g. "^^R",
+    # "^^S") is a sign of corrupted text extraction, typically from a PDF's
+    # embedded math font using a private glyph encoding with no meaningful
+    # ToUnicode mapping. Regardless of origin, leaving them in is always a
+    # fatal "Unicode character ^^X not set up for use with LaTeX" -- there's
+    # no legitimate content to preserve by keeping them.
+    content = _re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', content)
+
+
     # 2.5 Strip hallucinated python-style pseudocode commands that cause crashes.
     # NOTE: \if / \else / \fi are deliberately excluded — those are core TeX
     # conditional primitives, not AI hallucinations. Nearly every real
@@ -353,9 +402,18 @@ async def classify_document(
     project = await project_service.get_project(db, project_id, current_user.id)
     metadata = project.metadata_json or {}
 
-    # Check if the new DocumentIR pipeline already classified the document
+    # Check if the new DocumentIR pipeline already classified the document.
+    # Checking "title" here used to mean a document whose title-detection
+    # heuristic happened to produce an empty string -- a real, unrelated
+    # failure mode, independent of whether classification itself
+    # succeeded -- would fall through to the much weaker legacy
+    # section_classifier.py fallback below and OVERWRITE an already-good,
+    # fully-structured classification with a worse one, on every re-visit
+    # to the classification review screen (which re-triggers this
+    # endpoint automatically). "sections" is the field that actually
+    # answers "did classification happen", regardless of title detection.
     existing_sections = project.sections_json
-    if existing_sections and existing_sections.get("title"):
+    if existing_sections and existing_sections.get("sections"):
         # Already classified by DocumentIR pipeline — return directly
         image_names = [img.original_filename for img in project.images] if project.images else []
         
@@ -768,6 +826,17 @@ async def generate_latex_stream(
                         _, pending = await asyncio.wait([task], timeout=2.0)
                         if pending: yield "="
                     sec["content"] = task.result()
+                    # format_section's contract (both its AI-success path
+                    # and its fallback paths) is to always return
+                    # already-LaTeX-safe text -- genuinely AI-reformatted
+                    # LaTeX, or the original content already run through
+                    # its own escaping. Without this flag,
+                    # _build_body_sections runs _escape_latex on it as if
+                    # it were still-raw plain text, mangling any \textbf{}/
+                    # \textit{} the model produced (or double-escaping the
+                    # fallback's already-escaped text) into garbage --
+                    # this was never being set for custom templates at all.
+                    sec["ai_formatted"] = True
                     yield "✅\n"
 
         else:
@@ -890,6 +959,21 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
                         # that if the stub happens to clear it, so also reject anything
                         # drastically shorter than what it was asked to reformat.
                         is_usable = len(result) > 50 and (len(content) <= 20 or len(result) >= len(content) * 0.5)
+                        if is_usable:
+                            # Prompt instructions alone aren't reliable enough to stop
+                            # a model from inventing its own figure/table/equation
+                            # block instead of leaving an existing "Figure N"/
+                            # "Table N" mention alone — directly observed this happen
+                            # despite an explicit instruction not to (same check used
+                            # for the custom-template path in template_agents.py).
+                            # Reject deterministically rather than trust compliance.
+                            from app.ai.template_agents import _has_forbidden_media_construct, _media_mentions_preserved
+                            if _has_forbidden_media_construct(result):
+                                logger.warning(f"AI reformat for {sec_type} invented a figure/table/equation block despite instructions not to — using raw content unmodified.")
+                                is_usable = False
+                            elif not _media_mentions_preserved(content, result):
+                                logger.warning(f"AI reformat for {sec_type} altered or removed an existing Figure/Table/Eq mention — using raw content unmodified.")
+                                is_usable = False
                         formatted_sections[i]["content"] = result if is_usable else content
                         if is_usable:
                             formatted_sections[i]["ai_formatted"] = True
@@ -918,12 +1002,24 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
             yield f"% Validating generated LaTeX against Template Knowledge Engine...\n"
             from app.ai.validation_agent import validate_final_document
             is_valid, report = await validate_final_document(latex_code, kg, data.model_name)
-            
+
             if not is_valid:
-                # Format the error report as LaTeX comments
+                # This is an LLM judging an entire document against a rules
+                # list with nothing else to ground it -- directly observed
+                # it hallucinate a violation that cannot exist in output
+                # from this pipeline ("figures inside the abstract
+                # environment", a missing "fig:abstract" label neither this
+                # nor any real template ever produces or references).
+                # latex_code at this point already came from
+                # fill_template()'s deterministic assembly, which is
+                # already guaranteed structurally sound -- an unverifiable
+                # opinion from this step must never be able to discard
+                # that already-correct work. Surface it as a warning and
+                # let generation complete regardless; the user can judge a
+                # concrete warning for themselves far better than getting
+                # nothing at all.
                 report_comments = "\n".join(f"% {line}" for line in report.split("\n"))
-                yield f"\n% ❌ VALIDATION FAILED\n{report_comments}\n"
-                return
+                yield f"\n% ⚠️ Template validator flagged possible issues (verify before trusting -- this check can be unreliable):\n{report_comments}\n\n"
             else:
                 yield f"% ✅ Validation passed.\n"
 
@@ -1057,7 +1153,18 @@ async def compile_latex(
         gen_sections = len(re.findall(r'\\(?:sub)*section\*?\{', latex_content))
         gen_figures = len(re.findall(r'\\begin\{figure\*?\}', latex_content))
         gen_tables = len(re.findall(r'\\begin\{table\*?\}', latex_content))
-        gen_equations = len(re.findall(r'\\begin\{equation\*?\}', latex_content))
+        # An extracted "equation" whose content doesn't actually look like
+        # math (equation_agent.py's defensive prose guard -- see its
+        # EQUATION-RENDERED-AS-TEXT marker) is deliberately rendered as
+        # plain text instead of a \begin{equation} block, to avoid garbling
+        # a misclassified prose paragraph in math mode. That's preserved
+        # content, not lost content, so it must count here too -- otherwise
+        # this exact safety net makes the Validation Gate report a false
+        # "missing equations" failure for the very items it just saved.
+        gen_equations = (
+            len(re.findall(r'\\begin\{equation\*?\}', latex_content))
+            + len(re.findall(r'% EQUATION-RENDERED-AS-TEXT:', latex_content))
+        )
         
         # Smart Author Counting to prevent double-counting template wrappers
         ieee_authors = len(re.findall(r'\\IEEEauthorblockN\{', latex_content))

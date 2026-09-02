@@ -408,8 +408,20 @@ class DocumentIR(BaseModel):
                 "page_y_ranges": {str(k): v for k, v in page_y_ranges.items()},
             })
 
-        # Inject references back into sections_list for template_filler
+        # Inject references back into sections_list for template_filler.
+        #
+        # A PDF text block commonly merges the "References" heading with its
+        # first entry into one block (tightly-spaced reference lists), which
+        # makes that first entry arrive as a plain paragraph attached to the
+        # References SectionElement above (sections_list already has a
+        # "type": "references" entry from the loop at line 398, but it only
+        # holds that one stray entry, not the full bibliography). Strip any
+        # such stray entry before appending the properly-parsed, complete
+        # one below -- otherwise template_filler's first-non-empty-wins
+        # merge picks the incomplete stray entry (it comes first in list
+        # order) and discards the real bibliography entirely.
         if self.references:
+            sections_list = [s for s in sections_list if s.get("type") != "references"]
             ref_texts = [r.raw_text for r in self.references if r.raw_text.strip()]
             if ref_texts:
                 sections_list.append({

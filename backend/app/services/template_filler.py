@@ -214,24 +214,53 @@ def _make_label(heading: str) -> str:
 
 
 def _balance_braces(text: str) -> str:
-    """Auto-close unbalanced curly braces (e.g. a \\textbf{...} truncated by
-    an AI model's token limit) so a single dangling '{' can't abort the
-    entire compilation with a fatal "File ended while scanning use of
-    \\textbf" error. Escaped braces (\\{, \\}) don't count towards depth.
+    """Auto-fix unbalanced curly braces in AI-generated LaTeX so a single
+    dangling '{' or stray extra '}' can't derail the surrounding
+    document's own group nesting.
+
+    Two distinct failure modes, both real: an AI model's token limit can
+    leave a \\textbf{... truncated mid-argument (too FEW closes) -- left
+    alone, a fatal "File ended while scanning use of \\textbf" at EOF.
+    Separately, a malformed/hallucinated nested command can leave a
+    stray, unmatched '}' with no corresponding '{' (too MANY closes) --
+    subtler and often worse, since a stray extra '}' prematurely closes
+    whatever group happens to be open OUTSIDE this section's own content
+    at that point in the document (the class file's own
+    \\AddToHook{begindocument}{...} setup, an enclosing \\author{}, etc.)
+    -- from there, every brace in the REST of the document is off by one,
+    which is exactly the class of bug behind a confusing "File ended
+    while scanning use of \\AddToHook" error that has nothing to do with
+    \\AddToHook itself. The previous version only handled the first case
+    (via a plain depth counter that silently ignored, rather than fixed,
+    a stray close); this rebuilds the text so a stray '}' is escaped into
+    a safe literal character instead of being let through as a real,
+    prematurely-closing brace. Escaped braces (\\{, \\}) don't count
+    towards depth either way.
     """
+    out = []
     depth = 0
     i = 0
     while i < len(text):
         ch = text[i]
         if ch == '\\' and i + 1 < len(text):
+            out.append(text[i:i + 2])
             i += 2
             continue
         if ch == '{':
             depth += 1
-        elif ch == '}' and depth > 0:
-            depth -= 1
+            out.append(ch)
+        elif ch == '}':
+            if depth > 0:
+                depth -= 1
+                out.append(ch)
+            else:
+                out.append('\\}')
+        else:
+            out.append(ch)
         i += 1
-    return text + ('}' * depth) if depth > 0 else text
+    if depth > 0:
+        out.append('}' * depth)
+    return ''.join(out)
 
 
 # Strict Roman numeral pattern (1-3999, well-formed only) — IEEE-style papers
@@ -712,6 +741,25 @@ def _fill_custom_template_naive(
     return template_code
 
 
+def _replace_placeholder(text: str, name: str, value: str) -> str:
+    """Substitute a {{NAME}} placeholder, tolerant of whitespace and case
+    variation inside the braces (e.g. "{{ References }}", "{{references}}").
+
+    A plain .replace("{{REFERENCES}}", value) silently no-ops -- no error,
+    nothing -- the instant a user's hand-written custom template spells a
+    placeholder even slightly differently, which is common: {{PLACEHOLDER}}
+    isn't a standard LaTeX convention, so nothing stops someone typing
+    "{{ REFERENCES }}" or "{{References}}" instead. The value (ref_items,
+    body, etc. -- all correctly computed) then never appears ANYWHERE in
+    the output, indistinguishable from genuine content loss. Uses a lambda
+    as the re.sub replacement, not a raw string -- value is LaTeX and
+    routinely contains literal backslashes, which re.sub's string-based
+    replacement would otherwise misinterpret as backreferences (\\1 etc).
+    """
+    pattern = re.compile(r'\{\{\s*' + re.escape(name) + r'\s*\}\}', re.IGNORECASE)
+    return pattern.sub(lambda _: value, text)
+
+
 def _fill_with_placeholders(
     template_code: str,
     title: str,
@@ -766,18 +814,18 @@ def _fill_with_placeholders(
     body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
 
     result = template_code
-    result = result.replace("{{TITLE}}", safe_title)
-    result = result.replace("{{AUTHORS}}", author_block)
-    result = result.replace("{{ABSTRACT}}", abstract)
-    result = result.replace("{{KEYWORDS}}", keywords)
-    result = result.replace("{{BODY}}", body)
-    
+    result = _replace_placeholder(result, "TITLE", safe_title)
+    result = _replace_placeholder(result, "AUTHORS", author_block)
+    result = _replace_placeholder(result, "ABSTRACT", abstract)
+    result = _replace_placeholder(result, "KEYWORDS", keywords)
+    result = _replace_placeholder(result, "BODY", body)
+
     if not ref_items:
         # If no references found, remove the empty bibliography block to prevent "missing \item" LaTeX errors
-        result = re.sub(r'\\begin\{thebibliography\}\{.*?\}\s*\{\{REFERENCES\}\}\s*\\end\{thebibliography\}', '', result)
-        result = result.replace("{{REFERENCES}}", "")
+        result = re.sub(r'\\begin\{thebibliography\}\{.*?\}\s*\{\{\s*REFERENCES\s*\}\}\s*\\end\{thebibliography\}', '', result, flags=re.IGNORECASE)
+        result = _replace_placeholder(result, "REFERENCES", "")
     else:
-        result = result.replace("{{REFERENCES}}", ref_items)
+        result = _replace_placeholder(result, "REFERENCES", ref_items)
 
     return result
 
