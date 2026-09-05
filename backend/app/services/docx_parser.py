@@ -29,43 +29,84 @@ logger = logging.getLogger(__name__)
 _PREFIX = r"(?:(?:[IVXivx]+\.?)|(?:\d+(?:\.\d+)*\.?))?\s*"
 
 _HEADING_PATTERNS = [
-    ("abstract", [r"(?i)^\s*abstract\b", r"(?i)^\s*abstract\s*[:\-—]"]),
-    ("keywords", [r"(?i)^\s*keywords?\s*[:\-—]", r"(?i)^\s*index\s+terms?\s*[:\-—]", r"(?i)^\s*key\s*words?\s*$"]),
-    ("introduction", [rf"(?i)^\s*{_PREFIX}(?:introduction)\s*$"]),
-    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|background|prior\s+work)\s*$"]),
-    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|approach|proposed\s+(?:method|approach|system|framework|model))\s*$"]),
-    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation|dataset)\s*$"]),
+    ("abstract", [r"(?i)^\s*abstract\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("keywords", [r"(?i)^\s*keywords?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*index\s+terms?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*key\s*words?\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("introduction", [rf"(?i)^\s*{_PREFIX}introduction\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|previous\s+work|background|prior\s+work)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|materials\s+and\s+methods|approach|proposed\s+(?:method|approach|system|framework|model))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation\s+details|implementation|dataset|data\s+collection|data\s+preprocessing)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("results", [
-        rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\s*$",
-        rf"(?i)^\s*{_PREFIX}results?\s+(?:and|&)\s+(?:discussion|analysis)\s*$",
+        rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\b\s*(?:[:\-—\.]\s*)?(.*)",
+        rf"(?i)^\s*{_PREFIX}results?\s+(?:and|&)\s+(?:discussion|analysis)\b\s*(?:[:\-—\.]\s*)?(.*)",
     ]),
-    ("discussion", [rf"(?i)^\s*{_PREFIX}discussion\s*$"]),
-    ("conclusion", [rf"(?i)^\s*{_PREFIX}(?:conclusions?|summary|concluding\s+remarks?)\s*$"]),
-    ("future_work", [rf"(?i)^\s*{_PREFIX}(?:future\s+work|future\s+directions?|limitations?\s+(?:and|&)\s+future)\s*$"]),
-    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?)\s*$"]),
-    ("references", [rf"(?i)^\s*{_PREFIX}(?:references|bibliography)\s*$"]),
+    ("discussion", [rf"(?i)^\s*{_PREFIX}(?:discussion|limitations?(?!\s*(?:and|&)\s*future))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("conclusion", [rf"(?i)^\s*{_PREFIX}(?:conclusions?|summary|concluding\s+remarks?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("future_work", [rf"(?i)^\s*{_PREFIX}(?:future\s+work|future\s+directions?|limitations?\s+(?:and|&)\s+future)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?|funding|financial\s+support|conflicts?\s+of\s+interest|competing\s+interests?|data\s+availability(?:\s+statement)?|author\s+contributions?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("references", [
+        rf"(?i)^\s*{_PREFIX}(?:references|bibliography|works\s+cited)\b\s*(?:[:\-—\.]\s*)?(.*)",
+        rf"(?i)^\s*{_PREFIX}reference\s*(?:[:\-—\.]\s*)?()$",
+    ]),
 ]
 
 
 def _match_heading(text: str) -> Optional[tuple[str, str]]:
     """Match text against known section heading patterns.
     Returns (section_type, remainder_text) if matched.
+
+    Ported from document_parser.py's (PDF) richer version, which this had
+    drifted from: previously every category except abstract/keywords
+    required an EXACT match to end-of-string (`\\s*$`), so a heading with
+    a trailing colon ("Introduction:") or any text sharing its paragraph
+    ("Related Work: This section...") simply failed to match at all in
+    DOCX documents, even though the identical heading matched fine via
+    the PDF path -- silently merging that whole section's content into
+    whichever section came before it. Also added "previous work" (present
+    in the PDF list, missing here) and "works cited" as reference-section
+    aliases. re.DOTALL matches the PDF version so a heading and its first
+    paragraph sharing one merged text block still captures the FULL
+    remainder, not just its first line.
     """
     stripped = text.strip()
     for section_type, patterns in _HEADING_PATTERNS:
         for pattern in patterns:
-            match = re.search(pattern, stripped)
+            match = re.search(pattern, stripped, re.DOTALL)
             if match:
-                return section_type, text[match.end():].strip(" -:—.")
+                return section_type, match.group(1).strip()
     return None
 
 
 def _is_author_line(text: str) -> bool:
-    """Check if text looks like author metadata."""
+    """Check if text looks like author metadata (email, affiliation, ORCID)."""
     return bool(re.search(
-        r"@|department|university|institute|college|email|orcid|\d{4}-\d{4}",
+        r"@|\bdept\.?\b|department|university|institute|college|email|orcid|\d{4}-\d{4}",
         text, re.IGNORECASE
     ))
+
+
+_NAME_LINE_RE = re.compile(r"^[A-Z][\w.'\-]*(?:\s+[A-Z][\w.'\-]*)*(?:\s*[,;&]\s*[A-Z][\w.'\-]*(?:\s+[A-Z][\w.'\-]*)*)*$")
+
+
+def _looks_like_author_names(text: str) -> bool:
+    """Conservative, capitalized-tokens-only check for a line that reads
+    like one or more author names, used only as the last-resort signal in
+    the author zone -- after the stronger email/orcid/department check in
+    _is_author_line. This replaces a bare `len(text) < 100` fallback,
+    which swept ANY short paragraph right after the title into the author
+    list -- a subtitle, or a short opening sentence of an abstract with no
+    explicit "Abstract" heading immediately before it, both matched just
+    as easily as a real author-name line did. Author-name lines are made
+    of capitalized words/initials, separated by commas/semicolons/
+    ampersands for multiple authors, and essentially never end in
+    sentence-ending punctuation -- unlike ordinary prose, which almost
+    always does and commonly mixes in lowercase connective words.
+    """
+    stripped = text.strip()
+    if not stripped or len(stripped) >= 100:
+        return False
+    if stripped[-1] in '.!?':
+        return False
+    return bool(_NAME_LINE_RE.match(stripped))
 
 
 def _is_figure_caption(text: str) -> bool:
@@ -290,13 +331,13 @@ class DocxParser:
 
             # ── Author zone ──
             if in_author_zone:
-                if _is_author_line(text) or len(text) < 100:
+                if _is_author_line(text) or _looks_like_author_names(text):
                     subtype = "name"
                     if re.search(r'@\S+\.\S+', text):
                         subtype = "email"
                     elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
                         subtype = "orcid"
-                    elif re.search(r'department|university|institute|college|school of', text, re.IGNORECASE):
+                    elif re.search(r'\bdept\.?\b|department|university|institute|college|school of', text, re.IGNORECASE):
                         subtype = "affiliation"
 
                     ir.authors.append(AuthorElement(

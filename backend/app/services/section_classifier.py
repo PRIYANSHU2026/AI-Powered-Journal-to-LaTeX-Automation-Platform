@@ -144,16 +144,23 @@ def _classify_from_elements(data: dict) -> dict:
 
         # ── Section heading ──
         if el_type == SECTION:
-            # Save previous section
+            # Save previous section. Always appended once a heading was
+            # seen, even with empty content -- a heading immediately
+            # followed by another heading (no body paragraphs arrived in
+            # between, e.g. two headings sharing a page with a stray blank
+            # line, or a heading whose sole sentence got captured as part
+            # of the heading match itself) used to silently vanish here,
+            # heading and all, rather than surface as an empty section --
+            # matching the more permissive, unconditional-append behavior
+            # document_ir.py's to_classified_dict already uses.
             if current_section:
                 content = "\n".join(current_content_lines).strip()
-                if content:
-                    sections.append({
-                        "type": current_section,
-                        "heading": current_heading,
-                        "content": content,
-                        "page_range": sorted(current_pages) if current_pages else [],
-                    })
+                sections.append({
+                    "type": current_section,
+                    "heading": current_heading,
+                    "content": content,
+                    "page_range": sorted(current_pages) if current_pages else [],
+                })
 
             current_section = el.get("section_type", "other")
             current_heading = text
@@ -182,16 +189,17 @@ def _classify_from_elements(data: dict) -> dict:
                 # Pre-heading text on page 1 with no title found yet
                 title = text
 
-    # Save last section
-    if current_section and current_content_lines:
+    # Save last section — same unconditional-append as above, including
+    # when current_content_lines is empty (a document's final heading has
+    # no other heading after it to trigger the mid-loop save path).
+    if current_section:
         content = "\n".join(current_content_lines).strip()
-        if content:
-            sections.append({
-                "type": current_section,
-                "heading": current_heading,
-                "content": content,
-                "page_range": sorted(current_pages) if current_pages else [],
-            })
+        sections.append({
+            "type": current_section,
+            "heading": current_heading,
+            "content": content,
+            "page_range": sorted(current_pages) if current_pages else [],
+        })
 
     # If no sections detected, put remaining text in a single section
     if not sections:
@@ -248,12 +256,11 @@ def _classify_from_text(text: str) -> dict:
         if section_type:
             if current_section:
                 content = "\n".join(current_content_lines).strip()
-                if content:
-                    sections.append({
-                        "type": current_section,
-                        "heading": current_heading,
-                        "content": content,
-                    })
+                sections.append({
+                    "type": current_section,
+                    "heading": current_heading,
+                    "content": content,
+                })
             current_section = section_type
             current_heading = stripped
             current_content_lines = []
@@ -261,14 +268,13 @@ def _classify_from_text(text: str) -> dict:
             current_content_lines.append(line)
 
     # Save last section
-    if current_section and current_content_lines:
+    if current_section:
         content = "\n".join(current_content_lines).strip()
-        if content:
-            sections.append({
-                "type": current_section,
-                "heading": current_heading,
-                "content": content,
-            })
+        sections.append({
+            "type": current_section,
+            "heading": current_heading,
+            "content": content,
+        })
 
     if not sections:
         remaining = "\n".join(lines[authors_end:]).strip()

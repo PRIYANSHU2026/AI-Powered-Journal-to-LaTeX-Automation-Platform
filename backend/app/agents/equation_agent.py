@@ -91,7 +91,16 @@ class EquationAgent:
             for ch, esc in (('{', '\\{'), ('}', '\\}'), ('&', '\\&'), ('%', '\\%'),
                             ('#', '\\#'), ('_', '\\_'), ('\\', '\\textbackslash{}')):
                 plain = plain.replace(ch, esc)
-            return plain
+            # Marker comment so the /compile Validation Gate's equation
+            # count (a naive regex over \begin{equation}) can recognize
+            # this as accounted-for content rather than reporting it as
+            # missing -- this branch runs specifically BECAUSE the content
+            # doesn't belong in a math environment, so there's deliberately
+            # no \begin{equation} here; without this marker, an item this
+            # guard correctly saved from being garbled looks, to a naive
+            # "\begin{equation} not found" count, identical to one that was
+            # silently dropped, which it was not.
+            return "% EQUATION-RENDERED-AS-TEXT: extracted content did not look like a real equation, rendered as plain prose instead of a math block.\n" + plain
 
         # If it's already wrapped in an equation environment, return as is
         if "\\begin{equation}" in latex_text or "\\[" in latex_text:

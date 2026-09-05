@@ -463,149 +463,162 @@ class DocumentParser:
         }
 
         for page_num in range(len(doc)):
-            page = doc[page_num]
-            page_width = page.rect.width
-            page_widths.append(page_width)
+            try:
+                page = doc[page_num]
+                page_width = page.rect.width
+                page_widths.append(page_width)
 
-            # Accepted tables on this page (post-heuristic-filter, already in
-            # ir.tables) — used to exclude their cell text from Step 1c below,
-            # so a table's own header/data cells never also become standalone
-            # PARAGRAPH elements that then get mistaken for headings. Only
-            # ACCEPTED tables are used here — a page.find_tables() candidate
-            # our own heuristics rejected (often a false-positive on a
-            # numbered list or multi-column prose) must not have its text
-            # excluded, or real prose would be silently dropped.
-            page_table_bboxes: list[list[float]] = []
+                # Accepted tables on this page (post-heuristic-filter, already in
+                # ir.tables) — used to exclude their cell text from Step 1c below,
+                # so a table's own header/data cells never also become standalone
+                # PARAGRAPH elements that then get mistaken for headings. Only
+                # ACCEPTED tables are used here — a page.find_tables() candidate
+                # our own heuristics rejected (often a false-positive on a
+                # numbered list or multi-column prose) must not have its text
+                # excluded, or real prose would be silently dropped.
+                page_table_bboxes: list[list[float]] = []
 
-            # ─── Step 1a: Extract Tables ───
-            if hasattr(page, "find_tables"):
-                page_tables = page.find_tables()
-                for i, tab in enumerate(page_tables.tables):
-                    table_data = tab.extract()
-                    cleaned_rows = []
-                    for row in table_data:
-                        if any(cell and str(cell).strip() for cell in row):
-                            cleaned_rows.append([str(c).strip() if c else "" for c in row])
+                # ─── Step 1a: Extract Tables ───
+                if hasattr(page, "find_tables"):
+                    page_tables = page.find_tables()
+                    for i, tab in enumerate(page_tables.tables):
+                        table_data = tab.extract()
+                        cleaned_rows = []
+                        for row in table_data:
+                            if any(cell and str(cell).strip() for cell in row):
+                                cleaned_rows.append([str(c).strip() if c else "" for c in row])
 
-                    if len(cleaned_rows) > 1:
-                        # Heuristic filters
-                        rows_with_multi_cols = sum(
-                            1 for row in cleaned_rows
-                            if sum(1 for c in row if c and c.strip()) > 1
-                        )
-                        if rows_with_multi_cols == 0 or (rows_with_multi_cols / len(cleaned_rows) < 0.25):
-                            continue
-
-                        header_populated = [c for c in cleaned_rows[0] if c.strip()]
-                        if header_populated:
-                            avg_words = sum(len(c.split()) for c in header_populated) / len(header_populated)
-                            if avg_words > 8:
+                        if len(cleaned_rows) > 1:
+                            # Heuristic filters
+                            rows_with_multi_cols = sum(
+                                1 for row in cleaned_rows
+                                if sum(1 for c in row if c and c.strip()) > 1
+                            )
+                            if rows_with_multi_cols == 0 or (rows_with_multi_cols / len(cleaned_rows) < 0.25):
                                 continue
 
-                        total_cells = sum(1 for row in cleaned_rows for c in row if c and c.strip())
-                        total_words = sum(len(c.split()) for row in cleaned_rows for c in row if c and c.strip())
-                        if total_cells > 0 and (total_words / total_cells) > 20:
+                            header_populated = [c for c in cleaned_rows[0] if c.strip()]
+                            if header_populated:
+                                avg_words = sum(len(c.split()) for c in header_populated) / len(header_populated)
+                                if avg_words > 8:
+                                    continue
+
+                            total_cells = sum(1 for row in cleaned_rows for c in row if c and c.strip())
+                            total_words = sum(len(c.split()) for row in cleaned_rows for c in row if c and c.strip())
+                            if total_cells > 0 and (total_words / total_cells) > 20:
+                                continue
+
+                            counters["table"] += 1
+                            table_id = f"table_{counters['table']:03d}"
+
+                            ir.tables.append(TableElement(
+                                id=table_id,
+                                page=page_num + 1,
+                                bbox=BoundingBox(x0=tab.bbox[0], y0=tab.bbox[1], x1=tab.bbox[2], y1=tab.bbox[3]),
+                                headers=cleaned_rows[0],
+                                rows=cleaned_rows[1:],
+                                num_columns=len(cleaned_rows[0]),
+                                num_rows=len(cleaned_rows) - 1,
+                            ))
+                            page_table_bboxes.append(list(tab.bbox))
+
+                            elements.append({
+                                "type": TABLE,
+                                "page": page_num + 1,
+                                "bbox": list(tab.bbox),
+                                "text": "",
+                                "ref_id": table_id,
+                            })
+
+                # ─── Step 1b: Extract Figures/Images ───
+                image_list = page.get_images(full=True)
+                for img_index, img in enumerate(image_list):
+                    xref = img[0]
+                    width = img[2]
+                    height = img[3]
+
+                    if width > 100 and height > 100:
+                        try:
+                            base_image = doc.extract_image(xref)
+                        except Exception:
                             continue
+                        image_bytes = base_image["image"]
+                        image_ext = base_image["ext"]
 
-                        counters["table"] += 1
-                        table_id = f"table_{counters['table']:03d}"
+                        img_bbox = [0, 0, width, height]
+                        try:
+                            rects = page.get_image_rects(xref)
+                            if rects:
+                                r = rects[0]
+                                img_bbox = [r.x0, r.y0, r.x1, r.y1]
+                        except Exception:
+                            pass
 
-                        ir.tables.append(TableElement(
-                            id=table_id,
+                        counters["figure"] += 1
+                        fig_id = f"figure_{counters['figure']:03d}"
+
+                        ir.figures.append(FigureElement(
+                            id=fig_id,
                             page=page_num + 1,
-                            bbox=BoundingBox(x0=tab.bbox[0], y0=tab.bbox[1], x1=tab.bbox[2], y1=tab.bbox[3]),
-                            headers=cleaned_rows[0],
-                            rows=cleaned_rows[1:],
-                            num_columns=len(cleaned_rows[0]),
-                            num_rows=len(cleaned_rows) - 1,
+                            bbox=BoundingBox(x0=img_bbox[0], y0=img_bbox[1], x1=img_bbox[2], y1=img_bbox[3]),
+                            image_width=width,
+                            image_height=height,
+                            image_ext=image_ext,
+                            image_bytes=image_bytes,
                         ))
-                        page_table_bboxes.append(list(tab.bbox))
 
                         elements.append({
-                            "type": TABLE,
+                            "type": FIGURE,
                             "page": page_num + 1,
-                            "bbox": list(tab.bbox),
+                            "bbox": img_bbox,
                             "text": "",
-                            "ref_id": table_id,
+                            "ref_id": fig_id,
                         })
 
-            # ─── Step 1b: Extract Figures/Images ───
-            image_list = page.get_images(full=True)
-            for img_index, img in enumerate(image_list):
-                xref = img[0]
-                width = img[2]
-                height = img[3]
-
-                if width > 100 and height > 100:
-                    try:
-                        base_image = doc.extract_image(xref)
-                    except Exception:
+                # ─── Step 1c: Extract Text Blocks with font metadata ───
+                page_dict = page.get_text("dict")
+                for block in page_dict.get("blocks", []):
+                    if block.get("type") != 0:
                         continue
-                    image_bytes = base_image["image"]
-                    image_ext = base_image["ext"]
 
-                    img_bbox = [0, 0, width, height]
-                    try:
-                        rects = page.get_image_rects(xref)
-                        if rects:
-                            r = rects[0]
-                            img_bbox = [r.x0, r.y0, r.x1, r.y1]
-                    except Exception:
-                        pass
+                    text = _block_text(block)
+                    if not text:
+                        continue
 
-                    counters["figure"] += 1
-                    fig_id = f"figure_{counters['figure']:03d}"
+                    bbox = list(block.get("bbox", [0, 0, 0, 0]))
+                    if page_table_bboxes and any(_bbox_overlap_ratio(bbox, tb) > 0.6 for tb in page_table_bboxes):
+                        # This text block's content is already captured
+                        # structurally in ir.tables[...].headers/rows —
+                        # re-extracting it as a standalone PARAGRAPH lets every
+                        # PyMuPDF-split table cell ("Metric", "(WER)", ...)
+                        # become its own spurious element that then reaches
+                        # heading classification as a fake "section".
+                        continue
 
-                    ir.figures.append(FigureElement(
-                        id=fig_id,
-                        page=page_num + 1,
-                        bbox=BoundingBox(x0=img_bbox[0], y0=img_bbox[1], x1=img_bbox[2], y1=img_bbox[3]),
-                        image_width=width,
-                        image_height=height,
-                        image_ext=image_ext,
-                        image_bytes=image_bytes,
-                    ))
+                    font_size, is_bold = _block_font_info(block)
+                    has_italic = _block_has_italic(block)
 
                     elements.append({
-                        "type": FIGURE,
+                        "type": PARAGRAPH,
                         "page": page_num + 1,
-                        "bbox": img_bbox,
-                        "text": "",
-                        "ref_id": fig_id,
+                        "bbox": bbox,
+                        "text": text,
+                        "font_size": font_size,
+                        "is_bold": is_bold,
+                        "has_italic": has_italic,
                     })
-
-            # ─── Step 1c: Extract Text Blocks with font metadata ───
-            page_dict = page.get_text("dict")
-            for block in page_dict.get("blocks", []):
-                if block.get("type") != 0:
-                    continue
-
-                text = _block_text(block)
-                if not text:
-                    continue
-
-                bbox = list(block.get("bbox", [0, 0, 0, 0]))
-                if page_table_bboxes and any(_bbox_overlap_ratio(bbox, tb) > 0.6 for tb in page_table_bboxes):
-                    # This text block's content is already captured
-                    # structurally in ir.tables[...].headers/rows —
-                    # re-extracting it as a standalone PARAGRAPH lets every
-                    # PyMuPDF-split table cell ("Metric", "(WER)", ...)
-                    # become its own spurious element that then reaches
-                    # heading classification as a fake "section".
-                    continue
-
-                font_size, is_bold = _block_font_info(block)
-                has_italic = _block_has_italic(block)
-
-                elements.append({
-                    "type": PARAGRAPH,
-                    "page": page_num + 1,
-                    "bbox": bbox,
-                    "text": text,
-                    "font_size": font_size,
-                    "is_bold": is_bold,
-                    "has_italic": has_italic,
-                })
+            except Exception as e:
+                # Same rationale as the classification loop's guard below:
+                # a single malformed page (an unusual table structure,
+                # a corrupt embedded image, an unexpected font dict) must
+                # not wipe out extraction for every OTHER page in the
+                # document -- previously it did, since any exception here
+                # propagates out of parse_pdf_to_ir entirely, and
+                # upload_service.py's handler for that discards ALL
+                # structure, degrading the whole document to flat,
+                # unclassified text.
+                logger.warning(f"Skipping page {page_num + 1} during extraction due to error: {e}")
+                continue
 
         doc.close()
 
@@ -675,166 +688,178 @@ class DocumentParser:
         in_references = False
 
         for class_idx, el in enumerate(elements_for_class):
-            if el["type"] != PARAGRAPH:
-                continue
-
-            text = el["text"]
-            font_size = el.get("font_size", 10)
-            page = el["page"]
-
-            # ── Title detection ──
-            if page == 1 and not title_found and not first_heading_found:
-                if (font_size >= max_font_p1 - 2 or len(text) > 15) and len(text) < 300:
-                    el["type"] = TITLE
-                    ir.title = text
-                    title_found = True
-                    in_author_zone = True
+            try:
+                if el["type"] != PARAGRAPH:
                     continue
 
-            # ── Section heading detection ──
-            heading_match = _match_heading(text)
-            if heading_match:
-                section_type, remainder = heading_match
-                el["type"] = SECTION
-                el["section_type"] = section_type
-                el["remainder_text"] = remainder
-                el["numbering"] = _extract_numbering(text)
-                first_heading_found = True
-                if section_type == "references":
-                    in_references = True
-                continue
+                text = el["text"]
+                font_size = el.get("font_size", 10)
+                page = el["page"]
 
-            # ── Author zone ──
-            # We allow strong author signals (emails, affiliations) on page 1 even if first_heading_found is True,
-            # because some multi-column author layouts hang physically lower than the abstract heading.
-            is_strong_author = False
-            if page == 1 or (page == 2 and not first_heading_found):
-                if re.search(r'@\S+\.\S+', text) and len(text) < 80:
-                    is_strong_author = True
-                elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
-                    is_strong_author = True
-                elif re.search(r'department|\bdept\.?|university|institute|college|school of', text, re.IGNORECASE):
-                    is_strong_author = True
-
-            if (in_author_zone and not first_heading_found and page == 1) or is_strong_author:
-                subtype = "name"
-                if re.search(r'@\S+\.\S+', text) and len(text) < 80:
-                    el["type"] = EMAIL
-                    subtype = "email"
-                elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
-                    el["type"] = ORCID
-                    subtype = "orcid"
-                elif re.search(r'department|\bdept\.?|university|institute|college|school of', text, re.IGNORECASE):
-                    el["type"] = AFFILIATION
-                    subtype = "affiliation"
-                elif len(text) < 100:
-                    el["type"] = AUTHOR
-                    subtype = "name"
-                else:
-                    # If it's a long paragraph, it's probably body text that got mixed in
-                    if not is_strong_author:
-                        in_author_zone = False
-                        el["type"] = PARAGRAPH
+                # ── Title detection ──
+                if page == 1 and not title_found and not first_heading_found:
+                    if (font_size >= max_font_p1 - 2 or len(text) > 15) and len(text) < 300:
+                        el["type"] = TITLE
+                        ir.title = text
+                        title_found = True
+                        in_author_zone = True
                         continue
-                    else:
+
+                # ── Section heading detection ──
+                heading_match = _match_heading(text)
+                if heading_match:
+                    section_type, remainder = heading_match
+                    el["type"] = SECTION
+                    el["section_type"] = section_type
+                    el["remainder_text"] = remainder
+                    el["numbering"] = _extract_numbering(text)
+                    first_heading_found = True
+                    if section_type == "references":
+                        in_references = True
+                    continue
+
+                # ── Author zone ──
+                # We allow strong author signals (emails, affiliations) on page 1 even if first_heading_found is True,
+                # because some multi-column author layouts hang physically lower than the abstract heading.
+                is_strong_author = False
+                if page == 1 or (page == 2 and not first_heading_found):
+                    if re.search(r'@\S+\.\S+', text) and len(text) < 80:
+                        is_strong_author = True
+                    elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
+                        is_strong_author = True
+                    elif re.search(r'department|\bdept\.?|university|institute|college|school of', text, re.IGNORECASE):
+                        is_strong_author = True
+
+                if (in_author_zone and not first_heading_found and page == 1) or is_strong_author:
+                    subtype = "name"
+                    if re.search(r'@\S+\.\S+', text) and len(text) < 80:
+                        el["type"] = EMAIL
+                        subtype = "email"
+                    elif re.search(r'orcid|0000-\d{4}', text, re.IGNORECASE):
+                        el["type"] = ORCID
+                        subtype = "orcid"
+                    elif re.search(r'department|\bdept\.?|university|institute|college|school of', text, re.IGNORECASE):
+                        el["type"] = AFFILIATION
+                        subtype = "affiliation"
+                    elif len(text) < 100:
                         el["type"] = AUTHOR
+                        subtype = "name"
+                    else:
+                        # If it's a long paragraph, it's probably body text that got mixed in
+                        if not is_strong_author:
+                            in_author_zone = False
+                            el["type"] = PARAGRAPH
+                            continue
+                        else:
+                            el["type"] = AUTHOR
 
-                counters["author"] += 1
-                ir.authors.append(AuthorElement(
-                    id=f"author_{counters['author']:03d}",
-                    content=text,
-                    subtype=subtype,
-                    page=page,
-                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
-                    font_size=font_size,
-                    is_bold=el.get("is_bold", False),
-                ))
+                    counters["author"] += 1
+                    ir.authors.append(AuthorElement(
+                        id=f"author_{counters['author']:03d}",
+                        content=text,
+                        subtype=subtype,
+                        page=page,
+                        bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                        font_size=font_size,
+                        is_bold=el.get("is_bold", False),
+                    ))
+                    continue
+
+                # ── Figure/Table caption detection ──
+                if _is_figure_caption(text) or _is_table_caption(text):
+                    is_fig_caption = _is_figure_caption(text)
+                    el["type"] = FIGURE_CAPTION if is_fig_caption else TABLE_CAPTION
+                    counters["caption"] += 1
+                    merged_text, merged_bbox = _merge_caption_continuation(
+                        elements_for_class, class_idx, page, text, el["bbox"]
+                    )
+                    ir.captions.append(CaptionElement(
+                        id=f"caption_{counters['caption']:03d}",
+                        content=merged_text,
+                        caption_type="figure" if is_fig_caption else "table",
+                        page=page,
+                        bbox=BoundingBox(x0=merged_bbox[0], y0=merged_bbox[1], x1=merged_bbox[2], y1=merged_bbox[3]),
+                    ))
+                    continue
+
+                # ── Equation detection ──
+                if _is_equation_block(text):
+                    el["type"] = EQUATION
+                    counters["equation"] += 1
+                    eq_num_match = re.search(r'\((\d+[a-z]?)\)$', text.strip())
+                    ir.equations.append(EquationElement(
+                        id=f"equation_{counters['equation']:03d}",
+                        latex=text,
+                        equation_number=eq_num_match.group(1) if eq_num_match else None,
+                        page=page,
+                        bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                    ))
+                    continue
+
+                # ── Reference entry detection ──
+                if in_references:
+                    el["type"] = REFERENCE
+                    counters["reference"] += 1
+                    ref_num_match = re.match(r'^\[(\d+)\]', text)
+                    ir.references.append(ReferenceElement(
+                        id=f"reference_{counters['reference']:03d}",
+                        raw_text=text,
+                        ref_number=ref_num_match.group(1) if ref_num_match else str(counters["reference"]),
+                        page=page,
+                        bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                    ))
+                    continue
+
+                # ── Stray author-name recovery ──
+                # A bare name that fell through the author-zone check above (e.g.
+                # because a complex multi-column author grid scrambled reading
+                # order enough that first_heading_found flipped early) is still
+                # virtually always an author, never a section heading or body
+                # prose — recover it instead of losing it to either.
+                if page <= 2 and heading_hierarchy.looks_like_person_name(text):
+                    counters["author"] += 1
+                    el["type"] = AUTHOR
+                    ir.authors.append(AuthorElement(
+                        id=f"author_{counters['author']:03d}",
+                        content=text,
+                        subtype="name",
+                        page=page,
+                        bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
+                        font_size=font_size,
+                        is_bold=el.get("is_bold", False),
+                    ))
+                    continue
+
+                # ── Generic heading fallback ──
+                # Catches headings outside the known taxonomy (e.g. "Previous Studies",
+                # "Tools and Technologies") by visual prominence, instead of silently
+                # merging their content into whatever section came before them.
+                # section_type is left None (not "other") so build_section_hierarchy
+                # can inherit a real category from its nearest ancestor, or fall back
+                # to "uncategorized" — never forced into a generic bucket up front.
+                if heading_hierarchy.looks_like_generic_heading(
+                    text, is_bold=el.get("is_bold", False), font_size=font_size, body_font_size=body_font_size
+                ):
+                    el["type"] = SECTION
+                    el["section_type"] = None
+                    el["remainder_text"] = ""
+                    el["numbering"] = _extract_numbering(text)
+                    first_heading_found = True
+                    continue
+
+                # ── Default: paragraph ──
+                el["type"] = PARAGRAPH
+            except Exception as e:
+                # A single malformed element (unusual font dict, unexpected
+                # bbox shape, etc.) must not abort classification for every
+                # OTHER element still to come -- previously, any exception
+                # anywhere in this loop propagated all the way out of
+                # parse_pdf_to_ir, which upload_service.py catches by
+                # discarding ALL structure for the entire document and
+                # falling back to flat, unclassified text. Skipping just
+                # this one element keeps everything else intact.
+                logger.warning(f"Skipping element {class_idx} during classification due to error: {e}")
                 continue
-
-            # ── Figure/Table caption detection ──
-            if _is_figure_caption(text) or _is_table_caption(text):
-                is_fig_caption = _is_figure_caption(text)
-                el["type"] = FIGURE_CAPTION if is_fig_caption else TABLE_CAPTION
-                counters["caption"] += 1
-                merged_text, merged_bbox = _merge_caption_continuation(
-                    elements_for_class, class_idx, page, text, el["bbox"]
-                )
-                ir.captions.append(CaptionElement(
-                    id=f"caption_{counters['caption']:03d}",
-                    content=merged_text,
-                    caption_type="figure" if is_fig_caption else "table",
-                    page=page,
-                    bbox=BoundingBox(x0=merged_bbox[0], y0=merged_bbox[1], x1=merged_bbox[2], y1=merged_bbox[3]),
-                ))
-                continue
-
-            # ── Equation detection ──
-            if _is_equation_block(text):
-                el["type"] = EQUATION
-                counters["equation"] += 1
-                eq_num_match = re.search(r'\((\d+[a-z]?)\)$', text.strip())
-                ir.equations.append(EquationElement(
-                    id=f"equation_{counters['equation']:03d}",
-                    latex=text,
-                    equation_number=eq_num_match.group(1) if eq_num_match else None,
-                    page=page,
-                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
-                ))
-                continue
-
-            # ── Reference entry detection ──
-            if in_references:
-                el["type"] = REFERENCE
-                counters["reference"] += 1
-                ref_num_match = re.match(r'^\[(\d+)\]', text)
-                ir.references.append(ReferenceElement(
-                    id=f"reference_{counters['reference']:03d}",
-                    raw_text=text,
-                    ref_number=ref_num_match.group(1) if ref_num_match else str(counters["reference"]),
-                    page=page,
-                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
-                ))
-                continue
-
-            # ── Stray author-name recovery ──
-            # A bare name that fell through the author-zone check above (e.g.
-            # because a complex multi-column author grid scrambled reading
-            # order enough that first_heading_found flipped early) is still
-            # virtually always an author, never a section heading or body
-            # prose — recover it instead of losing it to either.
-            if page <= 2 and heading_hierarchy.looks_like_person_name(text):
-                counters["author"] += 1
-                el["type"] = AUTHOR
-                ir.authors.append(AuthorElement(
-                    id=f"author_{counters['author']:03d}",
-                    content=text,
-                    subtype="name",
-                    page=page,
-                    bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
-                    font_size=font_size,
-                    is_bold=el.get("is_bold", False),
-                ))
-                continue
-
-            # ── Generic heading fallback ──
-            # Catches headings outside the known taxonomy (e.g. "Previous Studies",
-            # "Tools and Technologies") by visual prominence, instead of silently
-            # merging their content into whatever section came before them.
-            # section_type is left None (not "other") so build_section_hierarchy
-            # can inherit a real category from its nearest ancestor, or fall back
-            # to "uncategorized" — never forced into a generic bucket up front.
-            if heading_hierarchy.looks_like_generic_heading(
-                text, is_bold=el.get("is_bold", False), font_size=font_size, body_font_size=body_font_size
-            ):
-                el["type"] = SECTION
-                el["section_type"] = None
-                el["remainder_text"] = ""
-                el["numbering"] = _extract_numbering(text)
-                first_heading_found = True
-                continue
-
-            # ── Default: paragraph ──
-            el["type"] = PARAGRAPH
 
         # ─── Step 2: Finalize list of elements ───
         # Filter out empty paragraphs and blocks merged into a caption above.
