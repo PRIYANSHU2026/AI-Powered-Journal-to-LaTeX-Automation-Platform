@@ -101,43 +101,25 @@ def _sanitize_ai_output(text: str) -> str:
     # an unrecoverable "Incomplete \iffalse ... Emergency stop" compile crash.
     text = _re.sub(r'\\(load|print|new)\b', r'\1', text)
 
-    # Strip conversational filler. This used to only match a narrow, exact
-    # phrase list ("Here is", "Sure", ...) at the very start of the text —
-    # real models paraphrase constantly ("Heres the reconstructed...",
-    # "Here you go", "I've reformatted...") and also add a CLOSING remark
-    # after the content ("This structured reconstruction maintains..."),
-    # neither of which the old check caught, so both leaked straight into
-    # the final document. This is intentionally broader: any line at the
-    # very start or very end of the text that reads like the model talking
-    # ABOUT its output rather than being LaTeX content itself, plus any
-    # standalone "—"/"--"/"***" line the model uses as its own visual
-    # section divider around that commentary.
-    lines = text.split("\n")
-    _META_LINE_RE = _re.compile(
-        r"^\s*(?:here'?s?\b|here is\b|here you go\b|i'?ll\b|i'?ve\b|i have\b|sure[,.]?$|"
-        r"please note\b|please let me know\b|note:|this (?:structured )?(?:reconstruction|reformatting|"
-        r"version|output|result)\b.*(?:maintains|preserves|follows|uses)\b)",
-        _re.IGNORECASE,
-    )
-    _DIVIDER_LINE_RE = _re.compile(r"^\s*(?:-{2,}|—+|\*{3,})\s*$")
-    def _is_skippable(line):
-        return line.strip() == "" or _META_LINE_RE.match(line) or _DIVIDER_LINE_RE.match(line)
-    # Blank lines are included in what gets skipped so this can see PAST a
-    # blank line separating a meta/divider line from the real content that
-    # follows (or precedes) it -- e.g. "Heres the reconstructed...\n\n---\n\nActual content".
-    while lines and _is_skippable(lines[0]):
-        lines.pop(0)
-    while lines and _is_skippable(lines[-1]):
-        lines.pop()
-    text = "\n".join(lines)
+    # Strip conversational filler (leading/trailing meta-commentary lines,
+    # e.g. "Heres the reconstructed...", closing remarks like "This
+    # structured reconstruction maintains...", and divider lines around
+    # them). Shared with template_agents.py's title/author/abstract agents
+    # via app.ai.text_sanitize -- that module's docstring has the fuller
+    # history of why this needed to stop being two independently
+    # maintained copies (they'd drifted: one caught a phrasing the other
+    # didn't, and a response only cleaned by the weaker one leaked
+    # straight into a compiled document).
+    from app.ai.text_sanitize import strip_conversational_filler
+    text = strip_conversational_filler(text)
 
     # Strip section/subsection headers (system adds these)
     text = _re.sub(r'\\section\*?\{[^}]*\}', '', text)
     text = _re.sub(r'\\subsection\*?\{[^}]*\}', '', text)
 
-    # Strip markdown code fences
-    text = _re.sub(r'```(?:latex|tex)?\s*', '', text)
-    text = _re.sub(r'```\s*$', '', text, flags=_re.MULTILINE)
+    # Strip markdown code fences (shared with template_agents.py, see note above)
+    from app.ai.text_sanitize import strip_code_fences
+    text = strip_code_fences(text)
 
     # Convert literal markdown emphasis to real LaTeX — the system prompt
     # says "use \textbf and \textit", but a model still frequently reaches
@@ -263,7 +245,94 @@ def _sanitize_final_latex(content: str) -> str:
         '↑': '$\\uparrow$', '↓': '$\\downarrow$', '↔': '$\\leftrightarrow$',
         # Superscript digits (footnote/citation markers in extracted text, not real math)
         '¹': '1', '²': '2', '³': '3', '⁰': '0', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+        # Smart/curly quotes and ellipsis -- extremely common in real
+        # documents (Word's default autocorrect, most typography), and
+        # previously entirely absent from this map -- a real, unrelated
+        # document with a genuine curly apostrophe would hit the same
+        # fatal "Unicode character X not set up for use with LaTeX" on
+        # pdflatex as any other unconverted symbol here. Mapped to plain
+        # LaTeX's own quote convention (backtick/apostrophe pairs), which
+        # renders correctly with no extra package, consistent with how
+        # the dash variants above are already handled.
+        '’': "'", '‘': '`',
+        '“': '``', '”': "''",
+        '…': '\\ldots{}',
     }
+
+    # 1.5 Repair a specific, common upload/copy-paste corruption pattern:
+    # a UTF-8-encoded document whose bytes get decoded with a single-byte
+    # codec (Latin-1/cp1252) somewhere upstream of this pipeline (a text
+    # editor, an intermediate copy-paste, or the source template file
+    # itself) turns each multi-byte UTF-8 character into 2-3 garbled
+    # Latin-1 characters -- e.g. a right single quote (U+2019) becomes the
+    # literal 3-character sequence "â€™" (confirmed directly from a real
+    # uploaded custom template's own IEEEbiography boilerplate text).
+    # Targeted substring replacement, not a blind
+    # text.encode('latin-1').decode('utf-8') round-trip on the whole
+    # document -- that would raise (or silently corrupt further) the
+    # instant it's applied to text that ISN'T actually mis-decoded this
+    # way, which is most of any given document.
+    _MOJIBAKE_MAP = {
+        'â€™': '’', 'â€˜': '‘',
+        'â€œ': '“', 'â€\x9d': '”',
+        'â€"': '—', 'â€"': '–',
+        'â€¦': '…',
+        'Ã©': 'é', 'Ã¨': 'è', 'Ã¡': 'á', 'Ã ': 'à',
+        'Ã¼': 'ü', 'Ã¶': 'ö', 'Ã¤': 'ä', 'Ã±': 'ñ', 'Ã§': 'ç',
+    }
+    for bad, good in _MOJIBAKE_MAP.items():
+        content = content.replace(bad, good)
+
+    # Strip Unicode variation selectors (U+FE00-U+FE0F) -- these modify
+    # how the PRECEDING character renders (e.g. text-style vs emoji-style)
+    # and have no meaning at all outside that specific rendering context;
+    # left in LaTeX source they're just another guaranteed "Unicode
+    # character not set up for use with LaTeX" fatal error, and unlike
+    # every other character handled in this function there's no
+    # replacement that preserves anything -- they carry no content of
+    # their own to preserve.
+    content = _re.sub(r'[\uFE00-\uFE0F]', '', content)
+    # 2a. Fix up Unicode math symbols and stray '$' INSIDE already-paired
+    # math-mode blocks (equation/align/gather/multline, \[...\]) BEFORE
+    # the general $-wrapped conversion below runs on the rest of the
+    # document. Doing the $-wrapped conversion (e.g. tau -> "$\tau$")
+    # INSIDE an already-open math environment inserts a stray,
+    # mode-breaking '$' for every symbol converted there -- directly
+    # confirmed: it turns tau into the literal, garbled text "$\tau$"
+    # instead of the LaTeX command \tau, and at the scale of a real
+    # document (several such symbols across several equations) compounds
+    # into exactly the "Bad math environment delimiter" / "You can't use
+    # \eqno in restricted horizontal mode" / unrecoverable "Emergency
+    # stop" cascade seen in practice -- NOT a document-content problem,
+    # this function's own Unicode conversion was the actual root cause.
+    # The fix: inside these blocks, use the BARE command (no $...$
+    # wrapping, since we're already in math mode) instead.
+    unicode_map_bare = {
+        ch: (repl[1:-1] if repl.startswith('$') and repl.endswith('$') else repl)
+        for ch, repl in unicode_map.items()
+    }
+
+    def _fix_math_block(match):
+        opening, body, closing = match.group(1), match.group(2), match.group(3)
+        for ch, repl in unicode_map_bare.items():
+            body = body.replace(ch, repl)
+        # Any '$' still left at this point is genuine PDF-extraction noise
+        # (not our own conversion, which no longer introduces any) -- a
+        # neighboring inline-math span or currency symbol merged into the
+        # equation's extracted text -- and needs the same literal-dollar
+        # escape applied by the defense-in-depth pass further below.
+        body = _re.sub(r'(?<!\\)\$', r'\\$', body)
+        return opening + body + closing
+
+    content = _re.sub(
+        r'(\\begin\{(?:equation|align|gather|multline)\*?\})([\s\S]*?)(\\end\{(?:equation|align|gather|multline)\*?\})',
+        _fix_math_block, content,
+    )
+    content = _re.sub(r'(\\\[)([\s\S]*?)(\\\])', _fix_math_block, content)
+
+    # 2b. General $-wrapped Unicode conversion for everything OUTSIDE the
+    # math blocks just fixed above -- running text/captions/etc., where
+    # $...$ wrapping IS correct since we're not already in math mode.
     for char, replacement in unicode_map.items():
         content = content.replace(char, replacement)
 
@@ -329,7 +398,40 @@ def _sanitize_final_latex(content: str) -> str:
                 last_end = content.rfind(f'\\end{{{env_name}}}')
                 if last_end != -1:
                     content = content[:last_end] + content[last_end + len(f'\\end{{{env_name}}}'):]
-    
+
+    # 4. Escape any stray, unescaped literal '$' found INSIDE a math
+    # environment (equation/equation*/align/align*/displaymath \[...\]).
+    # These environments are already in math mode, so a literal '$' isn't
+    # a valid mode-toggle there the way it would be in running text -- it
+    # throws off delimiter balance for every equation after it in the
+    # document, cascading into "Bad math environment delimiter" / "You
+    # can't use \eqno in restricted horizontal mode" / "Display math
+    # should end with $$", ultimately an unrecoverable "Emergency stop".
+    # equation_agent.py already escapes this for equations it builds
+    # itself, but that's only ONE of several places a math block can
+    # originate from (a pre-wrapped equation string equation_agent passes
+    # through unchanged, a custom template's own content, AI-generated
+    # text, ...) -- this is a defense-in-depth pass on the fully
+    # assembled document that catches a stray '$' regardless of which
+    # upstream stage introduced it, applied last so it also covers any
+    # \end{...} this function just inserted above.
+    # There is no legitimate use of a bare '$' as literal CONTENT inside
+    # any of these environments -- it always means either a real mode
+    # error or, as observed in practice, PDF-extraction noise (a
+    # neighboring inline-math span or a currency symbol merged into the
+    # equation's extracted text) -- so unconditionally escaping it here is
+    # always correct, never lossy of legitimate content.
+    def _escape_stray_dollars(match):
+        opening, body, closing = match.group(1), match.group(2), match.group(3)
+        fixed_body = _re.sub(r'(?<!\\)\$', r'\\$', body)
+        return opening + fixed_body + closing
+
+    content = _re.sub(
+        r'(\\begin\{(?:equation|align|gather|multline)\*?\})([\s\S]*?)(\\end\{(?:equation|align|gather|multline)\*?\})',
+        _escape_stray_dollars, content,
+    )
+    content = _re.sub(r'(\\\[)([\s\S]*?)(\\\])', _escape_stray_dollars, content)
+
     return content
 
 
@@ -1252,12 +1354,30 @@ async def compile_latex(
         # was hit by. Mac/Linux default to UTF-8, so this went unnoticed
         # until testing on Windows.
         import os
+        import uuid
         os.makedirs("scratch", exist_ok=True)
-        with open("scratch/failed.tex", "w", encoding="utf-8") as f:
+        # Unique per-request filename -- once compiles run concurrently
+        # (see the asyncio.to_thread offload below), two overlapping
+        # requests would otherwise race on a fixed "failed.tex" name,
+        # last-write-wins, so the dump a developer inspects after a
+        # failure could belong to a different request than the one that
+        # actually failed.
+        with open(f"scratch/failed_{uuid.uuid4().hex[:8]}.tex", "w", encoding="utf-8") as f:
             f.write(latex_content)
-            
-        # Compile
-        result = latex_compiler.compile(latex_content, image_files=image_files, template_dir=template_dir)
+
+        # Compile. Offloaded to a thread via asyncio.to_thread -- this
+        # backend runs as a single-process, single-event-loop Uvicorn
+        # server (see run.py), and LatexCompiler.compile() internally runs
+        # multiple blocking subprocess.run() calls that can take minutes
+        # on a retry path. Calling it synchronously here (as this used to)
+        # blocked the ENTIRE event loop for that whole duration -- every
+        # other concurrent request (chat, autosave, another compile, even
+        # a different browser tab) would stall behind it, which is what
+        # actually produced the "queueing" behavior reported in practice.
+        # Mirrors the identical, already-working pattern in
+        # app/latex/verify.py's stage_and_verify() for this same call.
+        import asyncio
+        result = await asyncio.to_thread(latex_compiler.compile, latex_content, image_files=image_files, template_dir=template_dir)
     except Exception as e:
         import traceback
         error_trace = traceback.format_exc()
@@ -1753,4 +1873,38 @@ Text:
         logger.error(f"AI enhance error: {e}")
         from fastapi import HTTPException
         raise HTTPException(status_code=500, detail=f"AI enhance failed: {str(e)}")
+
+
+class ReformatReferencesRequest(BaseModel):
+    """Request to re-render an existing \\bibitem{...} block in a
+    different citation style (see app.services.csl_formatter)."""
+    references_block: str
+    style_id: str = "ieee"
+
+
+@router.get("/citation-styles")
+async def get_citation_styles(current_user: User = Depends(get_current_user)):
+    """List the citation styles selectable in the LaTeX editor's
+    bibliography-style picker."""
+    from app.services.csl_formatter import list_citation_styles
+    return {"styles": list_citation_styles()}
+
+
+@router.post("/reformat-references")
+async def reformat_references(
+    data: ReformatReferencesRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Re-render the CURRENT \\bibitem{...} block (whatever is already in
+    the editor's References section, regardless of how it got there) in a
+    different CSL citation style, preserving every \\bibitem key and
+    order exactly so existing \\cite{refN} markers elsewhere in the
+    document keep resolving. Never destructive: entries that can't be
+    confidently restructured, or any formatting failure, fall back to the
+    original text for that entry (see reference_agent.reformat_bibitems_with_style).
+    """
+    from app.agents.reference_agent import reformat_bibitems_with_style
+
+    new_block = await reformat_bibitems_with_style(data.references_block, data.style_id)
+    return {"references_block": new_block, "style_id": data.style_id}
 

@@ -32,17 +32,21 @@ _HEADING_PATTERNS = [
     ("abstract", [r"(?i)^\s*abstract\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("keywords", [r"(?i)^\s*keywords?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*index\s+terms?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*key\s*words?\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("introduction", [rf"(?i)^\s*{_PREFIX}introduction\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|previous\s+work|background|prior\s+work)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+works?|previous\s+works?|background|prior\s+works?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|materials\s+and\s+methods|approach|proposed\s+(?:method|approach|system|framework|model))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation\s+details|implementation|dataset|data\s+collection|data\s+preprocessing)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?(?!\s+(?:results?|findings))\s*(?:setup|design|configuration|details?|procedures?|section|methods?|work)?|experiments?|implementation\s+details|implementation|dataset|data\s+collection|data\s+preprocessing)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("results", [
-        rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\b\s*(?:[:\-—\.]\s*)?(.*)",
+        # Most specific FIRST: "Results and Discussion" must be consumed
+        # whole. With the generic pattern first, "Results" matched and
+        # "and Discussion" fell out as the remainder -- becoming a stray
+        # two-word body paragraph under a heading titled just "Results".
         rf"(?i)^\s*{_PREFIX}results?\s+(?:and|&)\s+(?:discussion|analysis)\b\s*(?:[:\-—\.]\s*)?(.*)",
+        rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\b\s*(?:[:\-—\.]\s*)?(.*)",
     ]),
     ("discussion", [rf"(?i)^\s*{_PREFIX}(?:discussion|limitations?(?!\s*(?:and|&)\s*future))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("conclusion", [rf"(?i)^\s*{_PREFIX}(?:conclusions?|summary|concluding\s+remarks?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("future_work", [rf"(?i)^\s*{_PREFIX}(?:future\s+work|future\s+directions?|limitations?\s+(?:and|&)\s+future)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?|funding|financial\s+support|conflicts?\s+of\s+interest|competing\s+interests?|data\s+availability(?:\s+statement)?|author\s+contributions?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledge?ments?|funding|financial\s+support|conflicts?\s+of\s+interest|competing\s+interests?|data\s+availability(?:\s+statement)?|author\s+contributions?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("references", [
         rf"(?i)^\s*{_PREFIX}(?:references|bibliography|works\s+cited)\b\s*(?:[:\-—\.]\s*)?(.*)",
         rf"(?i)^\s*{_PREFIX}reference\s*(?:[:\-—\.]\s*)?()$",
@@ -74,6 +78,119 @@ def _match_heading(text: str) -> Optional[tuple[str, str]]:
             if match:
                 return section_type, match.group(1).strip()
     return None
+
+
+_NUMBERED_HEADING_RE = re.compile(r'^\d+(?:\.\d+)*\.?\s+\S')
+_CAPTION_LIKE_RE = re.compile(r'(?i)^(?:fig(?:ure)?|table|scheme|chart|plate|eq(?:uation)?)\.?\s*[IVX\d]+\b')
+
+
+def _looks_like_structural_heading(text: str, is_bold: bool) -> bool:
+    """Recognize a section heading by its FORM rather than by its NAME.
+
+    The name-based patterns above only know ~11 semantic headings
+    (introduction, methodology, results, ...). Real manuscripts are full
+    of domain-specific headings -- "4.1. XRD", "5.1. Catalyst test",
+    "Characterization Techniques", "Synthesis of NiO NPs using Hyacinth
+    Bean Seed Powder" -- which match none of them. Without a structural
+    check those headings are invisible, so every paragraph under them
+    keeps accumulating into whichever section came BEFORE, which is how a
+    one-line "Keywords" section ends up holding 15,000+ characters of
+    introduction, methods and results (observed directly on a real
+    manuscript).
+
+    Deliberately conservative: a heading is short, is not a caption or a
+    reference entry, does not read as a sentence, and carries at least one
+    positive signal (bold, a "2.1."-style number, or a trailing colon).
+
+    This intentionally does NOT reuse
+    heading_hierarchy.looks_like_generic_heading (the PDF path's
+    equivalent): that one rejects any line ending in ':' because in a
+    noisy PDF block stream a trailing colon usually marks a label inside
+    running prose. A DOCX gives us real paragraph boundaries and an
+    explicit bold flag instead, where a standalone bold "Effect of pH:" /
+    "Antibacterial test:" paragraph is a perfectly ordinary heading -- so
+    applying the PDF rule here would drop several real sections. Keep the
+    two in sync in spirit (both exist to stop un-named headings from
+    silently merging into the previous section); only the colon and
+    font-size rules should differ, for the reason above.
+    """
+    t = text.strip()
+    if not t or len(t) > 120:
+        return False
+    # Captions and reference entries are handled by their own detectors and
+    # must never be promoted to headings.
+    if _CAPTION_LIKE_RE.match(t) or t.startswith('['):
+        return False
+    # An email/corresponding-author line is bold in many templates but is
+    # author metadata, not a heading.
+    if '@' in t:
+        return False
+
+    numbered = bool(_NUMBERED_HEADING_RE.match(t))
+    # Sentence-final punctuation means prose, not a heading. A trailing
+    # colon is the opposite -- an explicit heading signal ("Experimental
+    # details:") -- so it is not treated as sentence-final here.
+    if t.endswith(('.', '!', '?')) and not numbered:
+        return False
+    # A heading is a label, not a paragraph: reject anything with several
+    # sentences in it even if it squeaked under the length cap. The
+    # numbering prefix is stripped first -- "2.1.  Antibacterial activity
+    # studies" otherwise reads as a sentence boundary to this check
+    # (period, spaces, capital letter) and every numbered subsection in
+    # the document would be rejected as prose.
+    body = re.sub(r'^\d+(?:\.\d+)*\.?\s*', '', t)
+    if len(re.findall(r'[.!?]\s+[A-Z]', body)) >= 1:
+        return False
+
+    return bool(is_bold or numbered or t.endswith(':'))
+
+
+def _heading_level_from_numbering(text: str) -> int:
+    """Depth implied by a "4.1.2"-style prefix (4 -> 1, 4.1 -> 2, ...)."""
+    m = re.match(r'^(\d+(?:\.\d+)*)', text.strip())
+    if not m:
+        return 1
+    return min(len(m.group(1).split('.')), 4)
+
+
+def _author_text_without_superscripts(paragraph, fallback: str) -> str:
+    """Rebuild an author/affiliation line with its superscript affiliation
+    markers turned back into separators.
+
+    python-docx flattens runs, so a byline typeset as
+    "Sumantha H. S{sup:a}Ambika A. V{sup:b}, Suresha B. L{sup:a *}, Navya
+    N{sup:a}" arrives as the single run-together string
+    "Sumantha H. S aAmbika A. V b, Suresha B. La *,  Navya Na" -- the
+    marker glues one author's surname onto the next author's given name
+    ("S aAmbika"), which is both unreadable in the rendered PDF and
+    unparseable by every downstream author splitter. The superscript flag
+    is the one reliable signal for which characters were markers, so drop
+    those runs and leave a comma in their place.
+    """
+    try:
+        runs = list(paragraph.runs)
+    except Exception:
+        return fallback
+    if not runs:
+        return fallback
+
+    parts = []
+    for run in runs:
+        if run.font is not None and run.font.superscript:
+            parts.append(", ")
+        else:
+            parts.append(run.text)
+    rebuilt = "".join(parts)
+
+    # Normalize what the substitution leaves behind. Order matters: the
+    # "*" corresponding-author mark is dropped BEFORE collapsing repeated
+    # separators, otherwise removing it re-introduces the ", ," it was
+    # sitting between.
+    rebuilt = re.sub(r'\s+', ' ', rebuilt)
+    rebuilt = rebuilt.replace('*', ' ')
+    rebuilt = re.sub(r'(?:\s*,\s*)+', ', ', rebuilt)
+    rebuilt = rebuilt.strip().strip(',').strip()
+    return rebuilt or fallback
 
 
 def _is_author_line(text: str) -> bool:
@@ -247,11 +364,29 @@ class DocxParser:
                 _flush_list()
                 continue
 
+            # ── Heading candidacy is decided BEFORE list capture ──
+            # Word applies its "List Paragraph" style to any paragraph that
+            # was ever part of a list, and manuscript authors routinely
+            # leave real headings carrying it. Because the list check below
+            # matches on `"list" in style_name` and then `continue`s
+            # unconditionally, EVERY such heading used to be swallowed as a
+            # list item before heading detection ever ran -- observed
+            # directly on a real manuscript where "Introduction",
+            # "Results and Discussion" and six more headings all vanished
+            # this way, collapsing the whole paper into four sections.
+            # A numbered heading ("2. Experimental") was lost the same way
+            # via the `^\d+[.)]\s` numbered-list pattern.
+            first_run_bold = bool(para.runs and para.runs[0].bold)
+            _heading_match_pre = _match_heading(text)
+            _is_heading_style = "heading" in style_name
+            _is_structural_heading = _looks_like_structural_heading(text, first_run_bold)
+            _heading_candidate = bool(_heading_match_pre or _is_heading_style or _is_structural_heading)
+
             # ── Check for list items ──
             is_list_item = "list" in style_name or text.startswith(("•", "-", "–", "—"))
             is_numbered = bool(re.match(r'^\d+[.)]\s', text)) or "list number" in style_name
 
-            if is_list_item or is_numbered:
+            if (is_list_item or is_numbered) and not _heading_candidate:
                 current_list_type = "numbered" if is_numbered else "bullet"
                 # Clean the marker
                 cleaned = re.sub(r'^[\d.)\-•–—\s]+', '', text).strip()
@@ -279,19 +414,23 @@ class DocxParser:
                     continue
 
             # ── Heading detection (section or subsection) ──
-            is_heading = "heading" in style_name
+            is_heading = _is_heading_style
             heading_level = 1
             if is_heading:
                 # Extract level from style name (e.g., "Heading 2" → level 2)
                 level_match = re.search(r'(\d+)', style_name)
                 if level_match:
                     heading_level = int(level_match.group(1))
+            elif _is_structural_heading:
+                # No style to read a level from -- take it from the
+                # heading's own numbering ("4.1. XRD" -> level 2).
+                heading_level = _heading_level_from_numbering(text)
 
-            heading_match = _match_heading(text)
+            heading_match = _heading_match_pre
             section_type = heading_match[0] if heading_match else None
             remainder = heading_match[1] if heading_match else ""
 
-            if is_heading or section_type:
+            if is_heading or section_type or _is_structural_heading:
                 _flush_list()
                 in_author_zone = False
                 section_counter += 1
@@ -330,8 +469,30 @@ class DocxParser:
                 continue
 
             # ── Author zone ──
+            # Everything between the title and the first real section
+            # heading IS the author block in a manuscript, so the zone is
+            # trusted by POSITION and closed by the heading branch above
+            # rather than by a per-line name test. The previous per-line
+            # test closed the zone permanently on its first miss, and the
+            # strict capitalized-tokens name regex it used cannot match a
+            # real byline carrying superscript affiliation markers --
+            # "Sumantha H. S aAmbika A. V b, Suresha B. La *,  Navya Na"
+            # fails on the merged "aAmbika" and the "*", which closed the
+            # zone before the affiliation lines that follow were ever
+            # examined, leaving the document with zero authors.
+            # Long prose still closes the zone, so a paper whose abstract
+            # has no heading doesn't get its opening paragraph eaten.
             if in_author_zone:
-                if _is_author_line(text) or _looks_like_author_names(text):
+                looks_like_prose = len(text) > 300 and not _is_author_line(text)
+                # A paragraph carrying no letters/digits at all (a stray
+                # zero-width-space or formatting-only line, common right
+                # under a title) is not an author -- it would otherwise be
+                # stored as an empty-looking author element.
+                has_real_content = bool(re.search(r'[A-Za-z0-9]', text))
+                if looks_like_prose or not has_real_content:
+                    if looks_like_prose:
+                        in_author_zone = False
+                else:
                     subtype = "name"
                     if re.search(r'@\S+\.\S+', text):
                         subtype = "email"
@@ -339,6 +500,8 @@ class DocxParser:
                         subtype = "orcid"
                     elif re.search(r'\bdept\.?\b|department|university|institute|college|school of', text, re.IGNORECASE):
                         subtype = "affiliation"
+
+                    text = _author_text_without_superscripts(para, text)
 
                     ir.authors.append(AuthorElement(
                         id=f"author_{len(ir.authors)+1:03d}",
@@ -348,8 +511,6 @@ class DocxParser:
                     ))
                     order_counter += 1
                     continue
-                else:
-                    in_author_zone = False
 
             # ── Figure caption ──
             if _is_figure_caption(text):

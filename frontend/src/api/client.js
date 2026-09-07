@@ -110,6 +110,8 @@ export const latexAPI = {
   getDrafts: (projectId) => client.get(`/latex/drafts/${projectId}`),
   deleteDraft: (draftId) => client.delete(`/latex/drafts/${draftId}`),
   generateCitations: (data) => client.post('/latex/generate-citations', data),
+  getCitationStyles: () => client.get('/latex/citation-styles'),
+  reformatReferences: (data) => client.post('/latex/reformat-references', data),
   runOCR: (documentId, engine = 'tesseract') =>
     client.post(`/latex/ocr?document_id=${documentId}&engine=${engine}`),
 };
