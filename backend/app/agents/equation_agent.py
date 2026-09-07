@@ -87,9 +87,19 @@ class EquationAgent:
             plain = latex_text
             # Brace-related escapes must run before the backslash escape,
             # since \textbackslash{} itself introduces literal braces that
-            # must NOT be re-escaped afterward.
+            # must NOT be re-escaped afterward. '$' is escaped LAST, after
+            # the backslash step, for the identical reason: escaping it
+            # earlier would introduce a backslash (\$) that the backslash
+            # rule would then mangle into \textbackslash{}$. A literal $
+            # here is a real hazard, not just a stray character -- in
+            # plain text mode it toggles INTO math mode unexpectedly,
+            # which is exactly the kind of PDF-extraction artifact (a
+            # neighboring inline-math span or a currency symbol bleeding
+            # into this "equation" candidate) that lands in this fallback
+            # branch in the first place.
             for ch, esc in (('{', '\\{'), ('}', '\\}'), ('&', '\\&'), ('%', '\\%'),
-                            ('#', '\\#'), ('_', '\\_'), ('\\', '\\textbackslash{}')):
+                            ('#', '\\#'), ('_', '\\_'), ('\\', '\\textbackslash{}'),
+                            ('$', '\\$')):
                 plain = plain.replace(ch, esc)
             # Marker comment so the /compile Validation Gate's equation
             # count (a naive regex over \begin{equation}) can recognize
@@ -121,8 +131,23 @@ class EquationAgent:
         # content (as this used to) nests a $...$ inside math mode, which
         # is invalid LaTeX ("Missing $ inserted" / "\eqno in horizontal
         # mode" at compile time). The two need different forms.
-        math_body_for_measuring = f"$\\displaystyle {latex_text} $"
-        math_content = f"\\displaystyle {latex_text}"
+        #
+        # Separately: a stray LITERAL '$' surviving inside latex_text
+        # itself (a PDF-extraction artifact -- a neighboring inline-math
+        # span or a currency symbol merged into this equation's extracted
+        # text) causes the exact same class of error even with the two
+        # forms correctly split above, since \begin{equation} is already
+        # in math mode and doesn't support '$' as a mode-toggle -- one
+        # stray '$' here throws off delimiter balance for every equation
+        # after it in the document, cascading into "Bad math environment
+        # delimiter" / "You can't use \eqno in restricted horizontal
+        # mode" / "Display math should end with $$" further down. '\$' is
+        # the well-defined LaTeX command for a literal dollar glyph, valid
+        # in math mode, so this is a safe, meaning-preserving escape
+        # rather than a lossy strip.
+        latex_text_safe = latex_text.replace('$', '\\$')
+        math_body_for_measuring = f"$\\displaystyle {latex_text_safe} $"
+        math_content = f"\\displaystyle {latex_text_safe}"
         latex_lines = []
         latex_lines.append("\\begin{equation}")
         latex_lines.append("\\makeatletter")

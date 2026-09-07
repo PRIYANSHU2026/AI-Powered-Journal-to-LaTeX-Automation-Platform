@@ -21,6 +21,64 @@ class LatexCompiler:
         result = shutil.which(cmd)
         return result
 
+    def _generate_dummy_class(self, cls_name: str, target_dir: str):
+        """Write a permissive stand-in .cls when a custom template's real
+        class file is missing (e.g. a journal-specific .cls the user's
+        template upload didn't include, or a name typo'd in \\documentclass)
+        -- falls back to plain `article` semantics plus mocked-out
+        publisher commands/environments so the document still compiles
+        instead of hard-failing with "File `X.cls' not found."."""
+        dummy_cls = f"""\\NeedsTeXFormat{{LaTeX2e}}
+\\ProvidesClass{{{cls_name}}}[2025/01/01 Robust Dummy {cls_name} class fallback]
+\\DeclareOption*{{\\PassOptionsToClass{{\\CurrentOption}}{{article}}}}
+\\ProcessOptions\\relax
+\\LoadClass[11pt,a4paper]{{article}}
+\\RequirePackage{{amsmath,amssymb,amsfonts,amsthm}}
+\\RequirePackage{{graphicx}}
+\\RequirePackage{{geometry}}
+\\RequirePackage{{xcolor}}
+\\RequirePackage{{hyperref}}
+
+% Mock common publisher environments
+\\newenvironment{{keywords}}{{\\vspace{{0.5em}}\\noindent\\textbf{{Keywords: }}}}{{\\par}}
+\\newenvironment{{IEEEkeywords}}{{\\vspace{{0.5em}}\\noindent\\textbf{{Keywords: }}}}{{\\par}}
+\\newenvironment{{acknowledgements}}{{\\vspace{{0.5em}}\\noindent\\textbf{{Acknowledgements: }}}}{{\\par}}
+
+% Mock common publisher commands
+\\newcommand{{\\articletype}}[1]{{}}
+\\newcommand{{\\affiliation}}[1]{{\\date{{#1}}}}
+\\newcommand{{\\printcredits}}{{}}
+\\newcommand{{\\corrauthor}}[1]{{}}
+\\newcommand{{\\email}}[1]{{}}
+\\newcommand{{\\address}}[1]{{}}
+\\newcommand{{\\history}}[1]{{}}
+\\newcommand{{\\received}}[1]{{}}
+\\newcommand{{\\revised}}[1]{{}}
+\\newcommand{{\\accepted}}[1]{{}}
+"""
+        with open(os.path.join(target_dir, f"{cls_name}.cls"), "w", encoding="utf-8") as f:
+            f.write(dummy_cls)
+
+    def _generate_dummy_sty(self, sty_name: str, target_dir: str):
+        """Write a no-op stand-in .sty when a custom template's package
+        file is missing, so \\usepackage{X} doesn't hard-fail the compile."""
+        dummy_sty = f"\\ProvidesPackage{{{sty_name}}}[2025/01/01 Dummy package fallback]\n"
+        with open(os.path.join(target_dir, f"{sty_name}.sty"), "w", encoding="utf-8") as f:
+            f.write(dummy_sty)
+
+    def _find_missing_cls_sty(self, log: str) -> tuple[str | None, str | None]:
+        """Scan a LaTeX log for the first missing .cls/.sty file names."""
+        import re
+        missing_cls = None
+        missing_sty = None
+        m_cls = re.search(r"! LaTeX Error: File [`'](.*?)\.cls' not found", log)
+        if m_cls:
+            missing_cls = m_cls.group(1).strip()
+        m_sty = re.search(r"! LaTeX Error: File [`'](.*?)\.sty' not found", log)
+        if m_sty:
+            missing_sty = m_sty.group(1).strip()
+        return missing_cls, missing_sty
+
     def compile(
         self,
         latex_content: str,
@@ -52,19 +110,28 @@ class LatexCompiler:
                 if doc_match:
                     latex_content = latex_content[doc_match.start():]
 
-        # 1. First, check for local Tectonic portable executable
+        # 1. First, check for local Tectonic portable executable, else system tectonic
         backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
         local_tectonic = os.path.join(backend_dir, "tectonic.exe") if os.name == 'nt' else os.path.join(backend_dir, "tectonic")
-        
-        if os.path.exists(local_tectonic):
-            return self._compile_with_tectonic(local_tectonic, latex_content, bibtex_content, output_dir, image_files, template_dir)
+        tectonic_cmd = local_tectonic if os.path.exists(local_tectonic) else self._find_command("tectonic")
 
-        # 2. Check for system tectonic
-        tectonic_cmd = self._find_command("tectonic")
+        tectonic_timed_out = False
         if tectonic_cmd:
-            return self._compile_with_tectonic(tectonic_cmd, latex_content, bibtex_content, output_dir, image_files, template_dir)
+            result = self._compile_with_tectonic(tectonic_cmd, latex_content, bibtex_content, output_dir, image_files, template_dir)
+            if not result.get("timed_out") or not self.pdflatex_cmd:
+                return result
+            # Tectonic fetches LaTeX packages over HTTP on demand rather than
+            # using one offline bundle, so it timing out with zero progress
+            # is a strong signal of a blocked/very restrictive network
+            # (corporate firewall, antivirus HTTPS inspection), not just a
+            # slow document -- waiting even longer wouldn't help that case.
+            # pdflatex has no such network dependency, and (see below) now
+            # has the same missing-.cls/.sty recovery tectonic does, so it's
+            # a genuinely usable fallback here rather than just a worse one.
+            tectonic_timed_out = True
+            logger.warning("Tectonic timed out fetching packages over the network; falling back to pdflatex")
 
-        # 3. Fallback to pdflatex
+        # 2. Fallback to pdflatex
         if not self.pdflatex_cmd:
             return {
                 "success": False,
@@ -175,39 +242,78 @@ class LatexCompiler:
             with open(tex_path, "w", encoding="utf-8") as f:
                 f.write(latex_content)
 
-            # Run compilation pipeline: pdflatex -> bibtex -> pdflatex -> pdflatex
-            errors = []
-            full_log = []
+            # Run compilation pipeline: pdflatex -> bibtex -> pdflatex -> pdflatex.
+            # Wrapped in a retry loop that mirrors _compile_with_tectonic's:
+            # pdflatex has no native equivalent of tectonic's own missing-file
+            # recovery, so a custom template referencing a .cls/.sty that
+            # wasn't actually included in the upload (or was misnamed) used
+            # to be an unconditional, unrecoverable "Emergency stop" here --
+            # generate a permissive dummy stand-in and retry the whole 3-pass
+            # sequence from the top, same as tectonic already does.
+            max_retries = 3
+            for attempt in range(max_retries + 1):
+                errors = []
+                full_log = (
+                    ["=== Tectonic timed out fetching packages over the network; falling back to pdflatex ==="]
+                    if tectonic_timed_out else []
+                )
 
-            # First pdflatex pass
-            result = self._run_pdflatex(work_dir, tex_path)
-            full_log.append(f"=== First pdflatex pass ===\n{result['output']}")
-            if not result["success"]:
+                # First pdflatex pass
+                result = self._run_pdflatex(work_dir, tex_path)
+                full_log.append(f"=== First pdflatex pass ===\n{result['output']}")
                 errors.extend(result.get("errors", []))
 
-            # BibTeX pass (if .bib file exists)
-            if bibtex_content and self.bibtex_cmd:
-                result = self._run_bibtex(work_dir)
-                full_log.append(f"=== BibTeX pass ===\n{result['output']}")
+                # BibTeX pass (if .bib file exists)
+                if bibtex_content and self.bibtex_cmd:
+                    result = self._run_bibtex(work_dir)
+                    full_log.append(f"=== BibTeX pass ===\n{result['output']}")
 
-            # Second pdflatex pass
-            result = self._run_pdflatex(work_dir, tex_path)
-            full_log.append(f"=== Second pdflatex pass ===\n{result['output']}")
+                # Second pdflatex pass
+                result = self._run_pdflatex(work_dir, tex_path)
+                full_log.append(f"=== Second pdflatex pass ===\n{result['output']}")
+                errors.extend(result.get("errors", []))
 
-            # Third pdflatex pass (final)
-            result = self._run_pdflatex(work_dir, tex_path)
-            full_log.append(f"=== Third pdflatex pass ===\n{result['output']}")
+                # Third pdflatex pass (final)
+                result = self._run_pdflatex(work_dir, tex_path)
+                full_log.append(f"=== Third pdflatex pass ===\n{result['output']}")
+                errors.extend(result.get("errors", []))
 
-            # Check if PDF was generated
-            pdf_path = os.path.join(work_dir, "main.pdf")
-            if os.path.exists(pdf_path):
-                return {
-                    "success": True,
-                    "pdf_path": pdf_path,
-                    "log": "\n".join(full_log),
-                    "errors": errors,
-                }
-            else:
+                # Detect a missing .cls/.sty BEFORE trusting a produced PDF
+                # as real success -- see the identical, directly-confirmed
+                # issue in _compile_with_tectonic's loop for why checking
+                # pdf_path first is unsafe in general (that engine's
+                # continue-on-errors mode can emit a PDF despite a missing
+                # class; pdflatex's nonstopmode is usually more binary
+                # about it, but checking in this order costs nothing and
+                # closes the same class of bug on this path too).
+                # Detect against `errors` (built from _extract_errors on
+                # each pass's FULL, untruncated stdout), not `full_log`
+                # (which stores only the last 3000 chars of each pass for
+                # display) -- a long preamble of package-loading noise
+                # before a missing .cls/.sty is hit could otherwise push
+                # the actual error message out of the truncated window and
+                # silently defeat this retry.
+                if attempt < max_retries:
+                    missing_cls, missing_sty = self._find_missing_cls_sty("\n".join(errors))
+                    if missing_cls:
+                        logger.warning(f"pdflatex: '{missing_cls}.cls' not found, generating dummy fallback and retrying")
+                        self._generate_dummy_class(missing_cls, work_dir)
+                        continue
+                    elif missing_sty:
+                        logger.warning(f"pdflatex: '{missing_sty}.sty' not found, generating dummy fallback and retrying")
+                        self._generate_dummy_sty(missing_sty, work_dir)
+                        continue
+
+                # Check if PDF was generated
+                pdf_path = os.path.join(work_dir, "main.pdf")
+                if os.path.exists(pdf_path):
+                    return {
+                        "success": True,
+                        "pdf_path": pdf_path,
+                        "log": "\n".join(full_log),
+                        "errors": errors,
+                    }
+
                 return {
                     "success": False,
                     "pdf_path": None,
@@ -316,86 +422,75 @@ class LatexCompiler:
                         except Exception as e:
                             logger.warning(f"Could not create dummy image {target_path}: {e}")
 
-            def _generate_dummy_class(cls_name: str, target_dir: str):
-                dummy_cls = f"""\\NeedsTeXFormat{{LaTeX2e}}
-\\ProvidesClass{{{cls_name}}}[2025/01/01 Robust Dummy {cls_name} class fallback]
-\\DeclareOption*{{\\PassOptionsToClass{{\\CurrentOption}}{{article}}}}
-\\ProcessOptions\\relax
-\\LoadClass[11pt,a4paper]{{article}}
-\\RequirePackage{{amsmath,amssymb,amsfonts,amsthm}}
-\\RequirePackage{{graphicx}}
-\\RequirePackage{{geometry}}
-\\RequirePackage{{xcolor}}
-\\RequirePackage{{hyperref}}
-
-% Mock common publisher environments
-\\newenvironment{{keywords}}{{\\vspace{{0.5em}}\\noindent\\textbf{{Keywords: }}}}{{\\par}}
-\\newenvironment{{IEEEkeywords}}{{\\vspace{{0.5em}}\\noindent\\textbf{{Keywords: }}}}{{\\par}}
-\\newenvironment{{acknowledgements}}{{\\vspace{{0.5em}}\\noindent\\textbf{{Acknowledgements: }}}}{{\\par}}
-
-% Mock common publisher commands
-\\newcommand{{\\articletype}}[1]{{}}
-\\newcommand{{\\affiliation}}[1]{{\\date{{#1}}}}
-\\newcommand{{\\printcredits}}{{}}
-\\newcommand{{\\corrauthor}}[1]{{}}
-\\newcommand{{\\email}}[1]{{}}
-\\newcommand{{\\address}}[1]{{}}
-\\newcommand{{\\history}}[1]{{}}
-\\newcommand{{\\received}}[1]{{}}
-\\newcommand{{\\revised}}[1]{{}}
-\\newcommand{{\\accepted}}[1]{{}}
-"""
-                with open(os.path.join(target_dir, f"{cls_name}.cls"), "w", encoding="utf-8") as f:
-                    f.write(dummy_cls)
-
-            def _generate_dummy_sty(sty_name: str, target_dir: str):
-                dummy_sty = f"\\ProvidesPackage{{{sty_name}}}[2025/01/01 Dummy package fallback]\n"
-                with open(os.path.join(target_dir, f"{sty_name}.sty"), "w", encoding="utf-8") as f:
-                    f.write(dummy_sty)
-
+            # _generate_dummy_class/_generate_dummy_sty are shared instance
+            # methods (see top of class) -- also used by the pdflatex
+            # fallback path in compile(), so a missing custom-template
+            # class/package file recovers the same way regardless of which
+            # engine ends up being used on a given machine.
             max_retries = 3
             for attempt in range(max_retries + 1):
-                result = subprocess.run(
-                    [tectonic_cmd, "-X", "compile", "-Z", "continue-on-errors", "main.tex"],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=120,
-                    cwd=work_dir,
-                )
-                
+                # Unlike pdflatex/a full TeX Live install, tectonic fetches
+                # individual package files over HTTP on demand (a small
+                # local cache, not one big offline bundle) -- so a slow or
+                # restrictive network (corporate firewall, antivirus deep
+                # packet inspection, blocked outbound HTTPS) can stall
+                # this indefinitely. 180s gives a genuinely slow-but-working
+                # connection a fair shot; TimeoutExpired is caught below
+                # (not left to the generic except Exception) specifically
+                # so compile() can fall back to pdflatex instead of just
+                # failing outright when the network looks blocked rather
+                # than merely slow.
+                try:
+                    result = subprocess.run(
+                        [tectonic_cmd, "-X", "compile", "-Z", "continue-on-errors", "main.tex"],
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        timeout=180,
+                        cwd=work_dir,
+                    )
+                except subprocess.TimeoutExpired:
+                    return {
+                        "success": False,
+                        "pdf_path": None,
+                        "timed_out": True,
+                        "log": "Tectonic timed out -- it fetches LaTeX packages over the network on first use, "
+                               "so this usually means a slow or blocked internet connection rather than a document problem.",
+                        "errors": ["Tectonic compilation timed out (likely a network/firewall issue reaching its package server)."],
+                    }
+
                 log_output = f"=== Tectonic pass ===\n{result.stdout}\n{result.stderr}"
                 errors = self._extract_errors(result.stderr or result.stdout)
-                
+
+                # Check for a missing .cls/.sty BEFORE trusting a produced
+                # PDF as real success. -Z continue-on-errors means tectonic
+                # very often still writes SOME main.pdf even after a fatal
+                # "File X.cls not found" -- confirmed directly: a minimal
+                # \documentclass{missingclass} document with nothing but a
+                # \begin{thebibliography} produced a "successful" main.pdf
+                # on the very FIRST attempt despite thebibliography being
+                # entirely undefined (no class ever loaded to provide it),
+                # which meant this retry loop's dummy-class generation
+                # below could never even trigger -- the pdf_path check used
+                # to run first and return immediately. A real document
+                # built on that PDF would be missing content silently
+                # instead of erroring, which is worse than failing loudly.
+                missing_cls, missing_sty = self._find_missing_cls_sty("\n".join(errors))
+                if (missing_cls or missing_sty) and attempt < max_retries:
+                    if missing_cls:
+                        self._generate_dummy_class(missing_cls, work_dir)
+                    else:
+                        self._generate_dummy_sty(missing_sty, work_dir)
+                    continue
+
                 pdf_path = os.path.join(work_dir, "main.pdf")
                 if os.path.exists(pdf_path):
                     return {"success": True, "pdf_path": pdf_path, "log": log_output, "errors": errors}
-                
-                # If failed, detect missing files and generate dummy fallbacks to bypass the crash
-                if attempt < max_retries:
-                    missing_cls = None
-                    missing_sty = None
-                    
-                    for err in errors:
-                        m_cls = re.search(r"! LaTeX Error: File [\`'](.*?)\.cls' not found", err)
-                        if m_cls and not missing_cls:
-                            missing_cls = m_cls.group(1).strip()
-                            
-                        m_sty = re.search(r"! LaTeX Error: File [\`'](.*?)\.sty' not found", err)
-                        if m_sty and not missing_sty:
-                            missing_sty = m_sty.group(1).strip()
-                            
-                    if missing_cls:
-                        _generate_dummy_class(missing_cls, work_dir)
-                        continue
-                    elif missing_sty:
-                        _generate_dummy_sty(missing_sty, work_dir)
-                        continue
-                        
-                # Break out of loop if no missing files were found or max retries exceeded
+
+                # No PDF and no (further-retryable) missing file detected.
                 return {"success": False, "pdf_path": None, "log": log_output, "errors": errors or ["PDF was not generated"]}
-            
+
         except Exception as e:
             import logging
             logging.error(f"Tectonic error: {e}")

@@ -193,6 +193,9 @@ export default function LatexEditorPage() {
   const [editorEnvironment, setEditorEnvironment] = useState(null);
   const [modelProfiles, setModelProfiles] = useState(null);
   const [editorMode, setEditorMode] = useState('code'); // 'code' | 'visual'
+  const [citationStyles, setCitationStyles] = useState([]);
+  const [citationStyleId, setCitationStyleId] = useState('ieee');
+  const [reformattingRefs, setReformattingRefs] = useState(false);
 
   // Fetch initial template code from backend based on URL parameter
   useEffect(() => {
@@ -248,8 +251,36 @@ export default function LatexEditorPage() {
           if (res.data?.available) setModelProfiles(res.data.profiles);
         })
         .catch(err => console.error('Model profile detection failed:', err));
+
+      latexAPI.getCitationStyles()
+        .then(res => setCitationStyles(res.data?.styles || []))
+        .catch(err => console.error('Failed to load citation styles:', err));
     }
   }, [projectId]);
+
+  // Pre-select a sensible default style for a custom template by sniffing
+  // its \bibliographystyle{...} declaration -- mirrors
+  // csl_formatter.BIBSTYLE_HINTS/detect_default_style on the backend.
+  // Only changes which option is pre-selected in the dropdown; reformatting
+  // itself only ever runs from an explicit onChange, so this can't
+  // surprise the user with an unrequested edit.
+  useEffect(() => {
+    const m = /\\bibliographystyle\{([^}]+)\}/.exec(templateCode || '');
+    if (!m) return;
+    const hint = m[1].trim().toLowerCase();
+    const BIBSTYLE_HINTS = {
+      ieeetran: 'ieee', ieee: 'ieee', unsrt: 'ieee', plain: 'ieee',
+      apalike: 'apa', apacite: 'apa',
+      acm: 'acm', acmart: 'acm',
+      naturemag: 'nature',
+      achemso: 'acs',
+      vancouver: 'springer-vancouver',
+      spbasic: 'springer-basic-author-date',
+      spphys: 'springer-vancouver',
+      unsrtnat: 'iop-numeric',
+    };
+    if (BIBSTYLE_HINTS[hint]) setCitationStyleId(BIBSTYLE_HINTS[hint]);
+  }, [templateCode]);
 
   const handleEditorChange = (value) => {
     setLatexContent(value || '');
@@ -590,6 +621,41 @@ export default function LatexEditorPage() {
     setPendingEdit(null);
   };
 
+  // Locates the CURRENT \begin{thebibliography}...\end{thebibliography}
+  // block in latexContent and returns its inner \bibitem{...} text plus
+  // exact character offsets -- used both to send to the backend and to
+  // build the executeEdits range via the same pendingEdit shape the
+  // AI-diff flow already uses (handleAcceptDiff), so accepting a
+  // reformatted bibliography is undo-preserving exactly like an AI edit.
+  const findBibliographyBlock = (text) => {
+    const m = /\\begin\{thebibliography\}(?:\{[^}]*\})?([\s\S]*?)\\end\{thebibliography\}/.exec(text);
+    if (!m) return null;
+    const prefixLen = m[0].length - m[1].length - '\\end{thebibliography}'.length;
+    const start = m.index + prefixLen;
+    return { start, end: start + m[1].length, text: m[1] };
+  };
+
+  const handleReformatReferences = async (styleId) => {
+    setCitationStyleId(styleId);
+    const block = findBibliographyBlock(latexContent);
+    if (!block) {
+      alert('No \\begin{thebibliography}...\\end{thebibliography} block found in the current document yet — generate or add references first.');
+      return;
+    }
+    setReformattingRefs(true);
+    try {
+      const res = await latexAPI.reformatReferences({ references_block: block.text, style_id: styleId });
+      const newText = res.data.references_block;
+      setPendingEdit({ start: block.start, end: block.end, text: newText });
+      setProposedContent(latexContent.slice(0, block.start) + newText + latexContent.slice(block.end));
+      setDiffMode(true);
+    } catch (err) {
+      alert('Failed to reformat references: ' + (err?.response?.data?.detail || err.message));
+    } finally {
+      setReformattingRefs(false);
+    }
+  };
+
   return (
     <div style={{ height: 'calc(100vh - 60px)', display: 'flex', flexDirection: 'column' }}>
     <ErrorBoundary>
@@ -907,6 +973,19 @@ export default function LatexEditorPage() {
                         LaTeX Source
                       </span>
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        {!diffMode && citationStyles.length > 0 && (
+                          <select
+                            value={citationStyleId}
+                            disabled={reformattingRefs}
+                            onChange={(e) => handleReformatReferences(e.target.value)}
+                            title="Reformat the bibliography's \bibitem entries in a different citation style — opens as a diff you can accept or reject, in-text \cite{} markers are untouched"
+                            style={{ fontSize: '0.72rem', padding: '0.15rem 0.4rem', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-card)', color: 'var(--text-primary)', cursor: reformattingRefs ? 'wait' : 'pointer' }}
+                          >
+                            {citationStyles.map((s) => (
+                              <option key={s.id} value={s.id}>{reformattingRefs && s.id === citationStyleId ? 'Formatting…' : s.label}</option>
+                            ))}
+                          </select>
+                        )}
                         {!diffMode && (
                           <div style={{ display: 'flex', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
                             <button

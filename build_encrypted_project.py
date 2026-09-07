@@ -198,6 +198,14 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 
+# citeproc-py-styles bundles ~10,000 CSL style files (~15MB wheel) --
+# large enough that a flaky connection can fail just this one package
+# while the rest of requirements.txt installs fine, which would otherwise
+# surface later as a confusing error the first time someone uses the
+# citation-style picker in the LaTeX editor rather than here, right after
+# install, where it's actually actionable.
+python3 -c "import citeproc, citeproc_styles" 2>/dev/null && echo "Citation style engine (citeproc-py) installed successfully." || echo "WARNING: citeproc-py / citeproc-py-styles did not install correctly -- the citation-style picker in the LaTeX editor will not work until this is fixed (try: pip install citeproc-py citeproc-py-styles)."
+
 echo "Starting Application..."
 # Start Backend (which also serves the frontend on port 5000)
 python3 run.py
@@ -324,6 +332,19 @@ cd backend
 call venv\\Scripts\\activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+
+:: citeproc-py-styles bundles ~10,000 CSL style files (~15MB wheel) --
+:: large enough that a flaky connection can fail just this one package
+:: while the rest of requirements.txt installs fine, which would otherwise
+:: surface later as a confusing error the first time someone uses the
+:: citation-style picker in the LaTeX editor rather than here, right after
+:: install, where it's actually actionable.
+python -c "import citeproc, citeproc_styles" >nul 2>&1
+if %errorlevel% equ 0 (
+    echo Citation style engine ^(citeproc-py^) installed successfully.
+) else (
+    echo WARNING: citeproc-py / citeproc-py-styles did not install correctly -- the citation-style picker in the LaTeX editor will not work until this is fixed ^(try: pip install citeproc-py citeproc-py-styles^).
+)
 cd ..
 
 echo Starting Application...

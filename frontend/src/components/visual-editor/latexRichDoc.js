@@ -3,13 +3,22 @@
  *
  * Scope is deliberately narrow (the "core formatting set"): section/
  * subsection/subsubsection, bold/italic/underline, itemize/enumerate,
- * paragraphs, and inline math ($...$ / \(...\)). Everything else
- * (\documentclass, packages, \author, \begin{document}, tables/figures/
- * display-math environments, comments, any macro outside the recognized
- * set) is preserved byte-for-byte as a `codeBlock` node rather than
- * rendered richly. If a block mixes a recognized command with an
- * unrecognized one, the WHOLE block falls back to raw rather than
- * attempting a partial render that could corrupt the unrecognized part.
+ * paragraphs, and inline math ($...$ / \(...\)). Block-level constructs
+ * outside this set (\documentclass, packages, \author, \begin{document},
+ * tables/figures/display-math environments, comments) are preserved
+ * byte-for-byte as a `codeBlock` node rather than rendered richly. A block
+ * that mixes a recognized command with an unterminated/malformed one falls
+ * back to raw entirely rather than attempting a partial render that could
+ * corrupt it.
+ *
+ * Any OTHER inline command (\cite, \ref, \footnote, \label, ...) does NOT
+ * trigger that whole-block fallback -- borrowed from Overleaf's own
+ * "UnknownCommand" grammar rule, which still parses and renders an
+ * unrecognized command inline rather than breaking the surrounding
+ * document. Here it becomes an `inlineRaw` node (see InlineRawNode.jsx): a
+ * visibly-marked, click-to-edit raw chip that sits inline alongside real
+ * formatting, so a paragraph containing "some \textbf{bold} text \cite{x}"
+ * still renders richly instead of collapsing entirely to a raw codeBlock.
  *
  * Round-trip guarantee: parse(serialize(parse(X))) === parse(X) (stable
  * after one round trip through the structured representation) — NOT
@@ -45,6 +54,21 @@ function findMatchingBrace(text, openIdx) {
     if (text[i] === '\\' && (text[i + 1] === '{' || text[i + 1] === '}')) { i++; continue; }
     if (text[i] === '{') depth++;
     else if (text[i] === '}') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findMatchingBracket(text, openIdx) {
+  // text[openIdx] === '['. LaTeX optional-argument brackets aren't
+  // typically backslash-escaped the way {} can be, so this is a plain
+  // depth count with no escape handling.
+  let depth = 0;
+  for (let i = openIdx; i < text.length; i++) {
+    if (text[i] === '[') depth++;
+    else if (text[i] === ']') {
       depth--;
       if (depth === 0) return i;
     }
@@ -116,7 +140,31 @@ function tokenizeInline(text, activeMarks = []) {
       continue;
     }
 
-    if (ch === '\\') return null; // any other command (\cite, \ref, \footnote, ...) -> unrecognized
+    if (ch === '\\') {
+      // Generic fallback for any command outside the recognized set above
+      // (\cite, \ref, \footnote, \label, ...) -- see the file header for
+      // why this renders inline instead of bailing the whole chunk to raw.
+      // Only a genuinely malformed command (an opened '{' that never
+      // closes) still bails, preserving the existing safety net.
+      const cmdMatch = /^\\[a-zA-Z]+\*?/.exec(text.slice(i));
+      if (!cmdMatch) return null; // e.g. "\\" (line break) or "\@foo" -- not a plain named command
+      let end = i + cmdMatch[0].length;
+      while (end < n && (text[end] === '{' || text[end] === '[')) {
+        if (text[end] === '{') {
+          const close = findMatchingBrace(text, end);
+          if (close === -1) return null;
+          end = close + 1;
+        } else {
+          const close = findMatchingBracket(text, end);
+          if (close === -1) break; // a stray '[' that isn't a real optional arg -- stop consuming, leave it as trailing text
+          end = close + 1;
+        }
+      }
+      flushPlain();
+      result.push({ type: 'inlineRaw', attrs: { source: text.slice(i, end) } });
+      i = end;
+      continue;
+    }
 
     plainBuf += ch;
     i += 1;
@@ -373,6 +421,7 @@ function serializeInline(contentArray) {
   if (!contentArray || !contentArray.length) return '';
   return contentArray.map((node) => {
     if (node.type === 'mathInline') return `$${node.attrs.source}$`;
+    if (node.type === 'inlineRaw') return node.attrs.source;
     if (node.type === 'text') {
       let s = escapeLatexText(node.text);
       const marks = (node.marks || []).map((m) => m.type);

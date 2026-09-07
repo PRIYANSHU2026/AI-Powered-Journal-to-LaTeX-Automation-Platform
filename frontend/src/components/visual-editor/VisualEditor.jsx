@@ -4,6 +4,7 @@ import { BubbleMenu } from '@tiptap/react/menus';
 import StarterKit from '@tiptap/starter-kit';
 import { latexToRichDoc, richDocToLatex } from './latexRichDoc';
 import { MathInline } from './MathInlineNode';
+import { InlineRaw } from './InlineRawNode';
 import { detectEnvironment } from '../../utils/latexStructure';
 
 // Nearest preceding top-level `heading` node's text before doc position
@@ -23,6 +24,7 @@ const QUICK_ACTIONS = [
   { label: 'Improve', mode: 'edit', autoSend: true, message: 'Improve the selected text for clarity, flow, and academic tone, without changing its technical meaning or introducing new information.' },
   { label: 'Fix', mode: 'fix', autoSend: true, message: 'Fix any LaTeX syntax or compilation errors in the selected text.' },
   { label: 'Rewrite', mode: 'edit', autoSend: true, message: 'Rewrite the selected text entirely while preserving its core meaning and technical content.' },
+  { label: 'Refactor', mode: 'edit', autoSend: true, message: 'Refactor the selected LaTeX for cleaner structure and syntax, without changing its rendered meaning or content.' },
   { label: 'Edit...', mode: 'edit', autoSend: false, message: '' },
 ];
 
@@ -40,6 +42,7 @@ export default function VisualEditor({ latexContent, onChange, onScopedAction })
         heading: { levels: [1, 2, 3] },
       }),
       MathInline,
+      InlineRaw,
     ],
     content: latexToRichDoc(latexContent || ''),
     onUpdate: ({ editor: ed }) => {

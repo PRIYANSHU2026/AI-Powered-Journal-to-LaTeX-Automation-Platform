@@ -50,9 +50,9 @@ _HEADING_PATTERNS = [
     ("abstract", [r"(?i)^\s*abstract\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("keywords", [r"(?i)^\s*keywords?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*index\s+terms?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*key\s*words?\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("introduction", [rf"(?i)^\s*{_PREFIX}introduction\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+work|previous\s+work|background|prior\s+work)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+works?|previous\s+works?|background|prior\s+works?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|materials\s+and\s+methods|approach|proposed\s+(?:method|approach|system|framework|model))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?\s*(?:setup|design|configuration)|experiments?|implementation\s+details|implementation|dataset|data\s+collection|data\s+preprocessing)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?(?!\s+(?:results?|findings))\s*(?:setup|design|configuration|details?|procedures?|section|methods?|work)?|experiments?|implementation\s+details|implementation|dataset|data\s+collection|data\s+preprocessing)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("results", [
         rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\b\s*(?:[:\-—\.]\s*)?(.*)",
         rf"(?i)^\s*{_PREFIX}results?\s+(?:and|&)\s+(?:discussion|analysis)\b\s*(?:[:\-—\.]\s*)?(.*)",
@@ -60,7 +60,7 @@ _HEADING_PATTERNS = [
     ("discussion", [rf"(?i)^\s*{_PREFIX}(?:discussion|limitations?(?!\s*(?:and|&)\s*future))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("conclusion", [rf"(?i)^\s*{_PREFIX}(?:conclusions?|summary|concluding\s+remarks?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("future_work", [rf"(?i)^\s*{_PREFIX}(?:future\s+work|future\s+directions?|limitations?\s+(?:and|&)\s+future)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledgm?ents?|funding|financial\s+support|conflicts?\s+of\s+interest|competing\s+interests?|data\s+availability(?:\s+statement)?|author\s+contributions?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    ("acknowledgments", [rf"(?i)^\s*{_PREFIX}(?:acknowledge?ments?|funding|financial\s+support|conflicts?\s+of\s+interest|competing\s+interests?|data\s+availability(?:\s+statement)?|author\s+contributions?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("references", [
         rf"(?i)^\s*{_PREFIX}(?:references|bibliography)\b\s*(?:[:\-—\.]\s*)?(.*)",
         rf"(?i)^\s*{_PREFIX}reference\s*(?:[:\-—\.]\s*)?()$",
@@ -149,7 +149,7 @@ def _match_heading(text: str) -> tuple[str, str] | None:
         "discussion": [rf"{sp_prefix}(?:discussion|limitations?)$"],
         "conclusion": [rf"{sp_prefix}(?:conclusions?|summary|concludingremarks?)$"],
         "future_work": [rf"{sp_prefix}(?:futurework|futuredirections?|limitations?(?:and|&)future)$"],
-        "acknowledgments": [rf"{sp_prefix}(?:acknowledgm?ents?|funding|financialsupport|conflicts?ofinterest|competinginterests?|dataavailability(?:statement)?|authorcontributions?)$"],
+        "acknowledgments": [rf"{sp_prefix}(?:acknowledge?ments?|funding|financialsupport|conflicts?ofinterest|competinginterests?|dataavailability(?:statement)?|authorcontributions?)$"],
         "references": [rf"{sp_prefix}(?:references|reference|bibliography)$"],
     }
     for section_type, patterns in sp_map.items():

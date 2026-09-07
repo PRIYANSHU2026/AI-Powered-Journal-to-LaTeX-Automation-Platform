@@ -122,22 +122,53 @@ _TEMPLATE_BOILERPLATE_MARKERS = (
     "remove this text before submission",
 )
 
+# A second, HIGH-CONFIDENCE tier: phrases distinctive enough on their own
+# (a single hit, not two) that no real paper would ever contain them --
+# these are IEEE's own "Basic format for X:" reference-style walkthrough
+# (periodicals/reports/handbooks/books/journals/conferences/patents/
+# theses/standards/datasets/code), which ships as literal boilerplate
+# text INSIDE many official IEEE template files, each with its own small
+# \begin{thebibliography}...\end{thebibliography} of FAKE example
+# citations (bib1, bib2, ...). Unlike the generic markers above, this
+# text has no ambiguity that would warrant a 2-hit bar.
+_HIGH_CONFIDENCE_BOILERPLATE_MARKERS = (
+    "basic format for periodicals",
+    "basic format for reports",
+    "basic format for handbooks",
+    "basic format for books",
+    "basic format for journals",
+    "basic format for papers presented at conferences",
+    "basic format for reports and handbooks",
+    "basic format for computer programs",
+    "basic format for patents",
+    "basic format for theses",
+    "basic format for the most common types of unpublished",
+    "basic formats for standards",
+    "basic format for datasets",
+    "basic format for code",
+    "iso recommends that capitalization",
+)
+
 
 def _strip_template_boilerplate(text: str) -> str:
     """Drop paragraphs that are a publisher's OWN leftover template
     instructions (e.g. IEEE's well-known "template text... must be removed
-    prior to submission" reminder) rather than the author's real content.
+    prior to submission" reminder, or its "Basic format for periodicals:"
+    reference-style walkthrough) rather than the author's real content.
 
     This shows up when a source draft was built on top of the raw
     template without deleting that reminder text -- it's plain prose, so
     nothing else in the pipeline (equation/figure detection, the
     Validation Gate's counts) has any reason to flag it, and it was
-    reaching the final compiled document verbatim. Two or more marker
-    phrases in the SAME paragraph is a conservative bar deliberately set
-    above one: a single generic phrase like "template text" could
+    reaching the final compiled document verbatim. Two or more GENERIC
+    marker phrases in the SAME paragraph is a conservative bar deliberately
+    set above one: a single generic phrase like "template text" could
     theoretically appear in a legitimate paper (one that happens to be
     about LaTeX templates), but real publisher boilerplate reliably packs
-    several of these phrases into one reminder paragraph at once.
+    several of these phrases into one reminder paragraph at once. The
+    HIGH-CONFIDENCE markers need only one hit, since they're specific
+    enough that a real paper containing one would be indistinguishable
+    from a coincidence not worth protecting against.
     """
     if not text:
         return text
@@ -145,6 +176,8 @@ def _strip_template_boilerplate(text: str) -> str:
     kept = []
     for para in paragraphs:
         lower = para.lower()
+        if any(marker in lower for marker in _HIGH_CONFIDENCE_BOILERPLATE_MARKERS):
+            continue
         hits = sum(1 for marker in _TEMPLATE_BOILERPLATE_MARKERS if marker in lower)
         if hits >= 2:
             continue
@@ -283,6 +316,73 @@ def _roman_to_int(s: str) -> Optional[int]:
     return total
 
 
+def _split_flattened_author_blob(text: str) -> list:
+    """Undo a common PDF-extraction artifact: a multi-author block whose
+    original layout used per-author superscript affiliation markers
+    (Name1 Role1 Dept1 Institution1 Email1 Name2 Role2 ...) can collapse
+    into ONE flat run of text during extraction, with the markers
+    surviving as plain inline digits and all line breaks lost. Both
+    author-block parsers below assume one field per line
+    (raw_authors.split('\\n')); when that assumption fails, the entire
+    blob gets misclassified as a single "affiliation" (it matches
+    department/university keywords) and dumped verbatim into \\author{},
+    unreadable.
+
+    Splits on marker VALUE CHANGES, not just marker presence -- a plain
+    "digit followed by two capitalized words" pattern can't distinguish a
+    genuine new-author boundary ("...gmail.com1 Soumya Patil2") from the
+    syntactically identical name-to-role boundary WITHIN one author's own
+    fields ("Tiwari1 UG Student1"), since consecutive markers sharing the
+    same digit are just more fields of the same author.
+
+    Returns a list with the original text as its only element if fewer
+    than two markers are found (nothing to split, or a different flattening
+    style this doesn't recognize) -- callers should treat a length-1 result
+    as "leave it alone", not attempt further processing.
+    """
+    markers = list(re.finditer(r'(?<=[a-zA-Z.])(\d)(?=\s|$)', text))
+    if len(markers) < 2:
+        return [text]
+
+    segments = []
+    prev_end = 0
+    for m in markers:
+        segments.append((m.group(1), text[prev_end:m.end()]))
+        prev_end = m.end()
+    trailing = text[prev_end:].strip()
+
+    groups = []
+    current_digit = None
+    current_parts = []
+    for digit, seg in segments:
+        if digit != current_digit and current_parts:
+            groups.append("".join(current_parts).strip())
+            current_parts = []
+        current_digit = digit
+        current_parts.append(seg)
+    if current_parts:
+        groups.append("".join(current_parts).strip())
+
+    if trailing and groups:
+        groups[-1] = (groups[-1] + " " + trailing).strip()
+
+    return groups if len(groups) > 1 else [text]
+
+
+def _split_name_and_rest(chunk: str) -> tuple:
+    """Given one author's flattened chunk (name+role+dept+institution+
+    email, with leftover single-digit affiliation markers throughout),
+    split into (name, rest) and strip the now-meaningless digit markers
+    from the rest for readability."""
+    m = re.match(r"^([A-Z][a-zA-Z.'-]*(?:\s+[A-Z][a-zA-Z.'-]*)*)(\d)", chunk)
+    if not m:
+        return chunk.strip(), ""
+    name = m.group(1).strip()
+    rest = chunk[m.end():].strip()
+    rest = re.sub(r"(?<=[a-zA-Z.])(\d)(?=\s|$)", '', rest)
+    return name, rest.strip(" .")
+
+
 def _parse_authors_for_ieee(raw_authors: str, sections: list = None, author_elements: list = None) -> str:
     """Parse raw authors block into IEEE author block format."""
     
@@ -352,7 +452,22 @@ def _parse_authors_for_ieee(raw_authors: str, sections: list = None, author_elem
     # Fallback to string parsing if no structured blocks
     if not raw_authors.strip():
         return "Author Name"
-    
+
+    # A flattened multi-author blob (see _split_flattened_author_blob) has
+    # no useful line structure for the per-line classifier below to work
+    # with at all -- handle it directly instead of feeding it in and
+    # getting the whole thing misclassified as one giant "affiliation".
+    flattened_groups = _split_flattened_author_blob(raw_authors.strip())
+    if len(flattened_groups) > 1:
+        author_blocks = []
+        for chunk in flattened_groups:
+            name, rest = _split_name_and_rest(chunk)
+            block = f"\\IEEEauthorblockN{{{_escape_latex(name)}}}"
+            if rest:
+                block += f"\n\\IEEEauthorblockA{{\\textit{{{_escape_latex(rest)}}}}}"
+            author_blocks.append(block)
+        return "\n\\and\n".join(author_blocks)
+
     lines = [l.strip() for l in raw_authors.strip().split('\n') if l.strip()]
     for line in lines:
         if re.search(r'orcid|https?://', line, re.IGNORECASE):
@@ -428,9 +543,27 @@ def _parse_authors_generic(raw_authors: str, sections: list = None, author_eleme
                 emails.append(sec.get("content", "").strip())
                 
     if not names:
-        safe_authors = _escape_latex(raw_authors.split('\n')[0]) if raw_authors else "Author Name"
+        if not raw_authors:
+            return "\\author{Author Name}"
+        # A flattened multi-author blob (see _split_flattened_author_blob)
+        # otherwise falls straight through to raw_authors.split('\n')[0] --
+        # when the whole block is genuinely one line (no embedded
+        # newlines), that "first line" IS the entire blob, dumped
+        # unreadable into a single \author{...} with no separation between
+        # authors at all.
+        flattened_groups = _split_flattened_author_blob(raw_authors.strip())
+        if len(flattened_groups) > 1:
+            entries = []
+            for chunk in flattened_groups:
+                name, rest = _split_name_and_rest(chunk)
+                entry = _escape_latex(name)
+                if rest:
+                    entry += f" \\\\ \\textit{{{_escape_latex(rest)}}}"
+                entries.append(entry)
+            return "\\author{" + " \\and ".join(entries) + "}"
+        safe_authors = _escape_latex(raw_authors.split('\n')[0])
         return f"\\author{{{safe_authors}}}"
-        
+
     author_blocks = []
     for i, name in enumerate(names):
         safe_name = _escape_latex(name)
@@ -727,14 +860,52 @@ def _fill_custom_template_naive(
             # Fallback if no sections found, just append before end
             original_body += "\n" + body + "\n"
             
-        # 5. Replace Bibliography securely
-        if ref_items:
-            bib_wrapper = f"\\begin{{thebibliography}}{{10}}\n{ref_items}\n\\end{{thebibliography}}"
-            bib_pattern = r'\\begin\{thebibliography\}(?:\{.*?\})?(.*?)\\end\{thebibliography\}'
-            if re.search(bib_pattern, original_body, re.DOTALL):
-                original_body = re.sub(bib_pattern, lambda _: bib_wrapper, original_body, flags=re.DOTALL)
+        # 5. Replace Bibliography securely. A raw (non-placeholder) template
+        # can ship with its OWN example \begin{thebibliography}...
+        # \end{thebibliography} blocks as part of a publisher's reference-
+        # style guidance -- e.g. IEEE's "Basic format for periodicals:" /
+        # "Basic format for reports:" / ... walkthrough, which itself
+        # contains a dozen small EXAMPLE bibliography blocks with fake
+        # bib1/bib2/... entries, positioned right where this template
+        # expects the real \begin{thebibliography} to go. A plain re.sub on
+        # this pattern (as this used to be) replaces EVERY one of those
+        # blocks with the real references (duplicating them many times
+        # over), or -- when ref_items is empty, e.g. because reference
+        # extraction/classification didn't find a references section for
+        # this document -- leaves ALL of that guidance, fake example
+        # citations included, verbatim in the final compiled document
+        # (confirmed directly: a real document's compiled bibliography
+        # consisted entirely of IEEE's own bib1-bib36 walkthrough examples,
+        # with none of the paper's actual [1]-[20] references present).
+        # Collapsing the ENTIRE span from the FIRST \begin{thebibliography}
+        # through the LAST \end{thebibliography} into one clean block --
+        # real content, or removed outright if there's nothing real to
+        # insert -- handles both a single legitimate bibliography (the
+        # common case; first and last match are the same block, so this is
+        # a no-op change in behavior for it) and this multi-block guidance
+        # pattern uniformly, since any guidance text interspersed BETWEEN
+        # those blocks sits inside that same span too.
+        first_bib_begin = re.search(r'\\begin\{thebibliography\}', original_body)
+        last_bib_end = None
+        for last_bib_end in re.finditer(r'\\end\{thebibliography\}', original_body):
+            pass
+
+        if first_bib_begin and last_bib_end:
+            span_start, span_end = first_bib_begin.start(), last_bib_end.end()
+            if ref_items:
+                bib_wrapper = f"\\begin{{thebibliography}}{{10}}\n{ref_items}\n\\end{{thebibliography}}"
+                original_body = original_body[:span_start] + bib_wrapper + original_body[span_end:]
             else:
-                original_body += f"\n{bib_wrapper}\n"
+                original_body = original_body[:span_start] + original_body[span_end:]
+        elif ref_items:
+            bib_wrapper = f"\\begin{{thebibliography}}{{10}}\n{ref_items}\n\\end{{thebibliography}}"
+            original_body += f"\n{bib_wrapper}\n"
+
+        # Catch any leftover publisher reference-style guidance that sits
+        # OUTSIDE the bibliography span collapsed above (e.g. a stray
+        # explanatory paragraph before the first \begin{thebibliography}),
+        # plus any other known template reminder text, anywhere in the body.
+        original_body = _strip_template_boilerplate(original_body)
                 
         return preamble + "\n" + original_body + postamble
         

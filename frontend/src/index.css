@@ -462,3 +462,72 @@ h4 { font-size: 1.25rem; }
 .carousel-track img:hover {
   filter: grayscale(0%) opacity(100%);
 }
+
+/* ===============================================
+   Visual Editor — rendered vs. raw content needs to
+   be visually distinguishable, and heading levels need
+   a clear size hierarchy (both previously unstyled,
+   100% browser defaults).
+   =============================================== */
+
+.visual-editor-content .ProseMirror h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 1.1em 0 0.5em;
+}
+
+.visual-editor-content .ProseMirror h2 {
+  font-size: 1.22rem;
+  font-weight: 650;
+  line-height: 1.35;
+  margin: 1em 0 0.45em;
+}
+
+.visual-editor-content .ProseMirror h3 {
+  font-size: 1.06rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.9em 0 0.4em;
+}
+
+.visual-editor-content .ProseMirror ul,
+.visual-editor-content .ProseMirror ol {
+  padding-left: 1.4em;
+  margin: 0.5em 0;
+}
+
+.visual-editor-content .ProseMirror li {
+  margin: 0.2em 0;
+}
+
+.visual-editor-content .ProseMirror pre {
+  display: block;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.85em;
+  background: var(--surface-bg);
+  border: 1px dashed var(--surface-border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  padding: 0.5em 0.75em;
+  margin: 0.6em 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.visual-editor-content .ProseMirror pre code {
+  font-family: inherit;
+  background: none;
+  padding: 0;
+}
+
+.visual-editor-inline-raw {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.85em;
+  color: var(--text-secondary);
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  padding: 0 3px;
+  cursor: text;
+}
