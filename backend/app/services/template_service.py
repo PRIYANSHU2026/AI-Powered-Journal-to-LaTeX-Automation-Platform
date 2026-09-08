@@ -67,10 +67,11 @@ class TemplateService:
         filename: str,
         user_id: str,
         custom_name: str | None = None,
+        model_name: str | None = None,
     ):
         """Upload, analyze, and store a new template."""
         return await analyze_and_store_template(
-            db, file_bytes, filename, user_id, custom_name
+            db, file_bytes, filename, user_id, custom_name, model_name
         )
 
     async def rename_template(

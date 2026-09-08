@@ -77,6 +77,7 @@ async def save_template(
 async def upload_template(
     file: UploadFile = File(...),
     name: str = Form(None),
+    model_name: str = Form(None),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -86,7 +87,7 @@ async def upload_template(
     """
     file_bytes = await file.read()
     template = await template_service.upload_template(
-        db, file_bytes, file.filename, current_user.id, name
+        db, file_bytes, file.filename, current_user.id, name, model_name
     )
     return TemplateUploadResponse.model_validate(template)
 

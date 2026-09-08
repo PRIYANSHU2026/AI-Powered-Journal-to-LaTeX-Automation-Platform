@@ -246,6 +246,109 @@ def _make_label(heading: str) -> str:
     return label.strip("_")
 
 
+def _first_top_level_section(text: str) -> int:
+    """Index at which the template's dummy body may safely be cut.
+
+    Two traps, both hit by IEEEtran's front matter:
+
+        \\ifCLASSOPTIONcompsoc
+        \\IEEEraisesectionheading{\\section{Introduction}\\label{...}}
+        \\else
+        \\section{Introduction}\\label{...}
+        \\fi
+
+    1) The FIRST \\section{ sits inside \\IEEEraisesectionheading{...}.
+       Cutting there strips that command's closing brace, and the paper
+       ends up inside a heading-raise box that typesets nothing.
+    2) The next \\section{ is inside the \\else branch. Cutting THERE puts
+       the whole paper in a branch that compsoc mode never executes --
+       also producing an empty document, just by a different route.
+
+    So a usable cut point must be at brace depth 0 AND outside any
+    conditional. When the first top-level \\section is inside one, the cut
+    moves back to the START of the outermost enclosing \\if, removing the
+    conditional whole -- the generated body supplies its own headings, so
+    nothing is lost and nothing is left dangling.
+    """
+    depth = 0
+    if_stack: list[int] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == '\\':
+            if text.startswith('\\newif', i):
+                i += 6
+                continue
+            if text.startswith('\\fi', i) and not re.match(r'\\fi[a-zA-Z@]', text[i:]):
+                if if_stack:
+                    if_stack.pop()
+                i += 3
+                continue
+            if re.match(r'\\if[a-zA-Z@]*', text[i:]):
+                if_stack.append(i)
+                i += 3
+                continue
+            if depth == 0 and re.match(r'\\section\*?\{', text[i:]):
+                # Inside a conditional -> back up to the outermost \if so
+                # the whole construct is replaced rather than one branch.
+                return if_stack[0] if if_stack else i
+            i += 2  # skip the escaped/command character
+            continue
+        if ch == '%':
+            nl = text.find('\n', i)
+            if nl == -1:
+                break
+            i = nl + 1
+            continue
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+        i += 1
+    return -1
+
+
+def _is_typesettable_position(text: str, pos: int) -> bool:
+    """True if `pos` sits at brace depth 0 and outside any \\if...\\fi.
+
+    Content at brace depth > 0 belongs to some command's argument, and
+    content inside a conditional may never execute -- in either case LaTeX
+    silently typesets nothing rather than reporting an error.
+    """
+    depth = 0
+    cond = 0
+    i = 0
+    while i < min(pos, len(text)):
+        ch = text[i]
+        if ch == '\\':
+            if text.startswith('\\newif', i):
+                i += 6
+                continue
+            if text.startswith('\\fi', i) and not re.match(r'\\fi[a-zA-Z@]', text[i:]):
+                cond = max(0, cond - 1)
+                i += 3
+                continue
+            if re.match(r'\\if[a-zA-Z@]*', text[i:]):
+                cond += 1
+                i += 3
+                continue
+            i += 2
+            continue
+        if ch == '%':
+            nl = text.find('\n', i)
+            if nl == -1:
+                break
+            i = nl + 1
+            continue
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+        i += 1
+    return depth <= 0 and cond == 0
+
+
 def _balance_braces(text: str) -> str:
     """Auto-fix unbalanced curly braces in AI-generated LaTeX so a single
     dangling '{' or stray extra '}' can't derail the surrounding
@@ -846,16 +949,47 @@ def _fill_custom_template_naive(
             elif re.search(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', original_body, re.DOTALL):
                 original_body = re.sub(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', lambda _: f"\\begin{{IEEEkeywords}}\n{keywords}\n\\end{{IEEEkeywords}}", original_body, flags=re.DOTALL)
                 
-        # 4. Replace Body text (from first section to bibliography)
-        section_match = re.search(r'\\section\*?\{', original_body)
+        # 4. Replace Body text (from first section to bibliography).
+        # The starting \section{ MUST be one at brace depth 0. Searching for
+        # the first \section{ anywhere matched the one NESTED inside
+        # IEEEtran's own front matter:
+        #     \ifCLASSOPTIONcompsoc
+        #     \IEEEraisesectionheading{\section{Introduction}\label{...}}
+        #     \else
+        # Splicing from there deleted that command's closing brace (plus the
+        # \else and \fi), so the generated paper ended up INSIDE
+        # \IEEEraisesectionheading{...} -- a heading-raise box that typesets
+        # nothing. The compile then "succeeded" with no error but produced
+        # "No pages of output"/"document is empty" and no PDF at all.
+        start_idx = _first_top_level_section(original_body)
         bib_match = re.search(r'\\begin\{thebibliography\}|\\bibliographystyle\{|\\bibliography\{', original_body)
-        
-        start_idx = section_match.start() if section_match else -1
         end_idx = bib_match.start() if bib_match else len(original_body)
-        
+
         if start_idx != -1 and start_idx < end_idx:
-            # We found the dummy text bounds! Replace dummy body with our generated body
-            original_body = original_body[:start_idx] + "\n" + body + "\n" + original_body[end_idx:]
+            # Any \fi whose matching \if sat BEFORE the cut (IEEEtran's
+            # \ifCLASSOPTIONcompsoc wrapper is exactly this) has to be put
+            # back, or the surviving conditional runs to end of file.
+            removed = original_body[start_idx:end_idx]
+            opened = len(re.findall(r'\\if[a-zA-Z@]+', removed))
+            closed = len(re.findall(r'\\fi(?![a-zA-Z@])', removed))
+            trailing = "\n" + "\n".join(["\\fi"] * (closed - opened)) if closed > opened else ""
+            candidate = original_body[:start_idx] + "\n" + body + "\n" + trailing + original_body[end_idx:]
+
+            # Safety net for ANY template shape, not just the ones already
+            # understood: confirm the spliced body actually lands somewhere
+            # LaTeX will typeset it. If it ended up nested inside a command
+            # argument or a conditional branch, the document compiles
+            # "successfully" and silently emits zero pages -- the failure
+            # mode that produced "did not produce main.xdv; this may mean
+            # that your document is empty" with no error to point at.
+            if _is_typesettable_position(candidate, start_idx):
+                original_body = candidate
+            else:
+                logger.warning(
+                    "Template body splice landed in a non-typesetting position; "
+                    "appending body before the bibliography instead."
+                )
+                original_body = original_body[:end_idx] + "\n" + body + "\n" + original_body[end_idx:]
         else:
             # Fallback if no sections found, just append before end
             original_body += "\n" + body + "\n"
