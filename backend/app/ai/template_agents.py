@@ -128,6 +128,70 @@ Return ONLY the exact LaTeX code including the abstract environment. Do not incl
         return f"\\begin{{abstract}}\n{_escape_latex_text(abstract)}\n\\end{{abstract}}"
 
 
+_SYNTHESIS_SPECS = {
+    "keywords": (
+        "4-6 comma-separated index terms drawn strictly from the paper's own "
+        "subject matter. Output ONLY the terms themselves, comma-separated, "
+        "with no heading, no LaTeX environment and no trailing period."
+    ),
+    "abstract": (
+        "a single-paragraph abstract of 120-200 words summarising the paper's "
+        "problem, method, and findings. Output ONLY the paragraph text, with "
+        "no heading and no LaTeX environment."
+    ),
+}
+
+
+async def synthesize_missing_element(
+    element: str, context: str, kg: dict, model_name: str | None = None
+) -> str | None:
+    """Write a front-matter element the TEMPLATE requires but the source
+    document never provided (e.g. an uploaded manuscript with no keywords
+    line being fitted into a template whose class mandates one).
+
+    Only ever called when the element is genuinely absent -- it never
+    overwrites or "improves" something the author actually wrote. Returns
+    None if the model is unavailable or its answer looks unusable, so the
+    caller can simply carry on without the element rather than emit a
+    fabricated-looking or malformed block.
+    """
+    spec = _SYNTHESIS_SPECS.get(element)
+    if not spec or not context.strip():
+        return None
+
+    system = (
+        f"You are writing the missing {element} for an academic paper that is "
+        f"being typeset into a journal template which requires one.\n"
+        f"Produce {spec}\n"
+        f"Base it ONLY on the provided paper content. Do not invent results, "
+        f"numbers, or claims that are not present. No preamble, no explanation."
+    )
+
+    provider = OllamaProvider()
+    if not await provider.is_available():
+        return None
+    try:
+        response = await provider.generate(
+            prompt=context[:8000],
+            system_prompt=system,
+            temperature=0.2,
+            max_tokens=600,
+            model_name=model_name,
+        )
+        cleaned = _clean_latex(response)
+        # A synthesized element is optional by definition, so anything that
+        # comes back empty, prompt-bleed, or implausibly long for its kind
+        # is discarded rather than risked in the document.
+        if not cleaned or _is_hallucinated(cleaned):
+            return None
+        if element == "keywords" and len(cleaned) > 300:
+            return None
+        return _escape_latex_text(cleaned) if element == "keywords" else cleaned
+    except Exception as e:
+        logger.warning(f"Synthesis agent failed for '{element}': {e}")
+        return None
+
+
 async def format_section(section_title: str, section_content: str, kg: dict, model_name: str | None = None) -> str:
     """Reformat one section's PROSE only.
 
@@ -268,7 +332,65 @@ def _is_hallucinated(text: str, original: str = "") -> bool:
         return True
     if text.count("\\begin{itemize}") > 5 or text.count("\\begin{enumerate}") > 5:
         return True
+    if _REFUSAL_OR_PLACEHOLDER_RE.search(text):
+        # The model answered ABOUT the task instead of doing it -- "I'm
+        # sorry, but I cannot proceed further without additional details
+        # about the experimental_setup section..." and "[The formatted
+        # content will appear here]" both reached a real generated paper
+        # and were typeset into the PDF as if they were the author's own
+        # prose. Falling back to the source text is always better than
+        # publishing the model's apology.
+        return True
+    if not _braces_balanced(text):
+        # An unbalanced brace is unconditionally fatal once this text is
+        # substituted into a template command argument: the class's
+        # \IEEEtitleabstractindextext{...} wrapper (and any equivalent)
+        # then runs away to end-of-file looking for its closing brace,
+        # producing "File ended while scanning use of ..." / "Emergency
+        # stop" and no PDF at all. Observed on a real generated abstract.
+        # Treat it as unusable so the caller falls back to the safely
+        # escaped source text instead.
+        return True
     return False
+
+
+# Phrases that mean the model talked ABOUT the task instead of performing
+# it. All of these were observed verbatim inside a generated paper.
+_REFUSAL_OR_PLACEHOLDER_RE = re.compile(
+    r"(?i)("
+    r"i'?m sorry|i am sorry|i cannot|i can'?t\b|as an ai\b|"
+    r"please provide|provide the specific content|"
+    r"without additional details|"
+    r"\[the formatted content|\[insert |\[your .{0,30}here\]|"
+    r"content follows below|will appear here"
+    r")"
+)
+
+
+def _braces_balanced(text: str) -> bool:
+    """True if { and } pair up, ignoring escaped \\{ and \\} and anything
+    after a comment character."""
+    depth = 0
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and i + 1 < len(text):
+            i += 2  # skip any escaped char, including \{ and \}
+            continue
+        if ch == "%":
+            nl = text.find("\n", i)
+            if nl == -1:
+                break
+            i = nl + 1
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth < 0:
+                return False
+        i += 1
+    return depth == 0
 
 def _clean_latex(text: str) -> str:
     """Remove markdown formatting and conversational filler from an LLM

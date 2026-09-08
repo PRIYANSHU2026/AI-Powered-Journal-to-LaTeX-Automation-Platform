@@ -5,6 +5,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _re_sub_unescaped_percent(text: str) -> str:
+    """Escape '%' characters that aren't already escaped."""
+    import re as _re
+    return _re.sub(r'(?<!\\)%', r'\\%', text)
+
+
 def equation_label_key(equation: dict) -> str:
     """Stable, always-unique label suffix for \\label{eq:<key>} — see the
     identical rationale in figure_agent.figure_label_key. The previous
@@ -146,6 +152,12 @@ class EquationAgent:
         # in math mode, so this is a safe, meaning-preserving escape
         # rather than a lossy strip.
         latex_text_safe = latex_text.replace('$', '\\$')
+        # An unescaped '%' starts a LaTeX comment, silently swallowing the
+        # rest of the line -- including the \ifdim/\resizebox scaffolding
+        # built around the equation below. Extracted formulas legitimately
+        # contain it ("% of degradation rate = (Co-Ct/Co)*100" is a real
+        # equation from a real paper), and it destroyed that whole block.
+        latex_text_safe = _re_sub_unescaped_percent(latex_text_safe)
         math_body_for_measuring = f"$\\displaystyle {latex_text_safe} $"
         math_content = f"\\displaystyle {latex_text_safe}"
         latex_lines = []

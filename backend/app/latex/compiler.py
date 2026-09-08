@@ -21,6 +21,87 @@ class LatexCompiler:
         result = shutil.which(cmd)
         return result
 
+    # pdfTeX/XeTeX (and therefore tectonic) can only embed PDF, PNG, JPEG
+    # and EPS. Anything else -- TIFF, WMF/EMF, BMP, GIF -- fails with
+    # "Cannot determine size of graphic ... (no BoundingBox)". Word
+    # documents routinely embed exactly those (a .docx carrying TIFF
+    # figures and a WMF chart was the case that surfaced this), and the
+    # DOCX parser stores them under their original extension, so the
+    # generated \includegraphics pointed at a file LaTeX could never read.
+    _LATEX_SAFE_IMAGE_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".eps"}
+
+    def _stage_image(self, img_path: str, img_name: str, work_dir: str) -> str | None:
+        """Copy one image into work_dir, converting it to PNG first when
+        its format is not something LaTeX can embed.
+
+        Returns the FINAL filename in work_dir (which may differ from
+        img_name when a conversion happened) so the caller can rewrite the
+        document's \\includegraphics reference to match, or None if the
+        image is unusable and its reference should be dropped instead.
+        """
+        base, ext = os.path.splitext(img_name)
+        ext = ext.lower()
+        dest = os.path.join(work_dir, img_name)
+
+        if ext in self._LATEX_SAFE_IMAGE_EXTS:
+            try:
+                shutil.copy2(img_path, dest)
+                return img_name
+            except Exception as e:
+                logger.warning(f"Could not copy image {img_name}: {e}")
+                return None
+
+        png_name = f"{base}.png"
+        try:
+            from PIL import Image
+            with Image.open(img_path) as im:
+                # Flatten anything with transparency/palette to RGB so the
+                # PNG is universally embeddable.
+                if im.mode not in ("RGB", "L"):
+                    im = im.convert("RGB")
+                im.save(os.path.join(work_dir, png_name), "PNG")
+            logger.info("Converted unsupported image %s -> %s for LaTeX", img_name, png_name)
+            return png_name
+        except Exception as e:
+            # WMF/EMF are vector formats Pillow can only read through an
+            # external renderer that isn't present on most systems. Losing
+            # one figure is far better than failing the whole compile, so
+            # the caller drops the reference rather than pointing at a file
+            # LaTeX will choke on.
+            logger.warning("Could not convert image %s to PNG (%s); dropping its reference", img_name, e)
+            return None
+
+    def _stage_images(self, image_files: list, work_dir: str, latex_content: str) -> str:
+        """Stage every image and rewrite \\includegraphics references for
+        any that had to be renamed (or dropped) during conversion."""
+        if not image_files:
+            return latex_content
+
+        import re as _re
+        for img_data in image_files:
+            if isinstance(img_data, str):
+                img_path, img_name = img_data, os.path.basename(img_data)
+            else:
+                img_path = img_data.get("path") or img_data.get("filepath", "")
+                img_name = img_data.get("name") or os.path.basename(img_path)
+            if not img_path or not os.path.exists(img_path):
+                continue
+
+            final_name = self._stage_image(img_path, img_name, work_dir)
+            if final_name == img_name:
+                continue
+
+            pattern = _re.compile(
+                r'(\\includegraphics(?:\[[^\]]*\])?\{)[^}]*?' + _re.escape(img_name) + r'(\})'
+            )
+            if final_name:
+                latex_content = pattern.sub(lambda m: m.group(1) + final_name + m.group(2), latex_content)
+            else:
+                latex_content = pattern.sub(
+                    lambda m: '{}% unsupported image omitted: {}{}'.format('', img_name, ''), latex_content
+                )
+        return latex_content
+
     def _generate_dummy_class(self, cls_name: str, target_dir: str):
         """Write a permissive stand-in .cls when a custom template's real
         class file is missing (e.g. a journal-specific .cls the user's
@@ -177,18 +258,10 @@ class LatexCompiler:
                         if os.path.isfile(item_path):
                             shutil.copy2(item_path, os.path.join(work_dir, item))
 
-            # Copy image files to root working directory
-            if image_files:
-                for img_data in image_files:
-                    if isinstance(img_data, str):
-                        img_path = img_data
-                        img_name = os.path.basename(img_path)
-                    else:
-                        img_path = img_data.get("path") or img_data.get("filepath", "")
-                        img_name = img_data.get("name") or os.path.basename(img_path)
-
-                    if img_path and os.path.exists(img_path):
-                        shutil.copy2(img_path, os.path.join(work_dir, img_name))
+            # Copy image files to root working directory, converting any
+            # format LaTeX can't embed (TIFF/WMF/BMP/...) to PNG and
+            # rewriting the document's references to match.
+            latex_content = self._stage_images(image_files, work_dir, latex_content)
 
             # Create dummy thumbnail images for Elsevier templates if missing
             thumbnails_dir = os.path.join(work_dir, "thumbnails")
@@ -337,8 +410,6 @@ class LatexCompiler:
         
         try:
             tex_path = os.path.join(work_dir, "main.tex")
-            with open(tex_path, "w", encoding="utf-8") as f:
-                f.write(latex_content)
 
             if bibtex_content:
                 bib_path = os.path.join(work_dir, "references.bib")
@@ -354,18 +425,15 @@ class LatexCompiler:
                         if item.lower() != "main.tex":
                             shutil.copy2(item_path, os.path.join(work_dir, item))
 
-            if image_files:
-                for img_data in image_files:
-                    if isinstance(img_data, str):
-                        img_path = img_data
-                        img_name = os.path.basename(img_path)
-                    else:
-                        img_path = img_data["path"]
-                        img_name = img_data["name"]
+            # Same conversion pass as the pdflatex path -- see _stage_images.
+            # MUST run before main.tex is written: converting e.g. a TIFF to
+            # PNG renames the file, and the matching \includegraphics rewrite
+            # only reaches the compiler if it lands in the file on disk.
+            latex_content = self._stage_images(image_files, work_dir, latex_content)
 
-                    if os.path.exists(img_path):
-                        shutil.copy2(img_path, os.path.join(work_dir, img_name))
-            
+            with open(tex_path, "w", encoding="utf-8") as f:
+                f.write(latex_content)
+
             # Create dummy thumbnail images for Elsevier templates if missing
             thumbnails_dir = os.path.join(work_dir, "thumbnails")
             os.makedirs(thumbnails_dir, exist_ok=True)

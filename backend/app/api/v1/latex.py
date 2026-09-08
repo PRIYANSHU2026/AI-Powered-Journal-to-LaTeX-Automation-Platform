@@ -375,29 +375,140 @@ def _sanitize_final_latex(content: str) -> str:
     
     content = _re.sub(r'\\begin\{tabular\}.*?\\end\{tabular\}', unescape_tabular, content, flags=_re.DOTALL)
     
-    # 3. Fix mismatched environments: find unclosed \begin{X} without \end{X}
-    env_pattern = _re.compile(r'\\begin\{(\w+\*?)\}')
-    end_pattern_template = r'\\end\{%s\}'
-    
-    envs_found = env_pattern.findall(content)
-    for env_name in set(envs_found):
-        begin_count = len(_re.findall(_re.escape(f'\\begin{{{env_name}}}'), content))
-        end_count = len(_re.findall(_re.escape(f'\\end{{{env_name}}}'), content))
-        
-        if begin_count > end_count:
-            # More begins than ends — add missing ends before \end{document}
-            missing = begin_count - end_count
-            end_doc_pos = content.rfind('\\end{document}')
-            if end_doc_pos != -1:
-                insertion = f'\n\\end{{{env_name}}}\n' * missing
-                content = content[:end_doc_pos] + insertion + content[end_doc_pos:]
-        elif end_count > begin_count:
-            # More ends than begins — remove excess ends (from the end)
-            excess = end_count - begin_count
-            for _ in range(excess):
-                last_end = content.rfind(f'\\end{{{env_name}}}')
-                if last_end != -1:
-                    content = content[:last_end] + content[last_end + len(f'\\end{{{env_name}}}'):]
+    # 3. Fix mismatched environments, ORDER-aware.
+    # Counting \begin{X} against \end{X} (as this used to) silently passes
+    # a document whose counts are equal but whose ORDER is wrong -- an
+    # \end{equation} appearing before its \begin{equation} leaves the
+    # equation genuinely open at the end of the document while the tally
+    # looks perfectly balanced. LaTeX then reports
+    # "\begin{equation} on input line N ended by \end{document}" and
+    # produces no PDF, which is exactly the failure seen in practice.
+    # A stack walk catches both that case and the plain missing-\end one.
+    _env_token_re = _re.compile(r'\\(begin|end)\{(\w+\*?)\}')
+    _stack: list = []
+    _orphan_end_spans: list = []
+    for _m in _env_token_re.finditer(content):
+        _kind, _env = _m.group(1), _m.group(2)
+        if _env == 'document':
+            continue
+        if _kind == 'begin':
+            _stack.append((_env, _m.start()))
+        else:
+            if _stack and _stack[-1][0] == _env:
+                _stack.pop()
+            elif any(e == _env for e, _ in _stack):
+                # Closes an outer environment: unwind the inner ones,
+                # which are themselves unclosed and get repaired below.
+                while _stack and _stack[-1][0] != _env:
+                    _stack.pop()
+                if _stack:
+                    _stack.pop()
+            else:
+                # No matching \begin anywhere above it -- this \end can
+                # only break the document, so drop it.
+                _orphan_end_spans.append(_m.span())
+
+    for _s, _e in reversed(_orphan_end_spans):
+        content = content[:_s] + content[_e:]
+
+    if _stack:
+        _end_doc_pos = content.rfind('\\end{document}')
+        if _end_doc_pos != -1:
+            _closers = ''.join(f'\n\\end{{{env}}}\n' for env, _ in reversed(_stack))
+            content = content[:_end_doc_pos] + _closers + content[_end_doc_pos:]
+
+    # 3.4 Document-level brace repair. template_filler balances braces per
+    # SECTION, but nothing ever checked the fully assembled document, so an
+    # unclosed brace introduced anywhere else -- a template command whose
+    # argument wraps generated content, an AI-formatted title/author block,
+    # a truncated macro -- left the whole file unbalanced. LaTeX then scans
+    # to end-of-file looking for the missing '}' and dies with
+    # "Runaway argument? ... File ended while scanning use of
+    # \IEEEtitleabstractindextext" / "Emergency stop", producing no PDF at
+    # all (observed on a real IEEEtran run). Missing closers are inserted
+    # immediately BEFORE \end{document} -- appending them after it would be
+    # far too late to close the runaway argument.
+    def _scan_braces(s: str):
+        depth, i, strays = 0, 0, []
+        while i < len(s):
+            ch = s[i]
+            if ch == '\\' and i + 1 < len(s):
+                i += 2
+                continue
+            if ch == '%':
+                nl = s.find('\n', i)
+                if nl == -1:
+                    break
+                i = nl + 1
+                continue
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                if depth == 0:
+                    strays.append(i)
+                else:
+                    depth -= 1
+            i += 1
+        return depth, strays
+
+    _depth, _strays = _scan_braces(content)
+    for _pos in reversed(_strays):
+        # A '}' with nothing open prematurely closes whatever encloses it;
+        # escaping keeps the character visible without breaking grouping.
+        content = content[:_pos] + '\\}' + content[_pos + 1:]
+    if _depth > 0:
+        _end_doc = content.rfind('\\end{document}')
+        _closers = '}' * _depth
+        if _end_doc != -1:
+            content = content[:_end_doc] + _closers + '\n' + content[_end_doc:]
+        else:
+            content += _closers
+
+    # 3.5 Nothing that typesets may sit in the preamble. Stray prose
+    # between \documentclass and \begin{document} -- a leftover line of
+    # template instructions, or a fragment an agent emitted without its
+    # surrounding command -- is the direct cause of "LaTeX Error: Missing
+    # \begin{document}", which aborts the run before a single page is
+    # produced. Such lines are commented out rather than deleted, so the
+    # text is still recoverable in the .tex if it mattered.
+    _doc_start = content.find('\\begin{document}')
+    if _doc_start > 0:
+        _preamble, _rest = content[:_doc_start], content[_doc_start:]
+        _fixed_lines = []
+        _depth = 0
+        for _line in _preamble.split('\n'):
+            _code = _line.split('%', 1)[0] if not _line.lstrip().startswith('%') else ''
+            _stray = (
+                _depth <= 0
+                and _code.strip()
+                and not _code.lstrip().startswith('\\')
+                and not _line.lstrip().startswith('%')
+            )
+            if _stray:
+                _fixed_lines.append('% [autolatex] moved out of preamble: ' + _line)
+            else:
+                _fixed_lines.append(_line)
+            _depth += _code.count('{') - _code.count('}')
+        _preamble = '\n'.join(_fixed_lines)
+        content = _preamble + _rest
+
+    # 3.6 A list environment whose body starts before its first \item is
+    # "Something's wrong--perhaps a missing \item". Give any such block a
+    # leading \item so the content still renders instead of aborting.
+    def _fix_list_items(match):
+        env, body = match.group(1), match.group(2)
+        if '\\item' not in body:
+            # No items at all -- the environment is pointless and unsafe.
+            return body
+        before_first = body.split('\\item', 1)[0]
+        if before_first.strip():
+            body = '\\item ' + body.lstrip()
+        return f'\\begin{{{env}}}{body}\\end{{{env}}}'
+
+    content = _re.sub(
+        r'\\begin\{(itemize|enumerate)\}([\s\S]*?)\\end\{\1\}',
+        _fix_list_items, content,
+    )
 
     # 4. Escape any stray, unescaped literal '$' found INSIDE a math
     # environment (equation/equation*/align/align*/displaymath \[...\]).
@@ -824,7 +935,24 @@ async def generate_latex_stream(
     sections_json = project.sections_json
     sections = sections_json.get("sections", [])
 
-    SECTIONS_TO_AI_FORMAT = {"introduction", "literature_review", "methodology", "experimental_setup", "results", "discussion", "conclusion", "future_work"}
+    # Everything that is body PROSE gets template-formatted. This used to
+    # be an allow-list of eight known section types, which silently skipped
+    # every heading outside the standard taxonomy -- and since the
+    # structural heading detection in the parsers now correctly recovers
+    # domain-specific headings ("Characterization Techniques", "4.1. XRD",
+    # "SEM", "Optical studies"), those all arrive typed "other" and were
+    # therefore left completely unformatted: a real 23-section paper had
+    # only 4 sections reach the template agent, so most of the document
+    # ignored the template entirely. Inverting to a deny-list means an
+    # unrecognised section type defaults to being formatted rather than
+    # skipped, and no future category can go missing the same way.
+    SECTIONS_NEVER_AI_FORMATTED = {
+        "abstract", "keywords", "references", "title",
+        "author", "affiliation", "email", "orcid",
+        "figure", "table", "equation",
+    }
+    def _should_ai_format(section_type: str) -> bool:
+        return (section_type or "other").lower() not in SECTIONS_NEVER_AI_FORMATTED
 
     # This whole per-section AI-reformat loop previously applied the exact
     # same fixed input-length cap, context window, and output budget
@@ -916,10 +1044,54 @@ async def generate_latex_stream(
                 abstract_sec["content"] = task.result()
                 yield "✅\n"
                 
+            # ── Fill in front matter the TEMPLATE requires but the source
+            # document never had (e.g. a manuscript with no keywords line
+            # being fitted into a class that mandates one). Strictly
+            # additive: only runs when the template declares the feature
+            # AND the document has no such section, so nothing the author
+            # actually wrote is ever replaced by generated text.
+            from app.ai.template_agents import synthesize_missing_element
+            _kg_features = kg.get("features") or {}
+            _paper_context = "\n\n".join(
+                f"{s.get('title') or s.get('type')}: {(s.get('content') or '')[:1500]}"
+                for s in formatted_sections
+                if (s.get("content") or "").strip()
+            )[:12000]
+
+            for _elem in ("abstract", "keywords"):
+                if not _kg_features.get(f"has_{_elem}"):
+                    continue
+                _existing = next(
+                    (s for s in formatted_sections
+                     if s.get("type") == _elem and (s.get("content") or "").strip()),
+                    None,
+                )
+                if _existing or not _paper_context:
+                    continue
+                yield f"% Template requires {_elem} but document has none — synthesizing...\n% "
+                task = asyncio.create_task(
+                    synthesize_missing_element(_elem, _paper_context, kg, data.model_name)
+                )
+                while not task.done():
+                    _, pending = await asyncio.wait([task], timeout=2.0)
+                    if pending: yield "="
+                _generated = task.result()
+                if _generated:
+                    formatted_sections.append({
+                        "type": _elem,
+                        "title": _elem.capitalize(),
+                        "content": _generated,
+                        "ai_formatted": True,
+                    })
+                    formatted_sections_json[_elem] = _generated
+                    yield "✅\n"
+                else:
+                    yield "skipped\n"
+
             # Body sections
             for i, sec in enumerate(formatted_sections):
                 sec_type = sec.get("type", "other")
-                if sec_type in SECTIONS_TO_AI_FORMAT:
+                if _should_ai_format(sec_type):
                     yield f"% Verifying {sec_type} formatting ({i+1}/{len(formatted_sections)})...\n% "
                     task = asyncio.create_task(format_section(
                         sec.get("title", sec_type), sec.get("content", ""), kg, data.model_name
@@ -973,7 +1145,7 @@ async def generate_latex_stream(
                 sec_type = sec.get("type", "other")
                 content = sec.get("content", "").strip()
 
-                if not content or sec_type not in SECTIONS_TO_AI_FORMAT:
+                if not content or not _should_ai_format(sec_type):
                     continue
 
                 yield f"% Formatting section {i+1}/{len(formatted_sections)}: {sec_type}...\n% "
