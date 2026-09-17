@@ -120,17 +120,49 @@ Return ONLY valid LaTeX code.
             start = response.find("```latex") + 8
             end = response.find("```", start)
             if end > start:
-                return response[start:end].strip()
+                generated = response[start:end].strip()
+            else:
+                generated = response
         elif "```tex" in response:
             start = response.find("```tex") + 6
             end = response.find("```", start)
             if end > start:
-                return response[start:end].strip()
+                generated = response[start:end].strip()
+            else:
+                generated = response
         elif "\\documentclass" in response:
             start = response.find("\\documentclass")
-            return response[start:].strip()
+            generated = response[start:].strip()
+        else:
+            generated = response
 
-        return response
+        # 5. Content-fidelity safety net. Steps 2-3 only verify the PLAN is
+        # internally consistent -- nothing checks that this freehand LLM
+        # rewrite of the whole document (step 4) actually kept everything
+        # the plan promised. A reasoning model asked to reproduce an entire
+        # paper in one completion can still truncate or paraphrase: drop
+        # sections, skip figures, omit the bibliography outright, or
+        # shorten the abstract -- confirmed directly (extracted 50
+        # references, generated 0; extracted 19 sections, generated 13).
+        # Falling back here mirrors the existing verify_plan fallback above:
+        # whatever happens LLM-side, the caller must never receive a
+        # document that lost content relative to what was extracted.
+        from app.services.content_fidelity import content_fidelity_errors
+        fidelity_errors = content_fidelity_errors(sections_json, generated)
+        if fidelity_errors:
+            logger.warning(
+                "Reasoning generation dropped content (%s); falling back to "
+                "deterministic template filler.", fidelity_errors,
+            )
+            from app.services.template_filler import fill_template
+            image_names = [f.get("storage_path", "").split("/")[-1] for f in sections_json.get("figures", [])]
+            return fill_template(
+                classified=sections_json,
+                template_type=template_type,
+                image_filenames=image_names,
+            )
+
+        return generated
 
 
 

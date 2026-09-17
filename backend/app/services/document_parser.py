@@ -51,7 +51,11 @@ _HEADING_PATTERNS = [
     ("keywords", [r"(?i)^\s*keywords?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*index\s+terms?\b\s*(?:[:\-—\.]\s*)?(.*)", r"(?i)^\s*key\s*words?\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("introduction", [rf"(?i)^\s*{_PREFIX}introduction\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("literature_review", [rf"(?i)^\s*{_PREFIX}(?:literature\s+review|related\s+works?|previous\s+works?|background|prior\s+works?)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
-    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|materials\s+and\s+methods|approach|proposed\s+(?:method|approach|system|framework|model))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
+    # "methodolog(y|ies)" must precede "method" in the proposed-* group: the
+    # alternation is ordered, so "method" matched "Proposed Methodology"
+    # first and the trailing \b then failed against the "o", leaving a real
+    # methodology section uncategorized.
+    ("methodology", [rf"(?i)^\s*{_PREFIX}(?:methodology|methods?|materials\s+and\s+methods|approach|proposed\s+(?:methodolog(?:y|ies)|method|approach|system|framework|model))\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("experimental_setup", [rf"(?i)^\s*{_PREFIX}(?:experimental?(?!\s+(?:results?|findings))\s*(?:setup|design|configuration|details?|procedures?|section|methods?|work)?|experiments?|implementation\s+details|implementation|dataset|data\s+collection|data\s+preprocessing)\b\s*(?:[:\-—\.]\s*)?(.*)"]),
     ("results", [
         rf"(?i)^\s*{_PREFIX}(?:results?|findings|evaluation|performance|analysis\s+(?:and|&)\s+results?)\b\s*(?:[:\-—\.]\s*)?(.*)",
@@ -142,10 +146,19 @@ def _match_heading(text: str) -> tuple[str, str] | None:
         "abstract": [r"^abstract$"],
         "keywords": [r"^keywords?:?", r"^indexterms?:?"],
         "introduction": [rf"{sp_prefix}introduction$"],
-        "literature_review": [rf"{sp_prefix}(?:literaturereview|relatedwork|previouswork|background|priorwork)$"],
-        "methodology": [rf"{sp_prefix}(?:methodology|methods?|materialsandmethods|approach|proposed(?:method|approach|system|framework|model))$"],
+        # Plurals must be allowed here exactly as the spaced patterns above
+        # allow them ("related\s+works?"). IEEE small-caps renders a heading
+        # as "P REVIOUS WORKS" (the capital is its own glyph run), which only
+        # ever reaches this spaceless fallback -- and "previouswork$" cannot
+        # match "previousworks", so a real Previous Works section came back
+        # uncategorized and lost its type entirely.
+        "literature_review": [rf"{sp_prefix}(?:literaturereviews?|relatedworks?|previousworks?|background|priorworks?)$"],
+        "methodology": [rf"{sp_prefix}(?:methodology|methods?|materialsandmethods|approach|proposed(?:methodolog(?:y|ies)|method|approach|system|framework|model))$"],
         "experimental_setup": [rf"{sp_prefix}(?:experimental(?:setup|design|configuration)|experiments?|implementationdetails|implementation|dataset|datacollection|datapreprocessing)$"],
-        "results": [rf"{sp_prefix}(?:results?|findings|evaluation|performance|analysis(?:and|&)results?)$"],
+        # "results?\s+(?:and|&)\s+(?:discussion|analysis)" exists in the
+        # spaced patterns but had no spaceless twin, so the extremely common
+        # small-caps "R ESULTS AND D ISCUSSION" matched nothing at all.
+        "results": [rf"{sp_prefix}(?:results?|findings|evaluation|performance|analysis(?:and|&)results?|results?(?:and|&)(?:discussion|analysis))$"],
         "discussion": [rf"{sp_prefix}(?:discussion|limitations?)$"],
         "conclusion": [rf"{sp_prefix}(?:conclusions?|summary|concludingremarks?)$"],
         "future_work": [rf"{sp_prefix}(?:futurework|futuredirections?|limitations?(?:and|&)future)$"],
@@ -157,6 +170,89 @@ def _match_heading(text: str) -> tuple[str, str] | None:
             if re.search(pattern, spaceless):
                 return section_type, ""
     return None
+
+
+# Strong signals that a block belongs to the author/affiliation zone rather
+# than the title or body.
+_AUTHOR_ZONE_RE = re.compile(
+    r"@\S+\.\S+|orcid|0000-\d{4}|department|\bdept\.?|university|institute"
+    r"|college|school of"
+    # Organisation names sit in the author grid next to each person and are
+    # Title Case with no connective, so nothing else distinguishes them from
+    # a name ("Mifos Initiative" was recorded as a co-author six times).
+    r"|initiative|foundation|laborator|\blabs?\b|\binc\b|\bltd\b|\bcorp"
+    r"|organi[sz]ation|society|association|consortium",
+    re.IGNORECASE,
+)
+
+
+def _is_author_zone_text(text: str) -> bool:
+    return bool(_AUTHOR_ZONE_RE.search(text or ""))
+
+
+# The only section types that can legitimately appear directly after a title.
+# Used when deciding whether a same-font block continues the title or ends it.
+_TITLE_TERMINATING_SECTIONS = frozenset(
+    {"abstract", "keywords", "introduction", "references"}
+)
+
+
+# Lowercase connectives never appear inside a person's name but are the norm
+# in a department or institute name.
+_NON_NAME_CONNECTIVE_RE = re.compile(
+    r"\b(?:and|of|for|the|in|with|on|at)\b", re.IGNORECASE
+)
+
+
+def _is_probable_person_name(text: str) -> bool:
+    """Stricter companion to heading_hierarchy.looks_like_person_name, for the
+    stray-recovery path only.
+
+    That path sees affiliation FRAGMENTS left over when a multi-column author
+    grid is split across blocks -- "Intelligence and Machine Learning",
+    "Technology, Bengaluru, India", "Science and Engineering". They are Title
+    Case and so pass the generic check, then get rendered inside the paper's
+    author block as if they were people.
+    """
+    # Test the cleaned form: a trailing "  2" would otherwise inflate the
+    # token count and trip the lettered-subsection rule below, throwing away
+    # a real author ("S. Ambareesh  2").
+    t = _clean_author_name(text)
+    if not t or "," in t:
+        return False
+    if _is_author_zone_text(t):
+        return False
+    if _NON_NAME_CONNECTIVE_RE.search(t):
+        return False
+    # URLs, emails and "journal homepage:" banners on a published PDF's
+    # first page are not people.
+    if any(mark in t.lower() for mark in (":", "/", "www.", "@")):
+        return False
+    tokens = t.split()
+    # A lettered subsection heading ("B. Non-IID Challenge") looks exactly
+    # like an initial followed by a surname. Real initials come with a short
+    # name ("S. Ambareesh"), so only reject the longer form.
+    if len(tokens) > 2 and re.fullmatch(r"[A-Z]\.", tokens[0]):
+        return False
+    return 1 < len(tokens) <= 5
+
+
+# Affiliation markers a PDF renders as superscripts next to an author's name.
+# They arrive merged into the name's text run ("Himanshu Tiwari   4"), and
+# would otherwise be typeset as part of the name itself in the output.
+_AFFIL_MARKER_RE = re.compile(r"[\s,]*[0-9¹²³⁰-⁹*†‡§¶]+\s*$")
+# The same markers also appear BEFORE the name ("3 Himanshu Tiwari").
+_AFFIL_MARKER_LEAD_RE = re.compile(r"^[0-9¹²³⁰-⁹*†‡§¶]+[\s,]*")
+
+
+def _clean_author_name(name: str) -> str:
+    """Strip affiliation markers from either end of an author name, keeping
+    the name itself intact. Never returns empty -- if stripping would erase
+    everything the original is kept."""
+    cleaned = (name or "").strip()
+    cleaned = _AFFIL_MARKER_LEAD_RE.sub("", cleaned)
+    cleaned = _AFFIL_MARKER_RE.sub("", cleaned).strip()
+    return cleaned or (name or "").strip()
 
 
 def _block_font_info(block: dict) -> tuple[float, bool]:
@@ -686,6 +782,9 @@ class DocumentParser:
         in_author_zone = False
         first_heading_found = False
         in_references = False
+        # A multi-column author grid repeats shared text once per column, so
+        # the same person (or their organisation) is read several times.
+        seen_author_names: set[str] = set()
 
         for class_idx, el in enumerate(elements_for_class):
             try:
@@ -700,7 +799,43 @@ class DocumentParser:
                 if page == 1 and not title_found and not first_heading_found:
                     if (font_size >= max_font_p1 - 2 or len(text) > 15) and len(text) < 300:
                         el["type"] = TITLE
-                        ir.title = text
+                        # A title that wraps onto a second or third line is a
+                        # SEPARATE block in PyMuPDF's output, so taking only
+                        # the first one truncated every multi-line title
+                        # mid-phrase ("... : A Machine Learning" with
+                        # "Approach to Analyzing Single Mutations" dropped).
+                        # Absorb the following blocks while they are still
+                        # visually part of the title -- same font size, and
+                        # not author/affiliation or heading material.
+                        title_parts = [text.strip()]
+                        for nxt in elements_for_class[class_idx + 1:]:
+                            if nxt.get("type") != PARAGRAPH or nxt.get("page") != 1:
+                                break
+                            nxt_text = (nxt.get("text") or "").strip()
+                            if not nxt_text:
+                                break
+                            if abs(nxt.get("font_size", 10) - font_size) > 0.6:
+                                break
+                            if _is_author_zone_text(nxt_text):
+                                break
+                            # Only a front-matter heading genuinely ends a
+                            # title. A continuation line is matched by the
+                            # broader patterns purely by accident -- "Approach
+                            # to Analyzing Single Mutations" hits the
+                            # methodology rule on its leading "Approach" and
+                            # was being stolen from the title and turned into
+                            # a section. A real section heading is never set
+                            # in the title's font size, which is the largest
+                            # on the page, so the font check above already
+                            # rules those out.
+                            nxt_heading = _match_heading(nxt_text)
+                            if nxt_heading and nxt_heading[0] in _TITLE_TERMINATING_SECTIONS:
+                                break
+                            if sum(len(p) for p in title_parts) + len(nxt_text) > 300:
+                                break
+                            nxt["type"] = TITLE
+                            title_parts.append(nxt_text)
+                        ir.title = " ".join(title_parts).strip()
                         title_found = True
                         in_author_zone = True
                         continue
@@ -742,8 +877,19 @@ class DocumentParser:
                         el["type"] = AFFILIATION
                         subtype = "affiliation"
                     elif len(text) < 100:
-                        el["type"] = AUTHOR
-                        subtype = "name"
+                        # This used to accept ANY short block here as a
+                        # person's name. A multi-column author grid splits one
+                        # affiliation across several blocks, and the tail
+                        # fragments ("Intelligence and Machine Learning",
+                        # "Bengaluru, India") carry none of the keywords the
+                        # affiliation test above looks for -- so they landed
+                        # in the author list and were typeset as co-authors.
+                        if _is_probable_person_name(text):
+                            el["type"] = AUTHOR
+                            subtype = "name"
+                        else:
+                            el["type"] = AFFILIATION
+                            subtype = "affiliation"
                     else:
                         # If it's a long paragraph, it's probably body text that got mixed in
                         if not is_strong_author:
@@ -753,10 +899,17 @@ class DocumentParser:
                         else:
                             el["type"] = AUTHOR
 
+                    author_content = _clean_author_name(text) if subtype == "name" else text
+                    if subtype == "name":
+                        key = author_content.casefold()
+                        if key in seen_author_names:
+                            continue
+                        seen_author_names.add(key)
+
                     counters["author"] += 1
                     ir.authors.append(AuthorElement(
                         id=f"author_{counters['author']:03d}",
-                        content=text,
+                        content=author_content,
                         subtype=subtype,
                         page=page,
                         bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),
@@ -816,12 +969,22 @@ class DocumentParser:
                 # order enough that first_heading_found flipped early) is still
                 # virtually always an author, never a section heading or body
                 # prose — recover it instead of losing it to either.
-                if page <= 2 and heading_hierarchy.looks_like_person_name(text):
+                if (
+                    page <= 2
+                    and heading_hierarchy.looks_like_person_name(text)
+                    and _is_probable_person_name(text)
+                ):
+                    recovered_name = _clean_author_name(text)
+                    if recovered_name.casefold() in seen_author_names:
+                        el["type"] = AUTHOR
+                        continue
+                    seen_author_names.add(recovered_name.casefold())
+
                     counters["author"] += 1
                     el["type"] = AUTHOR
                     ir.authors.append(AuthorElement(
                         id=f"author_{counters['author']:03d}",
-                        content=text,
+                        content=recovered_name,
                         subtype="name",
                         page=page,
                         bbox=BoundingBox(x0=el["bbox"][0], y0=el["bbox"][1], x1=el["bbox"][2], y1=el["bbox"][3]),

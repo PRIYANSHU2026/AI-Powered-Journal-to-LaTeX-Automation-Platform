@@ -4,10 +4,12 @@ builds a Template Knowledge Graph.
 Supports .zip, .tex, .cls, .sty uploads.
 """
 
+import asyncio
 import os
 import re
 import uuid
 import shutil
+import tempfile
 import zipfile
 import logging
 from pathlib import Path
@@ -241,6 +243,312 @@ def _guess_publisher(docclass: str, content: str) -> str | None:
         if key in lower:
             return publisher
     return None
+
+
+def _mask_comments(text: str) -> str:
+    """Blank out LaTeX comments, preserving length. A publisher template is
+    mostly commented-out guidance, and counting \\begin/\\end inside it makes
+    every balance check meaningless."""
+    out = list(text)
+    i, n, in_comment = 0, len(text), False
+    while i < n:
+        ch = text[i]
+        if in_comment:
+            if ch == "\n":
+                in_comment = False
+            else:
+                out[i] = " "
+        elif ch == "\\" and i + 1 < n:
+            i += 2
+            continue
+        elif ch == "%":
+            in_comment = True
+            out[i] = " "
+        i += 1
+    return "".join(out)
+
+
+# Packages the generator's own output requires. Mirrors
+# template_filler._BODY_PACKAGE_REQUIREMENTS, which does the actual
+# injection at fill time; this only reports so the uploader can see it.
+_GENERATOR_PACKAGES = ("booktabs", "graphicx", "amsmath")
+
+
+def assess_template_readiness(main_tex_content: str, file_listing: list[str] | None = None) -> dict:
+    """Deterministically check whether an uploaded template can actually be
+    filled and compiled, WITHOUT modifying its style in any way.
+
+    Every finding here is either objectively true of the LaTeX source or it
+    isn't -- deliberately not an LLM judgement. A model asked to "fix" a
+    preamble rewrites spacing, margins and class options that are precisely
+    what makes the template that publisher's template.
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    notes: list[str] = []
+
+    src = _mask_comments(main_tex_content or "")
+
+    docclass = re.search(r"\\documentclass(?:\[[^\]]*\])?\{([^}]+)\}", src)
+    if not docclass:
+        errors.append("No \\documentclass found — this file is not a usable main template.")
+    else:
+        cls = docclass.group(1).strip()
+        notes.append(f"Document class: {cls}")
+        bundled = {Path(f).stem for f in (file_listing or [])}
+        if cls not in bundled and cls not in _CLASSES_ASSUMED_INSTALLED:
+            warnings.append(
+                f"Class '{cls}.cls' was not included in the upload; compilation relies on "
+                f"it being present in the LaTeX installation (tectonic can fetch it)."
+            )
+
+    if "\\begin{document}" not in src:
+        errors.append("No \\begin{document} — nothing can be inserted into this template.")
+    if "\\end{document}" not in src:
+        errors.append("No \\end{document} — LaTeX will abort with 'no legal \\end found'.")
+
+    # Environment balance, comments excluded.
+    stack: list[str] = []
+    for m in re.finditer(r"\\(begin|end)\{(\w+\*?)\}", src):
+        kind, env = m.group(1), m.group(2)
+        if env == "document":
+            continue
+        if kind == "begin":
+            stack.append(env)
+        elif stack and stack[-1] == env:
+            stack.pop()
+        elif env in stack:
+            while stack and stack[-1] != env:
+                stack.pop()
+            if stack:
+                stack.pop()
+        else:
+            errors.append(f"\\end{{{env}}} has no matching \\begin.")
+    for env in stack:
+        errors.append(f"\\begin{{{env}}} is never closed.")
+
+    missing_pkgs = [
+        p for p in _GENERATOR_PACKAGES
+        if not re.search(r"\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{[^}]*\b" + p + r"\b[^}]*\}", src)
+    ]
+    if missing_pkgs:
+        notes.append(
+            "Will auto-add on generation (template unchanged): " + ", ".join(missing_pkgs)
+        )
+
+    if not re.search(r"\\begin\{abstract\}|\\abstract\b", src):
+        warnings.append("No abstract environment found; the abstract will be placed after \\maketitle.")
+    if not re.search(r"\\title\b", src):
+        warnings.append("No \\title command found; the title will be injected into the preamble.")
+
+    return {
+        "ready": not errors,
+        "errors": errors,
+        "warnings": warnings,
+        "notes": notes,
+    }
+
+
+# Classes shipped by any normal TeX distribution, so their absence from the
+# uploaded bundle is not worth warning about.
+_CLASSES_ASSUMED_INSTALLED = {
+    "article", "report", "book", "letter", "memoir", "scrartcl",
+    "IEEEtran", "acmart", "elsarticle", "revtex4-2", "revtex4-1",
+    "svjour3", "llncs", "sn-jnl", "interact", "cas-sc", "cas-dc",
+}
+
+
+def repair_template(main_tex_content: str) -> tuple[str, list[str]]:
+    """Structurally repair an uploaded template so it can compile, touching
+    ONLY what is provably broken.
+
+    Every repair here is additive or removes something LaTeX would reject
+    outright. Nothing that affects layout -- margins, class options, package
+    options, spacing, fonts -- is ever altered, because that is the
+    template's style and the whole reason the user uploaded this file rather
+    than picking a built-in.
+
+    Returns (repaired_source, list_of_repairs_applied).
+    """
+    repairs: list[str] = []
+    src = main_tex_content or ""
+    if not src.strip():
+        return src, repairs
+
+    masked = _mask_comments(src)
+
+    # 1. Drop \end{env} that never had a \begin. Removing an orphan closer is
+    # safe: LaTeX would abort on it, and it encloses nothing.
+    stack: list[str] = []
+    orphan_spans: list[tuple[int, int]] = []
+    for m in re.finditer(r"\\(begin|end)\{(\w+\*?)\}", masked):
+        kind, env = m.group(1), m.group(2)
+        if env == "document":
+            continue
+        if kind == "begin":
+            stack.append(env)
+        elif stack and stack[-1] == env:
+            stack.pop()
+        elif env in stack:
+            while stack and stack[-1] != env:
+                stack.pop()
+            if stack:
+                stack.pop()
+        else:
+            orphan_spans.append(m.span())
+
+    for s, e in reversed(orphan_spans):
+        repairs.append(f"Removed orphan {src[s:e]} (no matching \\begin).")
+        src = src[:s] + src[e:]
+
+    # 2. Close environments left open, immediately before \end{document} so
+    # the content they wrap is preserved rather than truncated.
+    if stack:
+        closers = "".join(f"\\end{{{env}}}\n" for env in reversed(stack))
+        for env in reversed(stack):
+            repairs.append(f"Closed unterminated \\begin{{{env}}}.")
+        pos = src.rfind("\\end{document}")
+        if pos != -1:
+            src = src[:pos] + closers + src[pos:]
+        else:
+            src = src.rstrip() + "\n" + closers
+
+    # 3. A template with no \end{document} cannot compile at all.
+    if "\\end{document}" not in _mask_comments(src):
+        src = src.rstrip() + "\n\\end{document}\n"
+        repairs.append("Appended missing \\end{document}.")
+
+    return src, repairs
+
+
+def _smoke_test_document(template_code: str) -> str:
+    """A minimal but representative paper: prose, a table and a figure --
+    the three things that actually exercise package requirements.
+
+    The body needs to be substantial, not just non-empty: a two-column
+    IEEE-family class (confirmed directly on a real compsoc template) runs
+    an iterative column-balancing routine in its output routine, and
+    feeding it a document that doesn't even fill one column -- a single
+    one-line paragraph per section -- can leave that routine unable to
+    converge, spinning at 100% CPU rather than erroring, for as long as
+    the compiler's own subprocess timeout allows (several minutes) before
+    it's caught. Several real paragraphs per section reliably fills more
+    than a column, which avoids the pathology entirely -- this is a
+    property of the validation probe's content, not of the template being
+    validated, so it costs nothing in real fidelity to fix it here.
+    """
+    from app.services.template_filler import fill_template
+
+    # Varied sentences, not one sentence repeated: a single literal phrase
+    # copy-pasted many times in a row is itself an unnatural input for
+    # TeX's line-breaker (nothing for it to hyphenate differently line to
+    # line) and was observed to make a two-column class's output routine
+    # spin rather than converge -- real prose never looks like this, so
+    # this is a property of a bad synthetic probe, not of any template.
+    sentences = [
+        "This paragraph validates body text rendering under the uploaded template's real layout.",
+        "It exercises the column width, font selection, and paragraph spacing the template defines.",
+        "A short methodology description of a hypothetical experiment appears here for realism.",
+        "Results were consistent across repeated trials of the validation procedure described above.",
+        "Figures, tables, and citations are expected to interleave naturally within this text.",
+        "The remaining discussion summarizes the practical implications of the validation outcome.",
+        "Minor variations in wording between sentences give the line-breaking algorithm real choices.",
+        "This concludes the representative paragraph used to probe the template for compile errors.",
+    ]
+    paragraph = " ".join(sentences)
+    classified = {
+        "title": "Template Validation Document",
+        "authors": "A. Author",
+        "sections": [
+            {"type": "abstract", "content": "This short abstract validates the uploaded template."},
+            {"type": "introduction", "content": paragraph},
+            {"type": "results", "content": paragraph},
+            {"type": "references", "content": "[1] A. Author, A Reference, 2024."},
+        ],
+        "tables": [{
+            "caption": "Validation table.", "page": 1,
+            "headers": ["Column A", "Column B"],
+            "rows": [["1", "2"], ["3", "4"]],
+            "bbox": [0, 0, 200, 80],
+        }],
+        "figures": [],
+        "equations": [],
+    }
+    return fill_template(
+        classified=classified,
+        template_type="ieee",
+        image_filenames=[],
+        custom_template_code=template_code,
+    )
+
+
+def smoke_test_template(template_code: str, template_dir: str | None = None) -> dict:
+    """Fill the template with a tiny paper and actually compile it.
+
+    This is the only check that catches a template whose preamble omits a
+    package the generator's own output needs -- every static check passes on
+    such a document, and it still fails to produce a PDF.
+    """
+    from app.latex.compiler import LatexCompiler
+    # Real user compiles always run the generated LaTeX through
+    # _sanitize_final_latex before it reaches the compiler (environment
+    # auto-close, brace repair, etc.) -- skipping that step here, as this
+    # used to, tests a WEAKER guarantee than what a real compile actually
+    # gets, and confirmed directly to report a false failure for a template
+    # that compiles fine for real users once that repair pass runs.
+    from app.api.v1.latex import _sanitize_final_latex
+
+    try:
+        doc = _sanitize_final_latex(_smoke_test_document(template_code))
+    except Exception as e:
+        return {"passed": False, "stage": "fill", "errors": [f"Template could not be filled: {e}"]}
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="tplsmoke_") as work:
+            # A much shorter timeout than a real compile gets (180s default):
+            # this only needs a fast pass/fail signal at upload time, and a
+            # rare pathological case -- a two-column class's page-balancing
+            # pass failing to converge -- was observed directly to otherwise
+            # burn the full default timeout on every validation attempt.
+            result = LatexCompiler().compile(
+                latex_content=doc, output_dir=work, template_dir=template_dir, timeout=40,
+            )
+    except Exception as e:
+        return {"passed": False, "stage": "compile", "errors": [f"Compiler raised: {e}"]}
+
+    log = result.get("log") or ""
+    errors = [str(x) for x in (result.get("errors") or [])]
+
+    # Deliberately stricter than the normal compile path. Tectonic runs with
+    # -Z continue-on-errors and will happily emit a main.pdf containing
+    # garbage after a fatal "Undefined control sequence", so a PDF existing
+    # proves nothing here -- that is exactly how the missing-booktabs bug
+    # produced a "successful" compile. For validating a TEMPLATE we want any
+    # TeX-level error to fail; a user's real paper still compiles leniently.
+    log_errors = _tex_errors_in_log(log)
+    passed = bool(result.get("success")) and not log_errors and not errors
+
+    return {
+        "passed": passed,
+        "stage": "compile",
+        "pdf_produced": bool(result.get("success")),
+        "errors": (errors + log_errors)[:6],
+        "log_excerpt": log[-1500:],
+    }
+
+
+def _tex_errors_in_log(log: str) -> list[str]:
+    """Pull real TeX errors out of a compile log, in both engines' formats:
+    tectonic prefixes them 'error:', TeX itself starts the line with '! '."""
+    found: list[str] = []
+    for line in (log or "").splitlines():
+        s = line.strip()
+        if s.startswith("error:") or s.startswith("! "):
+            if "halted on potentially-recoverable error" in s:
+                continue
+            if s not in found:
+                found.append(s)
+    return found
 
 
 async def _build_knowledge_graph(
@@ -489,6 +797,47 @@ async def analyze_and_store_template(
 
         # --- Build knowledge graph ---
         kg = await _build_knowledge_graph(main_tex_content, all_tex_contents, file_listing, model_name)
+
+        # Structural scan at upload time, so a template that cannot possibly
+        # compile is reported here rather than after a full generation run.
+        readiness = assess_template_readiness(main_tex_content, file_listing)
+
+        # Repair mode: only runs when the scan found something objectively
+        # broken, and only applies provably-safe structural repairs (orphan
+        # \end removal, closing unterminated environments, restoring a
+        # missing \end{document}). Layout is never touched.
+        if not readiness["ready"]:
+            repaired, repairs = repair_template(main_tex_content)
+            if repairs:
+                post = assess_template_readiness(repaired, file_listing)
+                # Adopt only if the repair genuinely improved matters --
+                # never trade one broken template for a differently broken one.
+                if len(post["errors"]) < len(readiness["errors"]):
+                    main_tex_content = repaired
+                    readiness = post
+                    readiness["repairs_applied"] = repairs
+                    logger.info(f"Repaired uploaded template '{filename}': {repairs}")
+                else:
+                    readiness["repairs_rejected"] = repairs
+
+        # The decisive check: fill the template with a tiny paper containing a
+        # table and compile it for real. A template whose preamble omits a
+        # package the generator emits (booktabs, graphicx) passes every static
+        # check above and still produces no PDF.
+        try:
+            readiness["smoke_test"] = await asyncio.to_thread(
+                smoke_test_template, main_tex_content, str(template_dir)
+            )
+        except Exception as e:
+            logger.warning(f"Smoke-test compile failed to run for '{filename}': {e}")
+            readiness["smoke_test"] = {"passed": None, "errors": [f"could not run: {e}"]}
+
+        kg["readiness"] = readiness
+        if not readiness["ready"] or readiness.get("smoke_test", {}).get("passed") is False:
+            logger.warning(
+                f"Uploaded template '{filename}' has issues: errors={readiness['errors']} "
+                f"smoke_test={readiness.get('smoke_test', {}).get('errors')}"
+            )
 
         docclass = kg["document_class"]
         packages = kg["packages"]

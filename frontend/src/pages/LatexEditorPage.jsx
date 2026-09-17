@@ -21,6 +21,7 @@ import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import ReviewClassification from './ReviewClassification';
 import AIChatPanel from '../components/AIChatPanel';
+import { registerLatexLanguage, markersFromCompileLog } from '../utils/latexMonaco';
 
 const _escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -29,6 +30,8 @@ const _escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // sent the FULL document rather than being cut short mid-stream by a
 // proxy/timeout/dropped connection.
 const GENERATION_COMPLETE_SENTINEL = '\n% ---AUTOLATEX-GENERATION-COMPLETE---';
+// Must match GENERATION_FAILED_SENTINEL in backend/app/api/v1/latex.py
+const GENERATION_FAILED_SENTINEL = '\n% ---AUTOLATEX-GENERATION-FAILED---';
 
 /**
  * Locate the AI's "old" excerpt inside the live editor content.
@@ -164,6 +167,8 @@ export default function LatexEditorPage() {
   const projectId = searchParams.get('project');
   const [latexContent, setLatexContent] = useState('% Welcome to AutoLaTeX Editor\n% Start typing or generate LaTeX from your uploaded documents\n\n\\documentclass[conference]{IEEEtran}\n\\usepackage{graphicx}\n\\usepackage{amsmath}\n\\usepackage{booktabs}\n\\usepackage{hyperref}\n\n\\title{Your Research Paper Title}\n\\author{Author Name}\n\n\\begin{document}\n\\maketitle\n\n\\begin{abstract}\nYour abstract goes here.\n\\end{abstract}\n\n\\section{Introduction}\nStart writing your introduction...\n\n\\end{document}');
   const [compiling, setCompiling] = useState(false);
+  const [autoCompile, setAutoCompile] = useState(false);
+  const autoCompileTimerRef = useRef(null);
   const [generating, setGenerating] = useState(false);
   const [compileLog, setCompileLog] = useState('');
   const [showLog, setShowLog] = useState(false);
@@ -195,7 +200,21 @@ export default function LatexEditorPage() {
   const [editorMode, setEditorMode] = useState('code'); // 'code' | 'visual'
   const [citationStyles, setCitationStyles] = useState([]);
   const [citationStyleId, setCitationStyleId] = useState('ieee');
+  // Whether the user has actually touched the citation style selector this
+  // session -- 'ieee' is citationStyleId's default value regardless, so
+  // this is what tells Generate/AI Generate whether to send a
+  // citation_style_id at all. Style-aware generation costs a real (DOI
+  // lookup) network round trip per reference, so it should only run when
+  // someone actually asked for it -- not on every single generate click
+  // just because the dropdown always has SOME value selected.
+  const [styleTouched, setStyleTouched] = useState(false);
   const [reformattingRefs, setReformattingRefs] = useState(false);
+  // Real, individually-correct BibTeX entries for the current document's
+  // references -- only populated by handleGenerate (the /fill-template
+  // JSON response), since handleAIGenerate is a raw text stream with no
+  // room for a second field. Stays empty until a style-aware generation
+  // has actually run at least once.
+  const [bibtexContent, setBibtexContent] = useState('');
 
   // Fetch initial template code from backend based on URL parameter
   useEffect(() => {
@@ -209,16 +228,45 @@ export default function LatexEditorPage() {
       .catch(err => console.error('Failed to load template code:', err));
   }, [searchParams]);
 
-  // Auto-save with debounce
+  // Auto-save with debounce.
+  // Never fires while a generation is streaming: setLatexContent is called
+  // on EVERY chunk, so a debounce that ignored `generating` happily
+  // persisted a half-arrived document — and, on the final chunk, the
+  // GENERATION_COMPLETE_SENTINEL too, before the post-stream cleanup below
+  // had a chance to strip it (confirmed: saved drafts in the database end
+  // with "\end{document}\n\n% ---AUTOLATEX-GENERATION-COMPLETE---").
   useEffect(() => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    if (generating) return;
     saveTimerRef.current = setTimeout(() => {
       if (!saved && projectId) {
         handleSave();
       }
     }, 5000);
     return () => clearTimeout(saveTimerRef.current);
-  }, [latexContent]);
+  }, [latexContent, generating]);
+
+  // Live preview: opt-in (see the "Auto-compile" toggle) since each run is
+  // a real tectonic/pdflatex compile, not free -- on for someone who wants
+  // to see the PDF track their edits, off by default so it never runs
+  // without being asked. Longer idle window than auto-save (5s) so it
+  // doesn't fire on every short pause while still typing a sentence.
+  useEffect(() => {
+    if (autoCompileTimerRef.current) clearTimeout(autoCompileTimerRef.current);
+    if (!autoCompile || !latexContent.trim()) return;
+    // Never auto-compile a document that is still streaming in. Generation
+    // updates latexContent chunk by chunk, and a lightweight model pauses
+    // between sections for longer than this debounce — so the timer fired
+    // on a PARTIAL document and sent it to /compile, where the Validation
+    // Gate correctly found content missing and reported it as "the AI
+    // missed some content". References go to zero first in that state
+    // because the bibliography is the last thing to arrive.
+    if (generating) return;
+    autoCompileTimerRef.current = setTimeout(() => {
+      if (!compiling) handleCompile();
+    }, 2500);
+    return () => clearTimeout(autoCompileTimerRef.current);
+  }, [latexContent, autoCompile, generating]);
 
   // Fetch project data and models
   useEffect(() => {
@@ -296,6 +344,8 @@ export default function LatexEditorPage() {
   const handleEditorMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+    registerLatexLanguage(monaco);
+    monaco.editor.setModelLanguage(editor.getModel(), 'latex');
     editor.onDidChangeCursorSelection((e) => {
       const model = editor.getModel();
       const selection = model.getValueInRange(e.selection);
@@ -400,10 +450,12 @@ export default function LatexEditorPage() {
         project_id: projectId,
         template_type: urlTemplate,
         custom_template_code: templateCode || null,
+        citation_style_id: styleTouched ? citationStyleId : null,
       });
 
       if (res.data.latex_content) {
         setLatexContent(res.data.latex_content);
+        setBibtexContent(res.data.bibtex_content || '');
         setCompileLog('✅ Template filled successfully! Content mapped to LaTeX structure.\nYou can now edit the code and compile to PDF.');
         setSaved(false);
       } else {
@@ -441,6 +493,7 @@ export default function LatexEditorPage() {
           options: {
             template_type: urlTemplate,
             custom_template_code: templateCode || null,
+            citation_style_id: styleTouched ? citationStyleId : null,
           }
         })
       });
@@ -495,6 +548,29 @@ export default function LatexEditorPage() {
       // document reach /compile and fail the Validation Gate looking like
       // "the AI dropped content" rather than "the response never fully arrived".
       const complete = fullContent.includes(GENERATION_COMPLETE_SENTINEL);
+      const failed = fullContent.includes(GENERATION_FAILED_SENTINEL);
+      // The backend reached a point it couldn't recover from and said so
+      // explicitly. Check this BEFORE the success path: a failure emitted
+      // after the last progress line otherwise looked identical to success.
+      if (failed) {
+        setLatexContent('');
+        setCompileLog(prev => prev + '\n\n❌ AI Generation failed before producing a document — see the error above. Nothing was written to the editor. Try again, or use "Fill Template" for an instant, non-AI version.');
+        setGenerating(false);
+        return;
+      }
+      // The DONE marker can arrive with nothing after it (see the backend's
+      // empty-document guard). That used to report success over an empty
+      // editor, with the real failure only surfacing at compile time as
+      // "No LaTeX content provided".
+      const producedContent = latexStarted &&
+        fullContent.slice(fullContent.indexOf(DONE_MARKER) + DONE_MARKER.length)
+          .split(GENERATION_COMPLETE_SENTINEL).join('').trim().length > 0;
+      if (complete && latexStarted && !producedContent) {
+        setLatexContent('');
+        setCompileLog(prev => prev + '\n\n❌ AI Generation finished but produced an empty document — nothing was written to the editor. Try again, or use "Fill Template" for an instant, non-AI version.');
+        setGenerating(false);
+        return;
+      }
       if (complete && latexStarted) {
         setLatexContent(prev => prev.split(GENERATION_COMPLETE_SENTINEL).join(''));
         setCompileLog(prev => prev + '\n\n✅ AI Generation completed! Sections formatted and assembled into template.\nYou can now compile to PDF.');
@@ -514,15 +590,52 @@ export default function LatexEditorPage() {
   };
 
   const handleCompile = async () => {
+    // Compiling mid-generation sends a half-arrived document: the Validation
+    // Gate then reports missing sections/figures/references that were simply
+    // still streaming in, which reads as "the AI missed content" when nothing
+    // was actually lost. Refuse rather than produce that misleading failure.
+    if (generating) {
+      setShowLog(true);
+      setCompileLog('⏳ Still generating — the document is only partly written so far.\nWait for "AI Generation completed!" above, then compile.');
+      return;
+    }
     setCompiling(true);
     setCompileLog('');
     try {
       const res = await latexAPI.compile({
         project_id: projectId || 'temp',
-        latex_content: latexContent,
+        // Defence in depth: the stream terminator must never reach the
+        // compiler or the saved document, even if a code path set
+        // latexContent without going through the post-stream cleanup.
+        latex_content: latexContent.split(GENERATION_COMPLETE_SENTINEL).join(''),
       });
+      // Clear any error squiggles from a previous failed compile before
+      // interpreting this result -- a clean success must leave none behind,
+      // and a fresh failure should show ONLY this run's lines, not a
+      // mixture with a prior attempt's.
+      if (editorRef.current && monacoRef.current) {
+        monacoRef.current.editor.setModelMarkers(editorRef.current.getModel(), 'latex-compile', []);
+      }
+
       if (res.data.success) {
-        setCompileLog('✅ Compilation successful!\nPDF generated.');
+        if (res.data.fallback_used) {
+          // The full document (still the user's real, selected template --
+          // never swapped) had a fatal error; one or more sections had to
+          // be dropped to get any PDF at all. Must read distinctly from a
+          // clean success: this PDF is missing real content.
+          setCompileLog(
+            '⚠️ Compiled with sections omitted.\n' +
+            (res.data.warnings?.join('\n') || '') +
+            '\n\nThis is still your real template -- just missing the section(s) above. ' +
+            'Fix the LaTeX in that section and recompile to get the complete document.'
+          );
+          if (editorRef.current && monacoRef.current) {
+            const markers = markersFromCompileLog(monacoRef.current, res.data.log, res.data.errors);
+            monacoRef.current.editor.setModelMarkers(editorRef.current.getModel(), 'latex-compile', markers);
+          }
+        } else {
+          setCompileLog('✅ Compilation successful!\nPDF generated.');
+        }
         if (res.data.pdf_path) {
           setPdfPath(res.data.pdf_path);
           setPdfKey(Date.now());
@@ -537,6 +650,10 @@ export default function LatexEditorPage() {
         }
       } else {
         setCompileLog('❌ Compilation failed:\n' + (res.data.errors?.join('\n') || 'Unknown error') + '\n\nFull Log:\n' + (res.data.log || ''));
+        if (editorRef.current && monacoRef.current) {
+          const markers = markersFromCompileLog(monacoRef.current, res.data.log, res.data.errors);
+          monacoRef.current.editor.setModelMarkers(editorRef.current.getModel(), 'latex-compile', markers);
+        }
       }
       setShowLog(true);
     } catch (err) {
@@ -574,6 +691,17 @@ export default function LatexEditorPage() {
     const a = document.createElement('a');
     a.href = url;
     a.download = 'main.tex';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadBib = () => {
+    if (!bibtexContent) return;
+    const blob = new Blob([bibtexContent], { type: 'application/x-bibtex' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'references.bib';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -621,12 +749,11 @@ export default function LatexEditorPage() {
     setPendingEdit(null);
   };
 
-  // Locates the CURRENT \begin{thebibliography}...\end{thebibliography}
-  // block in latexContent and returns its inner \bibitem{...} text plus
-  // exact character offsets -- used both to send to the backend and to
-  // build the executeEdits range via the same pendingEdit shape the
-  // AI-diff flow already uses (handleAcceptDiff), so accepting a
-  // reformatted bibliography is undo-preserving exactly like an AI edit.
+  // Cheap client-side existence check only (avoids a round trip when
+  // there's obviously nothing to restyle yet) -- the actual restyle now
+  // sends and receives the WHOLE document, not just this span, since it
+  // also needs to find and convert \cite{...} markers scattered anywhere
+  // in the body (see handleReformatReferences).
   const findBibliographyBlock = (text) => {
     const m = /\\begin\{thebibliography\}(?:\{[^}]*\})?([\s\S]*?)\\end\{thebibliography\}/.exec(text);
     if (!m) return null;
@@ -635,22 +762,34 @@ export default function LatexEditorPage() {
     return { start, end: start + m[1].length, text: m[1] };
   };
 
-  const handleReformatReferences = async (styleId) => {
-    setCitationStyleId(styleId);
-    const block = findBibliographyBlock(latexContent);
-    if (!block) {
+  // Restyles the CURRENT document's bibliography AND every existing
+  // \cite{...} marker to match the selected style (a diff to accept or
+  // reject) -- the full treatment, matching what a fresh style-aware
+  // Generate/AI Generate would produce, not just re-rendering bibliography
+  // text in place. Works for whatever template produced the document
+  // (built-in or custom): the backend operates on the \begin{
+  // thebibliography}/\cite{} text itself, not anything template-specific.
+  // Deliberately a separate, explicit action from selecting a style in
+  // the dropdown below: the dropdown's selection also determines the
+  // style used the NEXT time Generate/AI Generate runs (see
+  // styleTouched/citationStyleId), so firing this on every dropdown
+  // change would be surprising -- e.g. picking a style before ever
+  // generating anything would immediately pop the "no bibliography
+  // found" alert below for no reason the user asked for.
+  const handleReformatReferences = async () => {
+    if (!findBibliographyBlock(latexContent)) {
       alert('No \\begin{thebibliography}...\\end{thebibliography} block found in the current document yet — generate or add references first.');
       return;
     }
     setReformattingRefs(true);
     try {
-      const res = await latexAPI.reformatReferences({ references_block: block.text, style_id: styleId });
-      const newText = res.data.references_block;
-      setPendingEdit({ start: block.start, end: block.end, text: newText });
-      setProposedContent(latexContent.slice(0, block.start) + newText + latexContent.slice(block.end));
+      const res = await latexAPI.restyleDocument({ latex_content: latexContent, style_id: citationStyleId });
+      const newContent = res.data.latex_content;
+      setPendingEdit({ start: 0, end: latexContent.length, text: newContent });
+      setProposedContent(newContent);
       setDiffMode(true);
     } catch (err) {
-      alert('Failed to reformat references: ' + (err?.response?.data?.detail || err.message));
+      alert('Failed to restyle document: ' + (err?.response?.data?.detail || err.message));
     } finally {
       setReformattingRefs(false);
     }
@@ -699,6 +838,13 @@ export default function LatexEditorPage() {
           <PlayArrowIcon fontSize="small" />
           {compiling ? 'Compiling...' : 'Compile PDF'}
         </button>
+        <label
+          title="Automatically recompile 2.5s after you stop typing"
+          style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer', userSelect: 'none' }}
+        >
+          <input type="checkbox" checked={autoCompile} onChange={(e) => setAutoCompile(e.target.checked)} style={{ cursor: 'pointer' }} />
+          Live preview
+        </label>
         <button 
           onClick={() => navigate(`/preview?project=${projectId || 'temp'}&pdf=${encodeURIComponent(pdfPath || '')}`)} 
           disabled={!pdfPath} 
@@ -715,6 +861,16 @@ export default function LatexEditorPage() {
         <button onClick={handleDownload} className="btn btn-secondary" style={{ fontSize: '0.8rem' }}>
           <DownloadIcon fontSize="small" /> Download .tex
         </button>
+        {bibtexContent && (
+          <button
+            onClick={handleDownloadBib}
+            className="btn btn-secondary"
+            style={{ fontSize: '0.8rem' }}
+            title="Real, individually-correct BibTeX entries for every reference in this document"
+          >
+            <DownloadIcon fontSize="small" /> Download .bib
+          </button>
+        )}
 
         <div style={{ flex: 1 }} />
 
@@ -974,17 +1130,28 @@ export default function LatexEditorPage() {
                       </span>
                       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                         {!diffMode && citationStyles.length > 0 && (
-                          <select
-                            value={citationStyleId}
-                            disabled={reformattingRefs}
-                            onChange={(e) => handleReformatReferences(e.target.value)}
-                            title="Reformat the bibliography's \bibitem entries in a different citation style — opens as a diff you can accept or reject, in-text \cite{} markers are untouched"
-                            style={{ fontSize: '0.72rem', padding: '0.15rem 0.4rem', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-card)', color: 'var(--text-primary)', cursor: reformattingRefs ? 'wait' : 'pointer' }}
-                          >
-                            {citationStyles.map((s) => (
-                              <option key={s.id} value={s.id}>{reformattingRefs && s.id === citationStyleId ? 'Formatting…' : s.label}</option>
-                            ))}
-                          </select>
+                          <>
+                            <select
+                              value={citationStyleId}
+                              disabled={reformattingRefs}
+                              onChange={(e) => { setCitationStyleId(e.target.value); setStyleTouched(true); }}
+                              title="Citation style used the next time you Generate/AI Generate — sorts the bibliography and, for author-date styles (APA, Chicago...), renders in-text citations as '(Author, Year)' instead of [N]"
+                              style={{ fontSize: '0.72rem', padding: '0.15rem 0.4rem', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-card)', color: 'var(--text-primary)', cursor: reformattingRefs ? 'wait' : 'pointer' }}
+                            >
+                              {citationStyles.map((s) => (
+                                <option key={s.id} value={s.id}>{s.label}</option>
+                              ))}
+                            </select>
+                            <button
+                              onClick={handleReformatReferences}
+                              disabled={reformattingRefs}
+                              className="btn btn-secondary"
+                              title="Restyle the CURRENT document's bibliography AND every existing in-text citation to match the selected style — opens as a diff you can accept or reject"
+                              style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem', cursor: reformattingRefs ? 'wait' : 'pointer' }}
+                            >
+                              {reformattingRefs ? 'Restyling…' : 'Restyle'}
+                            </button>
+                          </>
                         )}
                         {!diffMode && (
                           <div style={{ display: 'flex', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
@@ -1092,15 +1259,31 @@ export default function LatexEditorPage() {
               <>
                 <PanelResizeHandle style={{ height: '4px', background: 'var(--color-primary-500)', cursor: 'row-resize', transition: 'background 0.2s' }} />
                 <Panel defaultSize={30} minSize={10} collapsible={true}>
-                  <div style={{ width: '100%', height: '100%', background: '#1e1e1e', color: '#d4d4d4', display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 1rem', background: '#252526', borderBottom: '1px solid #3c3c3c' }}>
-                      <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Terminal - Compiler Log</span>
-                      <button onClick={() => setShowLog(false)} style={{ background: 'none', border: 'none', color: '#ccc', cursor: 'pointer', fontSize: '0.8rem' }}>✕</button>
-                    </div>
-                    <pre style={{ flex: 1, padding: '1rem', overflowY: 'auto', fontSize: '0.8rem', fontFamily: "'JetBrains Mono', monospace", margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                      {compileLog || 'Waiting for compilation...'}
-                    </pre>
-                  </div>
+                  {(() => {
+                    const status = compileLog.startsWith('✅') ? 'success'
+                      : compileLog.startsWith('⚠️') ? 'partial'
+                      : compileLog.startsWith('❌') ? 'error'
+                      : 'idle';
+                    const accent = { success: '#3fb950', partial: '#d29922', error: '#f85149', idle: '#3c3c3c' }[status];
+                    const firstLine = compileLog.split('\n')[0];
+                    const rest = compileLog.split('\n').slice(1).join('\n');
+                    return (
+                      <div style={{ width: '100%', height: '100%', background: '#1e1e1e', color: '#d4d4d4', display: 'flex', flexDirection: 'column', borderTop: `2px solid ${accent}` }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 1rem', background: '#252526', borderBottom: '1px solid #3c3c3c' }}>
+                          <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 600 }}>Terminal - Compiler Log</span>
+                          <button onClick={() => setShowLog(false)} style={{ background: 'none', border: 'none', color: '#ccc', cursor: 'pointer', fontSize: '0.8rem' }}>✕</button>
+                        </div>
+                        {status !== 'idle' && (
+                          <div style={{ padding: '0.6rem 1rem', background: `${accent}22`, borderBottom: `1px solid ${accent}55`, color: accent, fontSize: '0.85rem', fontWeight: 600 }}>
+                            {firstLine}
+                          </div>
+                        )}
+                        <pre style={{ flex: 1, padding: '1rem', overflowY: 'auto', fontSize: '0.8rem', fontFamily: "'JetBrains Mono', monospace", margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                          {status !== 'idle' ? rest : (compileLog || 'Waiting for compilation...')}
+                        </pre>
+                      </div>
+                    );
+                  })()}
                 </Panel>
               </>
             )}

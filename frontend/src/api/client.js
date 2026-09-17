@@ -112,6 +112,7 @@ export const latexAPI = {
   generateCitations: (data) => client.post('/latex/generate-citations', data),
   getCitationStyles: () => client.get('/latex/citation-styles'),
   reformatReferences: (data) => client.post('/latex/reformat-references', data),
+  restyleDocument: (data) => client.post('/latex/restyle-document', data),
   runOCR: (documentId, engine = 'tesseract') =>
     client.post(`/latex/ocr?document_id=${documentId}&engine=${engine}`),
 };

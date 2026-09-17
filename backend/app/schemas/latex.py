@@ -48,6 +48,13 @@ class CompileResponse(BaseModel):
     pdf_path: str | None = None
     log: str | None = None
     errors: list[str] = []
+    # True when the FULL document (the user's real, selected template)
+    # failed to compile and one or more body sections had to be removed to
+    # get ANY PDF out of it. The template itself is never swapped for a
+    # different one -- this is still the user's real template, just missing
+    # the specific section(s) named in `warnings` that were the fatal cause.
+    fallback_used: bool = False
+    warnings: list[str] = []
 
 
 class GenerateCitationsRequest(BaseModel):

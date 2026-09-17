@@ -57,31 +57,60 @@ async def _seed_templates():
     from app.journal_templates.acm import ACM_CONFIG
     from app.journal_templates.elsevier import ELSEVIER_CONFIG
     from app.journal_templates.nature import NATURE_CONFIG
+    from app.journal_templates.ieee_photonics import IEEE_PHOTONICS_CONFIG
+    from app.journal_templates.bare_adv import BARE_ADV_CONFIG
+    from app.journal_templates.bare_jrnl_transmag import BARE_JRNL_TRANSMAG_CONFIG
+    from app.journal_templates.acm_manuscript import ACM_MANUSCRIPT_CONFIG
+    from app.journal_templates.gstarticle import GSTARTICLE_CONFIG
+    from app.journal_templates.revista_cucei import REVISTA_CUCEI_CONFIG
     from sqlalchemy import select
 
-    configs = [IEEE_CONFIG, SPRINGER_CONFIG, ACM_CONFIG, ELSEVIER_CONFIG, NATURE_CONFIG]
+    configs = [
+        IEEE_CONFIG,
+        SPRINGER_CONFIG,
+        ACM_CONFIG,
+        ELSEVIER_CONFIG,
+        NATURE_CONFIG,
+        IEEE_PHOTONICS_CONFIG,
+        BARE_ADV_CONFIG,
+        BARE_JRNL_TRANSMAG_CONFIG,
+        ACM_MANUSCRIPT_CONFIG,
+        GSTARTICLE_CONFIG,
+        REVISTA_CUCEI_CONFIG,
+    ]
 
     async with async_session_factory() as db:
         for config in configs:
-            # Check if template already exists
+            # Dedup by name: several built-ins now share the same broad
+            # journal_type family (e.g. "ieee"), so journal_type alone is
+            # no longer a unique key.
             result = await db.execute(
-                select(Template).where(Template.journal_type == config["journal_type"])
+                select(Template).where(Template.name == config["name"])
             )
             existing = result.scalars().first()
-            if not existing:
-                template = Template(
-                    name=config["name"],
-                    journal_type=config["journal_type"],
-                    documentclass=config["documentclass"],
-                    description=config.get("description", ""),
-                    packages=config.get("packages", []),
-                    citation_style=config.get("citation_style"),
-                    bibliography_style=config.get("bibliography_style"),
-                    page_layout=config.get("page_layout"),
-                    is_builtin=True,
-                    template_code=config.get("template_code", ""),
-                )
-                db.add(template)
+            if existing:
+                if not existing.is_builtin:
+                    # A pre-existing user-uploaded row with the same name
+                    # (e.g. carried over from before this template became
+                    # a hardcoded built-in) is promoted in place instead
+                    # of creating a duplicate.
+                    existing.is_builtin = True
+                    existing.owner_id = None
+                continue
+            template = Template(
+                name=config["name"],
+                journal_type=config["journal_type"],
+                documentclass=config["documentclass"],
+                description=config.get("description", ""),
+                packages=config.get("packages", []),
+                citation_style=config.get("citation_style"),
+                bibliography_style=config.get("bibliography_style"),
+                page_layout=config.get("page_layout"),
+                publisher=config.get("publisher"),
+                is_builtin=True,
+                template_code=config.get("template_code", ""),
+            )
+            db.add(template)
         await db.commit()
     logger.info("Built-in templates seeded")
 

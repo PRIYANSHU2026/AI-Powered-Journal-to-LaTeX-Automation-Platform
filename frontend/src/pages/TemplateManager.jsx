@@ -345,6 +345,34 @@ export default function TemplateManager() {
                     <div><strong>Publisher:</strong> {uploadResult.publisher || 'Custom'}</div>
                     <div><strong>Packages:</strong> {uploadResult.packages?.length || 0}</div>
                   </div>
+                  {uploadResult.knowledge_graph?.readiness && (() => {
+                    const r = uploadResult.knowledge_graph.readiness;
+                    const smoke = r.smoke_test || {};
+                    const ok = r.ready && smoke.passed !== false;
+                    const line = (color, label, text, key) => (
+                      <div key={key} style={{ color, fontSize: '0.75rem', marginTop: '0.2rem' }}>
+                        <strong>{label}</strong> {text}
+                      </div>
+                    );
+                    return (
+                      <div style={{
+                        marginTop: '0.75rem', padding: '0.6rem 0.75rem', borderRadius: 'var(--radius-md)',
+                        background: 'var(--surface-bg)',
+                        borderLeft: `3px solid ${ok ? 'var(--success, #2e7d32)' : 'var(--danger, #c62828)'}`,
+                      }}>
+                        <div style={{ fontWeight: 600, fontSize: '0.8rem', marginBottom: '0.3rem' }}>
+                          {ok ? 'Template ready to use' : 'Template needs attention'}
+                          {smoke.passed === true && ' — test compile passed'}
+                          {smoke.passed === false && ' — test compile failed'}
+                        </div>
+                        {(r.repairs_applied || []).map((x, i) => line('var(--text-secondary)', 'Repaired:', x, `rep${i}`))}
+                        {(r.errors || []).map((x, i) => line('var(--danger, #c62828)', 'Error:', x, `err${i}`))}
+                        {(smoke.errors || []).slice(0, 3).map((x, i) => line('var(--danger, #c62828)', 'Compile:', x, `sm${i}`))}
+                        {(r.warnings || []).map((x, i) => line('var(--warning, #ef6c00)', 'Warning:', x, `warn${i}`))}
+                        {(r.notes || []).map((x, i) => line('var(--text-muted)', '', x, `note${i}`))}
+                      </div>
+                    );
+                  })()}
                   <button
                     onClick={() => {
                       setSelectedTemplate(uploadResult);

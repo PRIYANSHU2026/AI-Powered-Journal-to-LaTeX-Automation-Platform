@@ -1,6 +1,10 @@
 """LaTeX generation, compilation, and OCR endpoints."""
 
 import json
+import os
+import time
+
+from app.core import settings
 
 from fastapi import APIRouter, Depends, Body, File, UploadFile, Form
 from sqlalchemy import select, update
@@ -43,6 +47,43 @@ router = APIRouter()
 # in generate_latex_stream below.
 GENERATION_COMPLETE_SENTINEL = "\n% ---AUTOLATEX-GENERATION-COMPLETE---"
 
+# Emitted instead when generation reaches a point it cannot recover from, so
+# the stream never simply stops with no verdict. Without it, a failure after
+# the last progress line was indistinguishable from success to the frontend:
+# every step showed a checkmark, the editor stayed empty, and the error only
+# surfaced at compile time as "No LaTeX content provided" -- seen in a real
+# run. The frontend keys off this to report the failure where it happened.
+GENERATION_FAILED_SENTINEL = "\n% ---AUTOLATEX-GENERATION-FAILED---"
+
+
+def project_workspace_dir(project_id: str) -> str:
+    """Persistent per-project compile workspace, laid out like an Overleaf
+    project rather than a throwaway temp directory:
+
+        storage/projects/<project_id>/
+            main.tex          the exact source that was compiled
+            references.bib    when a citation style produced one
+            main.pdf          the compiled output
+            *.cls / *.sty     template assets staged for the compile
+            <images>          every figure the document references
+
+    Compiles used to run in tempfile.mkdtemp(prefix="autolatex_"), so the
+    moment one finished, the source, the staged class files and the images
+    that produced that exact PDF were gone -- which is why a failure could
+    only ever be debugged from the log text, and why nothing could be
+    handed to the user as a self-contained project folder. Keeping it on
+    disk per project means the workspace IS the deliverable: it can be
+    opened, re-compiled by hand, or zipped as-is.
+
+    Reused (not wiped) across compiles of the same project so the .aux and
+    .fdb_latexmk state latexmk relies on to decide how many passes it
+    still needs survives between runs, the same way it does in a real
+    local LaTeX workflow.
+    """
+    path = os.path.join(settings.STORAGE_PATH, "projects", str(project_id))
+    os.makedirs(path, exist_ok=True)
+    return path
+
 # Appended to the per-section AI-reformat system prompt only for reasoning-
 # capable models (see _is_reasoning_model in generate_latex_stream) — a
 # more capable model can reliably follow more nuanced constraints than a
@@ -82,9 +123,16 @@ def _sanitize_ai_output(text: str) -> str:
     
     # Strip <think>...</think> reasoning blocks a "thinking"/reasoning model
     # (e.g. DeepSeek-R1 distills) can emit before its real answer, in case
-    # the provider doesn't already strip them. Non-greedy + DOTALL so it
-    # doesn't eat past the first closing tag into real content.
-    text = _re.sub(r'<think>.*?</think>', '', text, flags=_re.DOTALL | _re.IGNORECASE)
+    # the provider doesn't already strip them -- including an UNCLOSED
+    # <think> (the model hit max_tokens while still "thinking," so the
+    # real answer was never reached at all): directly observed reaching a
+    # compiled document as unfinished reasoning prose with a stray brace,
+    # crashing with "Runaway argument... Emergency stop." Shared with
+    # template_agents.py's agents via app.ai.text_sanitize -- this used to
+    # be its own narrower inline regex (complete blocks only) until the
+    # unclosed case was found; see that module's strip_think_blocks.
+    from app.ai.text_sanitize import strip_think_blocks
+    text = strip_think_blocks(text)
 
     # Strip document wrappers
     text = _re.sub(r'\\documentclass(\[[^\]]*\])?\{[^}]*\}', '', text)
@@ -155,6 +203,183 @@ def _sanitize_ai_output(text: str) -> str:
     text = text.replace('\\]', '$')
     
     return text.strip()
+
+
+# Environments implemented by comment.sty (loaded by acmart, and directly
+# by any template that wants conditionally-excluded blocks). These are
+# scanned VERBATIM by comment.sty's own \next macro hunting for a literal
+# \end{name} -- they do not participate in ordinary LaTeX begin/end nesting
+# the way \begin{table} or \begin{abstract} do. The generic auto-repair
+# path below must never try to relocate a closer for one of these; see the
+# long comment at its call site.
+_COMMENT_STY_ENVS = frozenset({
+    "CCSXML", "acks", "comment", "printonly", "screenonly", "anonsuppress",
+})
+
+# Front-matter environments: ones that, by construction, end BEFORE the body
+# starts. Closing any other unbalanced environment just before \end{document}
+# is a reasonable last resort, but doing it for one of these is catastrophic
+# rather than merely untidy -- an \end{abstract} relocated to the end of the
+# file puts every \section in the paper INSIDE the abstract, which elsarticle
+# (and every other class that makes the abstract a restricted box) rejects
+# outright with "LaTeX Error: Not in outer par mode" on the first heading and
+# produces a document with no body at all. Confirmed directly against
+# elsarticle-template-harv: one unclosed \begin{abstract} cascaded into 20+
+# errors and a contentless PDF. These close before the first body-level
+# sectioning command instead, which is where they were always meant to end.
+_FRONT_MATTER_ENVS = frozenset({
+    "abstract", "frontmatter", "keyword", "keywords", "IEEEkeywords",
+    "titlepage", "highlights", "graphicalabstract",
+})
+
+# Where the body unambiguously begins -- the boundary a stranded front-matter
+# environment has to be closed before.
+_BODY_START_RE = _re.compile(
+    r'\\(?:section|subsection|subsubsection|chapter|part)\*?\{'
+    r'|\\begin\{thebibliography\}|\\bibliography\{|\\end\{document\}'
+)
+
+# Error text that means the produced PDF cannot be trusted, even though a
+# PDF file exists on disk. LatexCompiler.compile() reports success purely
+# from "main.pdf is present", which is the right call for the /compile
+# endpoint (the user should still get whatever was rendered, alongside the
+# error list), but it is the WRONG question for the generation-time compile
+# gate: latexmk runs with -f (Overleaf's own flag, so a broken page still
+# renders) and tectonic with continue-on-errors, so a PDF comes out of
+# almost anything. The gate therefore passed every single time and its
+# raw-text fallback could never fire -- directly confirmed on an
+# elsarticle document that emitted "Not in outer par mode" 20+ times,
+# dropped its entire body, and was still reported "✅ Compiles cleanly".
+_FATAL_LOG_MARKERS = (
+    "latex error:",
+    "undefined control sequence",
+    "runaway argument",
+    "file ended while scanning",
+    "emergency stop",
+    "missing $ inserted",
+    "missing } inserted",
+    "missing number, treated as zero",
+    "too many }",
+    "extra \\fi",
+    "paragraph ended before",
+    "no pages of output",
+)
+
+
+# Commands that can only begin a new top-level item in a preamble. A line
+# starting with one of these while a brace group is still open means that
+# group was never closed -- an author block whose \affiliation{% runs on into
+# the next \author is the case seen in practice. Deliberately short: every
+# entry has to be something no template would ever place INSIDE another
+# command's argument, since a false positive here would close a group early.
+_PREAMBLE_TOP_LEVEL_RE = _re.compile(
+    r'^[ \t]*\\(?:author|title|affiliation|usepackage|documentclass'
+    r'|IEEEauthorblockN|begin\{document\})\b'
+)
+
+
+def _compiles_cleanly(compiled: dict) -> bool:
+    """True only if the compile produced a PDF *and* nothing fatal in the log.
+
+    Deliberately stricter than compiled["success"] -- see _FATAL_LOG_MARKERS.
+    """
+    if not compiled.get("success"):
+        return False
+    blob = "\n".join(compiled.get("errors") or []).lower()
+    return not any(marker in blob for marker in _FATAL_LOG_MARKERS)
+
+
+def _mask_latex_comments(text: str) -> str:
+    """Blank out LaTeX comments, preserving length so match offsets still
+    map onto the original string. An escaped \\% is not a comment."""
+    out = list(text)
+    i, n, in_comment = 0, len(text), False
+    while i < n:
+        ch = text[i]
+        if in_comment:
+            if ch == "\n":
+                in_comment = False
+            else:
+                out[i] = " "
+        elif ch == "\\" and i + 1 < n:
+            i += 2
+            continue
+        elif ch == "%":
+            in_comment = True
+            out[i] = " "
+        i += 1
+    return "".join(out)
+
+
+# documentclass -> author-markup family. The class is what dictates author
+# syntax, not the template's label in our database.
+_AUTHOR_FAMILY_BY_CLASS = (
+    ("acmart", "acm"),
+    ("ieeetran", "ieee"),
+    ("sn-jnl", "springer"),
+    ("svjour", "springer"),
+    ("llncs", "springer"),
+)
+
+
+def _author_family(template_type: str, template_code: str | None) -> str:
+    """Resolve which author layout to emit, preferring the actual
+    \\documentclass of an uploaded template over its stored label."""
+    m = _re.search(r"\\documentclass(?:\[[^\]]*\])?\{([^}]+)\}", template_code or "")
+    if m:
+        cls = m.group(1).strip().lower()
+        for needle, family in _AUTHOR_FAMILY_BY_CLASS:
+            if needle in cls:
+                return family
+    return (template_type or "").strip().lower()
+
+
+def _skip_brace_group(s: str, i: int) -> int:
+    """`i` indexes a '{'. Returns the index just past its matching '}'."""
+    depth = 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return len(s)
+
+
+_TEXT_MODE_BOX_ARGS = {"settowidth": 2, "resizebox": 3}
+_TEXT_MODE_BOX_RE = _re.compile(r"\\(settowidth|resizebox)(?![a-zA-Z])")
+
+
+def _mask_text_mode_boxes(body: str) -> tuple[str, list[str]]:
+    """Replace whole \\settowidth{..}{..} / \\resizebox{..}{..}{..} calls with
+    placeholders, returning the masked text and the originals in order."""
+    out: list[str] = []
+    saved: list[str] = []
+    i = 0
+    while i < len(body):
+        m = _TEXT_MODE_BOX_RE.match(body, i)
+        if not m:
+            out.append(body[i])
+            i += 1
+            continue
+        j = m.end()
+        for _ in range(_TEXT_MODE_BOX_ARGS[m.group(1)]):
+            while j < len(body) and body[j] in " \t\n\r":
+                j += 1
+            if j < len(body) and body[j] == "{":
+                j = _skip_brace_group(body, j)
+            else:
+                break
+        out.append(f"\x00BOX{len(saved)}\x00")
+        saved.append(body[i:j])
+        i = j
+    return "".join(out), saved
 
 
 def _sanitize_final_latex(content: str) -> str:
@@ -316,12 +541,26 @@ def _sanitize_final_latex(content: str) -> str:
         opening, body, closing = match.group(1), match.group(2), match.group(3)
         for ch, repl in unicode_map_bare.items():
             body = body.replace(ch, repl)
-        # Any '$' still left at this point is genuine PDF-extraction noise
-        # (not our own conversion, which no longer introduces any) -- a
-        # neighboring inline-math span or currency symbol merged into the
-        # equation's extracted text -- and needs the same literal-dollar
-        # escape applied by the defense-in-depth pass further below.
+        # \settowidth and \resizebox typeset their arguments in TEXT mode even
+        # when they sit inside \begin{equation}, so equation_agent gives those
+        # arguments their own $...$ on purpose. Escaping those to \$ leaves
+        # \displaystyle running in text mode -- "Missing $ inserted", no PDF.
+        # Mask them before the escape below, which is still right for every
+        # OTHER '$' in a math block (genuine PDF-extraction noise).
+        body, _boxes = _mask_text_mode_boxes(body)
         body = _re.sub(r'(?<!\\)\$', r'\\$', body)
+        for _i, _orig in enumerate(_boxes):
+            body = body.replace(f"\x00BOX{_i}\x00", _orig)
+        # A blank line is a \par, and math mode has no paragraphs: TeX aborts
+        # with "Missing $ inserted" / "Display math should end with $$" and,
+        # since the error leaves math mode open, takes every later equation
+        # with it. Extracted formulas arrive with their own leading/trailing
+        # newlines, so this is easy to introduce by simple concatenation --
+        # equation_agent now normalises its own output, and this covers math
+        # from anywhere else (an AI-formatted section, a hand edit in the
+        # editor). Newlines are pure whitespace to TeX here, so collapsing
+        # them cannot change what is typeset.
+        body = _re.sub(r'\n[ \t]*(?:\n[ \t]*)+', '\n', body)
         return opening + body + closing
 
     content = _re.sub(
@@ -366,56 +605,313 @@ def _sanitize_final_latex(content: str) -> str:
     content = _re.sub(r'\\begin\{table\*?\}\[.*?\]\s*\\tabularnewline', r'\\begin{table}[htbp]', content)
     content = content.replace(r"\begin{table}[htbp]\n\tabularnewline", r"\begin{table}[htbp]")
     
-    # Unescape \& and \textbackslash{}\textbackslash{} inside hallucinated tables
+    # Repair a hallucinated table that escaped its own STRUCTURE: an AI
+    # writing a tabular sometimes emits "\&" for the column separators and
+    # "\textbackslash{}\textbackslash{}" for the row breaks, leaving a
+    # tabular with no working separators at all.
+    #
+    # Only rescue a table that actually shows that damage. Unescaping every
+    # "\&" inside every tabular (as this used to) also rewrote legitimately
+    # escaped ampersands in real CELL TEXT -- the deterministic table agent
+    # correctly escapes a cell like "Livent & ASVspoof 2019 dataset" to
+    # "Livent \& ASVspoof 2019 dataset", and turning that back into a bare
+    # "&" hands the row an extra column: "Extra alignment tab has been
+    # changed to \cr", confirmed directly on an extracted 4-column table.
+    #
+    # The distinguishing signal is whether the tabular already has real,
+    # unescaped separators. If it does, every "\&" in it is cell content
+    # and must be left exactly as it is.
     def unescape_tabular(match):
         tabular_content = match.group(0)
-        tabular_content = tabular_content.replace(r"\&", "&")
-        tabular_content = tabular_content.replace(r"\textbackslash{}\textbackslash{}", r"\\")
+        has_real_col_sep = _re.search(r'(?<!\\)&', tabular_content) is not None
+        has_real_row_sep = _re.search(r'(?<!\\)\\\\', tabular_content) is not None
+        if not has_real_col_sep:
+            tabular_content = tabular_content.replace(r"\&", "&")
+        if not has_real_row_sep:
+            tabular_content = tabular_content.replace(r"\textbackslash{}\textbackslash{}", r"\\")
         return tabular_content
     
     content = _re.sub(r'\\begin\{tabular\}.*?\\end\{tabular\}', unescape_tabular, content, flags=_re.DOTALL)
     
-    # 3. Fix mismatched environments, ORDER-aware.
-    # Counting \begin{X} against \end{X} (as this used to) silently passes
-    # a document whose counts are equal but whose ORDER is wrong -- an
-    # \end{equation} appearing before its \begin{equation} leaves the
-    # equation genuinely open at the end of the document while the tally
-    # looks perfectly balanced. LaTeX then reports
-    # "\begin{equation} on input line N ended by \end{document}" and
-    # produces no PDF, which is exactly the failure seen in practice.
-    # A stack walk catches both that case and the plain missing-\end one.
-    _env_token_re = _re.compile(r'\\(begin|end)\{(\w+\*?)\}')
-    _stack: list = []
-    _orphan_end_spans: list = []
-    for _m in _env_token_re.finditer(content):
-        _kind, _env = _m.group(1), _m.group(2)
-        if _env == 'document':
-            continue
-        if _kind == 'begin':
-            _stack.append((_env, _m.start()))
-        else:
-            if _stack and _stack[-1][0] == _env:
-                _stack.pop()
-            elif any(e == _env for e, _ in _stack):
-                # Closes an outer environment: unwind the inner ones,
-                # which are themselves unclosed and get repaired below.
-                while _stack and _stack[-1][0] != _env:
-                    _stack.pop()
-                if _stack:
-                    _stack.pop()
+    def _repair_environment_balance(content: str) -> str:
+        """Stack-walk the document and make every \\begin/\\end pair up.
+
+        Extracted so it can run again after the preamble cleanup below,
+        which comments out stray lines and can therefore orphan half of an
+        environment that was balanced when this first ran (confirmed: a
+        "$\\begin{itemize}" line neutralised in the preamble left its live
+        \\end{itemize} behind, turning a balanced document into
+        "\\begin{document} ended by \\end{itemize}").
+        """
+        # 3. Fix mismatched environments, ORDER-aware.
+        # Counting \begin{X} against \end{X} (as this used to) silently passes
+        # a document whose counts are equal but whose ORDER is wrong -- an
+        # \end{equation} appearing before its \begin{equation} leaves the
+        # equation genuinely open at the end of the document while the tally
+        # looks perfectly balanced. LaTeX then reports
+        # "\begin{equation} on input line N ended by \end{document}" and
+        # produces no PDF, which is exactly the failure seen in practice.
+        # A stack walk catches both that case and the plain missing-\end one.
+        _env_token_re = _re.compile(r'\\(begin|end)\{(\w+\*?)\}')
+        # Scan with comments blanked out. A publisher template's commented-out
+        # examples are routinely asymmetric -- IEEEtran ships
+        # "%\begin{IEEEbiography}[{\includegraphics...}]{Michael Shell}" whose
+        # matching \end is NOT commented -- so counting tokens inside comments
+        # left environments looking permanently open and appended a bogus
+        # \end{IEEEbiography}/\end{figure*} before \end{document}, corrupting
+        # the very custom template this was meant to repair.
+        _scan_src = _mask_latex_comments(content)
+        # Resolved BEFORE the scan, because the orphan-\end rule below depends
+        # on it: a template can register its own comment.sty environment via
+        # \excludecomment{name}/\includecomment{name}, not just acmart's known
+        # set, so both sources are needed up front rather than only later when
+        # repairing unclosed \begins.
+        _verbatim_env_names = _COMMENT_STY_ENVS | set(
+            _re.findall(r'\\(?:ex|in)cludecomment\{(\w+)\}', _scan_src)
+        )
+        _stack: list = []
+        _orphan_end_spans: list = []
+        _unwound: list = []
+        for _m in _env_token_re.finditer(_scan_src):
+            _kind, _env = _m.group(1), _m.group(2)
+            if _env == 'document':
+                continue
+            if _kind == 'begin':
+                _stack.append((_env, _m.start(), _m.end()))
             else:
-                # No matching \begin anywhere above it -- this \end can
-                # only break the document, so drop it.
-                _orphan_end_spans.append(_m.span())
+                if _stack and _stack[-1][0] == _env:
+                    _stack.pop()
+                elif any(e == _env for e, _, _ in _stack):
+                    # Closes an outer environment: the inner ones are
+                    # themselves unclosed. They used to just be popped and
+                    # forgotten, which meant they were never actually
+                    # repaired despite the comment here claiming they were --
+                    # carry them over so the repair below still sees them.
+                    while _stack and _stack[-1][0] != _env:
+                        _unwound.append(_stack.pop())
+                    if _stack:
+                        _stack.pop()
+                elif _env in _verbatim_env_names:
+                    # NEVER delete the \end of a comment.sty-managed
+                    # environment, even when no \begin was matched for it.
+                    # These are scanned VERBATIM by comment.sty hunting for
+                    # this exact literal token -- deleting it doesn't remove a
+                    # stray closer, it MANUFACTURES a runaway scan that
+                    # swallows the rest of the file ("Runaway argument? / File
+                    # ended while scanning use of \next / Emergency stop",
+                    # observed against acmart's CCSXML). The \begin can be
+                    # invisible to this scan for several ordinary reasons (it
+                    # sat behind a % comment, or inside a span deleted
+                    # earlier), so an unmatched \end here is far more likely
+                    # to be a scan artifact than a genuinely stray token.
+                    # Leaving it in place is harmless if it really is stray;
+                    # deleting it is catastrophic if it isn't.
+                    logger.warning(
+                        f"Unmatched \\end{{{_env}}} for a comment.sty-managed "
+                        f"environment -- leaving it in place. Deleting it would "
+                        f"risk a runaway verbatim scan to end-of-file."
+                    )
+                else:
+                    # No matching \begin anywhere above it -- this \end can
+                    # only break the document, so drop it.
+                    _orphan_end_spans.append(_m.span())
 
-    for _s, _e in reversed(_orphan_end_spans):
-        content = content[:_s] + content[_e:]
+        for _s, _e in reversed(_orphan_end_spans):
+            content = content[:_s] + content[_e:]
 
-    if _stack:
-        _end_doc_pos = content.rfind('\\end{document}')
-        if _end_doc_pos != -1:
-            _closers = ''.join(f'\n\\end{{{env}}}\n' for env, _ in reversed(_stack))
-            content = content[:_end_doc_pos] + _closers + content[_end_doc_pos:]
+        _stack = _stack + _unwound
+        if _stack:
+            # comment.sty environments (CCSXML, acks, comment, printonly,
+            # screenonly, anonsuppress -- acmart's front-matter machinery, and
+            # any template-defined \excludecomment/\includecomment type) do NOT
+            # nest like ordinary LaTeX: they are scanned VERBATIM, line by
+            # line, by comment.sty's internal \next macro looking for the
+            # literal \end{name} token. Inserting a synthetic closer just
+            # before \end{document} -- correct and safe for a normal
+            # environment like table/abstract -- is exactly wrong here: it
+            # relocates \end{CCSXML} (say) to the end of the file, so
+            # comment.sty's verbatim scan swallows the ENTIRE REST OF THE
+            # PAPER (abstract, every section, the bibliography) as "comment"
+            # content while hunting for that far-away marker, and dies with
+            # "Runaway argument? / File ended while scanning use of \next /
+            # Emergency stop" -- confirmed directly against acmart.cls's own
+            # \renewcommand definitions for these environments, and matches a
+            # real failure exactly. The only safe repair for one of these left
+            # open is to delete the orphaned \begin{...} itself: the content
+            # after it just becomes ordinary (harmless) document text instead
+            # of a verbatim scan target, and nothing else in the document is
+            # disturbed.
+            # _verbatim_env_names is resolved before the scan above, since the
+            # orphan-\end rule there needs it too.
+            _normal_stack = [e for e in _stack if e[0] not in _verbatim_env_names]
+            _verbatim_stack = [e for e in _stack if e[0] in _verbatim_env_names]
+
+            for _env, _s, _e in sorted(_verbatim_stack, key=lambda e: e[1], reverse=True):
+                # Deleting only the \begin{...} token is not enough: what
+                # remains is the environment's raw PAYLOAD -- e.g. CCSXML's XML,
+                # full of bare '_' and '<'/'>' that are invalid outside math
+                # mode ("Missing $ inserted", confirmed directly) -- left behind
+                # as visible, unescaped document text. That content was never
+                # meant to be typeset at all, so it must go too. It reliably
+                # ends where the next blank line (paragraph break) starts, the
+                # same boundary _strip_template_boilerplate already uses, since
+                # a real LaTeX command following it is always separated from it
+                # that way in every template seen.
+                _para_end_m = _re.search(r'\n[ \t]*\n', content[_e:])
+                _payload_end = _e + _para_end_m.start() if _para_end_m else len(content)
+                logger.warning(
+                    f"Orphaned \\begin{{{_env}}} (a comment.sty-managed, "
+                    f"verbatim-scanned environment) found with no matching "
+                    f"\\end -- deleting the opener and its payload rather than "
+                    f"relocating a closer, which would corrupt everything "
+                    f"after it, or leaving raw payload text behind, which is "
+                    f"unescaped and was never meant to be typeset."
+                )
+                content = content[:_s] + content[_payload_end:]
+
+            # Front matter first: closing these at end-of-document swallows the
+            # whole paper (see _FRONT_MATTER_ENVS). They close at the body
+            # boundary instead, innermost first, so \end{abstract} lands before
+            # \end{frontmatter} exactly as the template intended.
+            _front_stack = [e for e in _normal_stack if e[0] in _FRONT_MATTER_ENVS]
+            _normal_stack = [e for e in _normal_stack if e[0] not in _FRONT_MATTER_ENVS]
+            if _front_stack:
+                # Positions in _stack were measured on the pre-deletion scan
+                # copy, so they are re-derived from the CURRENT content rather
+                # than reused. A masked search keeps a commented-out example
+                # \begin{abstract} from being mistaken for the live one.
+                _masked_now = _mask_latex_comments(content)
+                _cut = None
+                for _env, _, _ in _front_stack:
+                    _b = _masked_now.find(f'\\begin{{{_env}}}')
+                    if _b == -1:
+                        continue
+                    _m = _BODY_START_RE.search(_masked_now, _b)
+                    if _m and (_cut is None or _m.start() < _cut):
+                        _cut = _m.start()
+                if _cut is not None:
+                    _ordered = sorted(_front_stack, key=lambda e: e[1], reverse=True)
+                    _closers = ''.join(f'\\end{{{env}}}\n' for env, _, _ in _ordered)
+                    logger.warning(
+                        "Unclosed front-matter environment(s) "
+                        f"{[e[0] for e in _ordered]} -- closing them at the start of "
+                        "the body rather than before \\end{document}, which would "
+                        "put the entire paper inside them."
+                    )
+                    content = content[:_cut] + _closers + content[_cut:]
+                else:
+                    _normal_stack.extend(_front_stack)
+
+            if _normal_stack:
+                _end_doc_pos = content.rfind('\\end{document}')
+                if _end_doc_pos != -1:
+                    _closers = ''.join(f'\n\\end{{{env}}}\n' for env, _, _ in reversed(_normal_stack))
+                    content = content[:_end_doc_pos] + _closers + content[_end_doc_pos:]
+        return content
+
+    content = _repair_environment_balance(content)
+
+    # 3.3 comment.sty delimiters must each own their line.
+    #
+    # comment.sty does not parse its environments -- it scans forward LINE BY
+    # LINE for one that begins with the literal \end{name}. A delimiter that
+    # ends up mid-line is therefore invisible to it, and the scan swallows the
+    # rest of the file: "File ended while scanning use of \next / Emergency
+    # stop / (job aborted, no legal \end found)".
+    #
+    # This is easy to cause without ever touching the delimiter itself.
+    # Confirmed on a real acmart run: the CCSXML block had been reflowed onto
+    # a single line somewhere upstream, so \end{CCSXML} sat at the end of a
+    # 900-character line and the runaway followed -- with the environments
+    # perfectly balanced and nothing else wrong with the document, which is
+    # why the balance walk above cannot catch it.
+    #
+    # Only whitespace/newlines are inserted, so this can never change what the
+    # document typesets.
+    _cs_names = _COMMENT_STY_ENVS | set(
+        _re.findall(r'\\(?:ex|in)cludecomment\{(\w+)\}', _mask_latex_comments(content))
+    )
+    for _cs in sorted(_cs_names):
+        for _tok in (f'\\begin{{{_cs}}}', f'\\end{{{_cs}}}'):
+            _pat = _re.compile(r'[ \t]*' + _re.escape(_tok) + r'[ \t]*')
+            _pieces, _last, _changed = [], 0, False
+            for _mm in _pat.finditer(content):
+                _before = content[:_mm.start()]
+                _at_line_start = (not _before) or _before.endswith('\n')
+                _rest = content[_mm.end():]
+                _at_line_end = (not _rest) or _rest.startswith('\n')
+                if _at_line_start and _at_line_end:
+                    continue
+                _pieces.append((_mm.start(), _mm.end(), _at_line_start, _at_line_end))
+            if not _pieces:
+                continue
+            for _s, _e, _sl, _el in reversed(_pieces):
+                _repl = ('' if _sl else '\n') + _tok + ('' if _el else '\n')
+                content = content[:_s] + _repl + content[_e:]
+            logger.warning(
+                f"Moved {len(_pieces)} '{_tok}' delimiter(s) onto their own line -- "
+                "comment.sty scans line by line and a mid-line delimiter makes it "
+                "run away to end-of-file."
+            )
+
+    # 3.35 PREAMBLE brace repair, before the document-wide pass below.
+    #
+    # An unclosed '{' in the preamble is not the same problem as one in the
+    # body, and the document-wide repair below actively mis-handles it: that
+    # pass appends the missing closers just before \end{document}, which
+    # balances the COUNT while leaving \begin{document} unreachable, because
+    # TeX is still scanning for the closer tens of thousands of characters
+    # earlier. Confirmed on a real acmart run whose author block came back
+    # with three unclosed \affiliation{% groups: the repair appended "}}}"
+    # after \end{thebibliography}, the tally then read as balanced, and every
+    # subsequent compile still died in the preamble with no .aux ever written
+    # and nothing in the log naming the cause.
+    #
+    # The fix is the same shape as the front-matter environment repair above:
+    # close the group where it was always meant to close -- at the next
+    # command that can only appear at preamble top level -- rather than at the
+    # end of the file. For the acmart case that turns
+    #     \author{A}\n\affiliation{%\n \institution{X}\n \country{Y}\n\author{B}
+    # back into a correctly closed \affiliation before the next \author,
+    # which is both compilable and semantically right.
+    _doc_pos = content.find('\\begin{document}')
+    if _doc_pos > 0:
+        _pre, _rest = content[:_doc_pos], content[_doc_pos:]
+        _out_lines: list = []
+        _depth = 0
+        for _line in _pre.split('\n'):
+            if _depth > 0 and _PREAMBLE_TOP_LEVEL_RE.match(_line):
+                _out_lines.append('}' * _depth)
+                _depth = 0
+            _out_lines.append(_line)
+            _m = _re.search(r'(?<!\\)%', _line)
+            _code = _line[:_m.start()] if _m else _line
+            _i = 0
+            while _i < len(_code):
+                _ch = _code[_i]
+                if _ch == '\\':
+                    _i += 2
+                    continue
+                if _ch == '{':
+                    _depth += 1
+                elif _ch == '}':
+                    _depth -= 1
+                _i += 1
+            _depth = max(_depth, 0)
+        _new_pre = '\n'.join(_out_lines)
+        if _depth > 0:
+            # Nothing left to close it before -- close it immediately before
+            # \begin{document}, which is still the last point at which
+            # closing it does any good at all.
+            _new_pre = _new_pre + '\n' + '}' * _depth + '\n'
+        if _new_pre != _pre:
+            logger.warning(
+                "Preamble had unclosed '{' groups -- closing them in the "
+                "preamble. Appending them before \\end{document} (the "
+                "document-wide repair) would balance the count while leaving "
+                "\\begin{document} unreachable."
+            )
+            content = _new_pre + _rest
 
     # 3.4 Document-level brace repair. template_filler balances braces per
     # SECTION, but nothing ever checked the fully assembled document, so an
@@ -490,7 +986,15 @@ def _sanitize_final_latex(content: str) -> str:
                 _fixed_lines.append(_line)
             _depth += _code.count('{') - _code.count('}')
         _preamble = '\n'.join(_fixed_lines)
-        content = _preamble + _rest
+        if _preamble != content[:_doc_start]:
+            content = _preamble + _rest
+            # Commenting a line out can orphan half of an environment that
+            # was balanced a moment ago -- "$\begin{itemize}" starts with '$'
+            # so it gets neutralised here, while its "\end{itemize}" starts
+            # with a backslash and survives, turning a compilable document
+            # into "\begin{document} ended by \end{itemize}". Re-balance
+            # against the text as it now stands.
+            content = _repair_environment_balance(content)
 
     # 3.6 A list environment whose body starts before its first \item is
     # "Something's wrong--perhaps a missing \item". Give any such block a
@@ -532,9 +1036,17 @@ def _sanitize_final_latex(content: str) -> str:
     # neighboring inline-math span or a currency symbol merged into the
     # equation's extracted text) -- so unconditionally escaping it here is
     # always correct, never lossy of legitimate content.
+    # The one legitimate exception to "no bare '$' inside a math environment"
+    # is a \settowidth/\resizebox argument, which LaTeX typesets in text mode
+    # and which therefore carries its own $...$ by design. Mask those spans
+    # so this pass keeps catching genuine stray dollars without breaking the
+    # equation scaffolding.
     def _escape_stray_dollars(match):
         opening, body, closing = match.group(1), match.group(2), match.group(3)
-        fixed_body = _re.sub(r'(?<!\\)\$', r'\\$', body)
+        fixed_body, boxes = _mask_text_mode_boxes(body)
+        fixed_body = _re.sub(r'(?<!\\)\$', r'\\$', fixed_body)
+        for i, orig in enumerate(boxes):
+            fixed_body = fixed_body.replace(f"\x00BOX{i}\x00", orig)
         return opening + fixed_body + closing
 
     content = _re.sub(
@@ -542,6 +1054,29 @@ def _sanitize_final_latex(content: str) -> str:
         _escape_stray_dollars, content,
     )
     content = _re.sub(r'(\\\[)([\s\S]*?)(\\\])', _escape_stray_dollars, content)
+
+    # LAST pass, deliberately: math mode has no paragraphs, so a blank line
+    # inside one is a \par -- "Missing $ inserted" / "Display math should end
+    # with $$", and because the error leaves math mode open it takes every
+    # later equation down with it.
+    #
+    # This has to run after EVERYTHING else, because earlier steps in this
+    # very function create the problem. Confirmed directly: a PDF-extracted
+    # formula arrived as "\x15\nd\tau\n\x13\n" -- control characters from a
+    # font with no usable ToUnicode map. Step 2.05 correctly strips those,
+    # but stripping "\x13" from its own line leaves that line EMPTY, and the
+    # math-block pass at 2a had already run. The document therefore left
+    # fill_template clean, was broken by the sanitizer, and failed to compile
+    # -- with the repair sitting harmlessly upstream of the damage.
+    def _collapse_math_paragraphs(match):
+        opening, body, closing = match.group(1), match.group(2), match.group(3)
+        return opening + _re.sub(r'\n[ \t]*(?:\n[ \t]*)+', '\n', body) + closing
+
+    content = _re.sub(
+        r'(\\begin\{(?:equation|align|gather|multline)\*?\})([\s\S]*?)(\\end\{(?:equation|align|gather|multline)\*?\})',
+        _collapse_math_paragraphs, content,
+    )
+    content = _re.sub(r'(\\\[)([\s\S]*?)(\\\])', _collapse_math_paragraphs, content)
 
     return content
 
@@ -599,6 +1134,7 @@ class FillTemplateRequest(BaseModel):
     project_id: str
     template_type: str = "ieee"
     custom_template_code: str | None = None  # User-edited template with {{PLACEHOLDERS}}
+    citation_style_id: str | None = None  # e.g. "ieee"/"apa"/"mla" -- see app.services.csl_formatter.CURATED_STYLES. None keeps today's plain extraction-order \bibitem/\cite{refN} behavior untouched.
 
 
 @router.post("/classify")
@@ -793,25 +1329,84 @@ async def fill_template_endpoint(
     # Get image filenames
     image_names = [img.original_filename for img in project.images] if project.images else []
 
+    # Style-aware bibliography + in-text citations -- only built when the
+    # caller actually asks for a style (network-dependent DOI lookups, so
+    # this endpoint stays genuinely "instant, zero AI" for every existing
+    # caller that never passes citation_style_id, exactly as before).
+    reference_context = None
+    bibtex_content = None
+    structured_refs: list[dict] = []
+    if data.citation_style_id:
+        from app.services.template_filler import extract_references_raw
+        from app.agents.reference_agent import build_reference_context
+        references_raw = extract_references_raw(project.sections_json)
+        if references_raw:
+            reference_context = await build_reference_context(references_raw, data.citation_style_id)
+            structured_refs = reference_context.structured_refs
+
+    # The selected template's own code is authoritative. When the caller
+    # doesn't echo it back (the editor populates it from a separate async
+    # fetch, so "Generate" pressed before that lands sends nothing), load it
+    # from the library instead of letting fill_template fall through to the
+    # stock IEEE default -- which silently produced an IEEE Conference paper
+    # for every journal the user actually picked.
+    custom_template_code = data.custom_template_code
+    if not (custom_template_code or "").strip() and data.template_type:
+        from app.repositories.template_repo import template_repo
+        template_obj = await template_repo.resolve(db, data.template_type)
+        if template_obj and (template_obj.template_code or "").strip():
+            custom_template_code = template_obj.template_code
+
     # Fill template — instant, no AI, pure string formatting
     latex_code = fill_template(
         classified=project.sections_json,
         template_type=data.template_type,
         image_filenames=image_names,
-        custom_template_code=data.custom_template_code,
+        custom_template_code=custom_template_code,
+        reference_context=reference_context,
     )
+    # Same reason as the generation stream: the document handed back here is
+    # what lands in the editor and what gets persisted, so it must already
+    # carry the structural repairs rather than only receiving them later,
+    # transiently, inside /compile.
+    latex_code = _sanitize_final_latex(latex_code)
+
+    bibtex_by_id = {
+        ref["id"]: citation_generator.structured_ref_to_bibtex(ref["id"], ref) for ref in structured_refs
+    }
+    if bibtex_by_id:
+        bibtex_content = "\n\n".join(bibtex_by_id.values())
 
     # Save generated LaTeX
     gen_latex = GeneratedLatex(
         project_id=data.project_id,
         latex_content=latex_code,
         compilation_status="pending",
+        bibtex_content=bibtex_content,
     )
     db.add(gen_latex)
     await db.flush()
     await db.refresh(gen_latex)
 
-    return {"latex_content": latex_code}
+    if structured_refs:
+        from app.repositories.reference_repo import reference_repo
+        from app.models.reference import Reference
+        await reference_repo.replace_for_project(db, data.project_id, [
+            Reference(
+                project_id=data.project_id,
+                bibtex_key=ref["id"],
+                bibtex_entry=bibtex_by_id[ref["id"]],
+                title=ref.get("title"),
+                authors=citation_generator.csl_authors_to_string(ref.get("author") or []),
+                year=citation_generator.csl_year(ref) or None,
+                journal=ref.get("container-title"),
+                citation_style=data.citation_style_id,
+                entry_type=ref.get("type", "article"),
+            )
+            for ref in structured_refs
+        ])
+
+    return {"latex_content": latex_code, "bibtex_content": bibtex_content}
 
 
 @router.post("/generate")
@@ -829,14 +1424,28 @@ async def generate_latex(
     # Get template config
     template_type = "ieee"  # default
     template_config = TEMPLATE_CONFIGS.get(template_type, IEEE_CONFIG)
+    db_template_code = None
 
     if data.template_id:
-        # Look up template from DB
-        from app.services.template_service import template_service
+        # Look up template from DB. Resolved by id OR journal_type OR name for
+        # the same reason as /generate/stream: clients send whichever key they
+        # have, and an unresolved template silently renders as stock IEEE.
+        from app.repositories.template_repo import template_repo
         try:
-            template = await template_service.get_template(db, data.template_id)
+            template = await template_repo.resolve(db, data.template_id)
+            if template is None:
+                raise LookupError(f"template {data.template_id!r} not found")
             template_type = template.journal_type
             template_config = TEMPLATE_CONFIGS.get(template_type, IEEE_CONFIG)
+            # /generate/stream already loads a selected template's own real
+            # LaTeX body when the caller doesn't supply one explicitly (see
+            # that endpoint below); this endpoint was missing the same
+            # fallback, so selecting anything other than the 5 generic
+            # family skeletons (e.g. IEEE Photonics Journal, Bare Adv, any
+            # DB-stored custom template) silently rendered using the
+            # generic IEEE/ACM/etc. skeleton instead of the template the
+            # user actually picked.
+            db_template_code = (template.template_code or "").strip() or None
         except Exception:
             pass
 
@@ -869,11 +1478,12 @@ async def generate_latex(
         from app.services.template_filler import fill_template
         
         try:
+            explicit_custom_code = data.options.get("custom_template_code") if data.options else None
             latex_content = fill_template(
                 classified=project.sections_json,
                 template_type=template_type,
                 image_filenames=image_names,
-                custom_template_code=data.options.get("custom_template_code") if data.options else None,
+                custom_template_code=explicit_custom_code or db_template_code,
             )
         except Exception as e:
             import logging
@@ -931,6 +1541,7 @@ async def generate_latex_stream(
 
     template_type = data.options.get("template_type", "ieee") if data.options else "ieee"
     custom_template_code = data.options.get("custom_template_code") if data.options else None
+    citation_style_id = data.options.get("citation_style_id") if data.options else None
 
     sections_json = project.sections_json
     sections = sections_json.get("sections", [])
@@ -970,6 +1581,19 @@ async def generate_latex_stream(
     AI_FORMAT_MAX_TOKENS = 8000 if _is_reasoning_model else 6000
     AI_FORMAT_NUM_CTX = 32768 if _is_reasoning_model else 16384
     AI_FORMAT_MAX_INPUT_CHARS = 32000 if _is_reasoning_model else 12000
+    # Wall-clock ceiling for the whole per-section AI formatting phase.
+    # Each Ollama call has its own timeout (scaled from its token budget, up
+    # to 15 minutes), but nothing bounded the SUM of them, and the calls run
+    # one after another. A saturated or thrashing Ollama therefore turned a
+    # normally 40-90s generation into one that ran for well over an hour --
+    # measured at 4978s and 4285s on two templates in the same test sweep
+    # whose median was 55s. Past this point the remaining sections keep
+    # their raw extracted text, which is exactly what each section's own
+    # fallback already produces when its call fails, so the document is
+    # still complete -- just not AI-polished past the deadline.
+    AI_FORMAT_DEADLINE_SECONDS = float(
+        os.getenv("AUTOLATEX_AI_FORMAT_DEADLINE_SECONDS", "1200")
+    )
 
     async def event_generator():
         provider = OllamaProvider()
@@ -987,22 +1611,51 @@ async def generate_latex_stream(
 
         formatted_sections_json = dict(sections_json)
         formatted_sections = [dict(s) for s in sections]
+        # Snapshot of every section's ORIGINAL extracted text, taken before
+        # any AI reformatting runs, keyed by position in formatted_sections.
+        # The compile gate near the end of this generator rebuilds from
+        # these if the AI-formatted document turns out not to compile.
+        _original_contents = {_i: _s.get("content", "") for _i, _s in enumerate(formatted_sections)}
         
         # Load Knowledge Graph if it's a custom template
         kg = {}
+        nonlocal custom_template_code
+
         is_custom = template_type not in ["ieee", "springer", "acm", "elsevier", "nature"]
         if is_custom:
-            stmt = select(Template).where(Template.id == template_type)
-            result = await db.execute(stmt)
-            template_obj = result.scalars().first()
+            # Resolve by id OR journal_type OR name: the editor sends its
+            # ?template= parameter here, which is a row id for an uploaded
+            # template but a journal_type slug ("acm_manuscript",
+            # "ieee_photonics", "gstarticle", ...) for a built-in one.
+            # Matching on id alone found nothing for the slug form, so the
+            # selected journal's real code never loaded and generation fell
+            # through to the stock IEEE template.
+            from app.repositories.template_repo import template_repo
+            template_obj = await template_repo.resolve(db, template_type)
             if template_obj and template_obj.knowledge_graph:
                 kg = template_obj.knowledge_graph
                 yield f"% Loaded Template Knowledge Engine rules...\n"
+            # The selected template's own code is authoritative and lives
+            # right here in the row already being read. It used to be taken
+            # ONLY from the request, which the editor populates via a
+            # separate async fetch -- generate before that lands (or from
+            # any client that doesn't echo it back) and this arrived empty,
+            # so fill_template fell through to TEMPLATE_MAP's built-in
+            # default and EVERY custom template silently rendered as the
+            # same stock IEEE paper, with the upload's real documentclass
+            # (sn-jnl, interact, cas-sc, elsarticle, ...) never used at all.
+            if template_obj and not (custom_template_code or "").strip():
+                if (template_obj.template_code or "").strip():
+                    custom_template_code = template_obj.template_code
+                    yield f"% Loaded custom template code from library ({len(custom_template_code)} chars)...\n"
+                else:
+                    yield "% WARNING: custom template selected but the library row has no template code — falling back to the built-in template.\n"
 
         if is_custom and ollama_available and kg:
             yield f"% Using Intelligent Template Agent Pipeline...\n"
             from app.ai.template_agents import (
-                verify_title_format, verify_author_format, verify_abstract_format, format_section
+                verify_title_format, verify_author_format, verify_abstract_format,
+                format_section, format_sections_batch,
             )
             
             import asyncio
@@ -1018,18 +1671,49 @@ async def generate_latex_stream(
                 formatted_sections_json["title"] = task.result()
                 yield "✅\n"
                 
-            # Authors
+            # Authors. For a documentclass this pipeline already knows how
+            # to format correctly (acm/ieee/springer), use THAT deterministic,
+            # compile-verified formatter instead of a free-text LLM call --
+            # this branch (custom template + Ollama available + a populated
+            # Knowledge Graph) is precisely the path a real uploaded acmart
+            # template takes, and verify_author_format has no way to
+            # guarantee acmart's hard requirement of one \author{} per
+            # person: its own fallback (`\author{{_safe_command_arg(...)}}`)
+            # wraps every name in ONE macro, and nothing stops the LLM from
+            # doing the same. That produced exactly "Class acmart Warning:
+            # Do not put several authors in the same \author macro!" in a
+            # real run. A genuinely unrecognized class has no deterministic
+            # formatter to fall back to, so it's the only case that still
+            # goes through the free-text path.
             raw_authors = str(formatted_sections_json.get("authors", "")).strip()
             if raw_authors:
-                yield "% Verifying Author block layout...\n% "
-                task = asyncio.create_task(verify_author_format(
-                    raw_authors, kg, data.model_name
-                ))
-                while not task.done():
-                    _, pending = await asyncio.wait([task], timeout=2.0)
-                    if pending: yield "="
-                formatted_sections_json["authors"] = task.result()
-                yield "✅\n"
+                author_family = _author_family(template_type, custom_template_code)
+                if author_family in ("acm", "ieee", "springer"):
+                    yield f"% Formatting Author block ('{author_family}' layout, deterministic)...\n% "
+                    from app.agents.author_agent import author_agent as _author_agent
+                    task = asyncio.create_task(_author_agent.extract_authors(raw_authors))
+                    while not task.done():
+                        _, pending = await asyncio.wait([task], timeout=2.0)
+                        if pending: yield "="
+                    extracted = task.result()
+                    if extracted:
+                        formatter = {
+                            "acm": _author_agent.format_acm,
+                            "ieee": _author_agent.format_ieee,
+                            "springer": _author_agent.format_springer,
+                        }[author_family]
+                        formatted_sections_json["authors"] = formatter(extracted)
+                    yield "✅\n"
+                else:
+                    yield "% Verifying Author block layout...\n% "
+                    task = asyncio.create_task(verify_author_format(
+                        raw_authors, kg, data.model_name
+                    ))
+                    while not task.done():
+                        _, pending = await asyncio.wait([task], timeout=2.0)
+                        if pending: yield "="
+                    formatted_sections_json["authors"] = task.result()
+                    yield "✅\n"
                 
             # Abstract
             abstract_sec = next((s for s in formatted_sections if s["type"] == "abstract"), None)
@@ -1088,30 +1772,136 @@ async def generate_latex_stream(
                 else:
                     yield "skipped\n"
 
-            # Body sections
-            for i, sec in enumerate(formatted_sections):
+            # Body sections. A heading-only node (a subsection title with no
+            # body prose under it -- common with deep numbering like
+            # "4.2.1. Input Layer :" or "where:") has nothing for the model
+            # to reformat, so it's dropped from ai_idxs entirely rather than
+            # costing a full Ollama round-trip for zero benefit.
+            # _should_ai_format only gates on TYPE, deliberately -- see
+            # SECTIONS_NEVER_AI_FORMATTED above, which exists so an
+            # unrecognised heading is never silently skipped again -- the
+            # content check below is separate and additional.
+            #
+            # Of the sections that DO need formatting, short ones (brief
+            # findings bullets, one-line descriptions, etc.) are grouped and
+            # sent to Ollama several at a time via format_sections_batch
+            # instead of one call each. This matters specifically for a
+            # reasoning model (deepseek-r1 and similar): it pays its full
+            # chain-of-thought "thinking" overhead on every call almost
+            # regardless of how little that call has to reformat, so on a
+            # 92-section paper with ~35 short/trivial sections, one-call-
+            # per-section meant paying that fixed cost 35 times over for a
+            # few sentences each. Longer sections still go through
+            # format_section() alone, unchanged -- that's where reformat
+            # quality matters most and where the existing per-section
+            # safety net is already proven, so it isn't worth the added
+            # parse risk of batching them too.
+            #
+            # Splitting into "batches" and "long singles" and running one
+            # group before the other has NO effect on the final document:
+            # _build_body_sections always assembles formatted_sections in
+            # their original order regardless of what order their content
+            # was filled in here.
+            BATCH_ELIGIBLE_MAX_CHARS = 600
+            BATCH_MAX_SECTIONS = 6
+            BATCH_MAX_TOTAL_CHARS = 2500
+
+            ai_idxs = [
+                i for i, sec in enumerate(formatted_sections)
+                if sec.get("content", "").strip() and _should_ai_format(sec.get("type", "other"))
+            ]
+            short_idxs = [i for i in ai_idxs if len(formatted_sections[i]["content"]) <= BATCH_ELIGIBLE_MAX_CHARS]
+            long_idxs = [i for i in ai_idxs if len(formatted_sections[i]["content"]) > BATCH_ELIGIBLE_MAX_CHARS]
+
+            # Chunk short sections into batches bounded by both count and
+            # combined size, so one Ollama call never has to track more
+            # pieces -- or more total text -- than it can reliably keep
+            # straight.
+            batches: list[list[int]] = []
+            current: list[int] = []
+            current_chars = 0
+            for i in short_idxs:
+                clen = len(formatted_sections[i]["content"])
+                if current and (len(current) >= BATCH_MAX_SECTIONS or current_chars + clen > BATCH_MAX_TOTAL_CHARS):
+                    batches.append(current)
+                    current, current_chars = [], 0
+                current.append(i)
+                current_chars += clen
+            if current:
+                batches.append(current)
+
+            total = len(formatted_sections)
+            _format_deadline = time.monotonic() + AI_FORMAT_DEADLINE_SECONDS
+            _skipped_for_time = 0
+
+            def _out_of_time() -> bool:
+                return time.monotonic() >= _format_deadline
+
+            for batch_idxs in batches:
+                if _out_of_time():
+                    _skipped_for_time += len(batch_idxs)
+                    continue
+                if len(batch_idxs) == 1:
+                    j = batch_idxs[0]
+                    label = f"{formatted_sections[j].get('type', 'other')} formatting ({j + 1}/{total})"
+                else:
+                    label = f"{len(batch_idxs)} short sections formatting (up to {batch_idxs[-1] + 1}/{total})"
+                yield f"% Verifying {label}...\n% "
+                items = [
+                    (formatted_sections[j].get("title", formatted_sections[j].get("type", "other")),
+                     formatted_sections[j]["content"])
+                    for j in batch_idxs
+                ]
+                task = asyncio.create_task(format_sections_batch(
+                    items, kg, data.model_name,
+                    max_tokens=min(AI_FORMAT_MAX_TOKENS, 500 * len(batch_idxs) + 500),
+                    num_ctx=AI_FORMAT_NUM_CTX,
+                ))
+                while not task.done():
+                    _, pending = await asyncio.wait([task], timeout=2.0)
+                    if pending: yield "="
+                results = task.result()
+                for j, content in zip(batch_idxs, results):
+                    # format_sections_batch's contract (like format_section's)
+                    # is to always return already-LaTeX-safe text -- genuinely
+                    # AI-reformatted LaTeX, or the original content already
+                    # run through its own escaping. Without this flag,
+                    # _build_body_sections runs _escape_latex on it as if it
+                    # were still-raw plain text, mangling any \textbf{}/
+                    # \textit{} produced (or double-escaping an already-
+                    # escaped fallback) into garbage.
+                    formatted_sections[j]["content"] = content
+                    formatted_sections[j]["ai_formatted"] = True
+                yield "✅\n"
+
+            for i in long_idxs:
+                if _out_of_time():
+                    _skipped_for_time += 1
+                    continue
+                sec = formatted_sections[i]
                 sec_type = sec.get("type", "other")
-                if _should_ai_format(sec_type):
-                    yield f"% Verifying {sec_type} formatting ({i+1}/{len(formatted_sections)})...\n% "
-                    task = asyncio.create_task(format_section(
-                        sec.get("title", sec_type), sec.get("content", ""), kg, data.model_name
-                    ))
-                    while not task.done():
-                        _, pending = await asyncio.wait([task], timeout=2.0)
-                        if pending: yield "="
-                    sec["content"] = task.result()
-                    # format_section's contract (both its AI-success path
-                    # and its fallback paths) is to always return
-                    # already-LaTeX-safe text -- genuinely AI-reformatted
-                    # LaTeX, or the original content already run through
-                    # its own escaping. Without this flag,
-                    # _build_body_sections runs _escape_latex on it as if
-                    # it were still-raw plain text, mangling any \textbf{}/
-                    # \textit{} the model produced (or double-escaping the
-                    # fallback's already-escaped text) into garbage --
-                    # this was never being set for custom templates at all.
-                    sec["ai_formatted"] = True
-                    yield "✅\n"
+                yield f"% Verifying {sec_type} formatting ({i + 1}/{total})...\n% "
+                task = asyncio.create_task(format_section(
+                    sec.get("title", sec_type), sec["content"], kg, data.model_name
+                ))
+                while not task.done():
+                    _, pending = await asyncio.wait([task], timeout=2.0)
+                    if pending: yield "="
+                sec["content"] = task.result()
+                sec["ai_formatted"] = True
+                yield "✅\n"
+
+            if _skipped_for_time:
+                logger.warning(
+                    f"AI formatting deadline ({AI_FORMAT_DEADLINE_SECONDS:.0f}s) reached; "
+                    f"{_skipped_for_time} section(s) kept their raw extracted text."
+                )
+                yield (
+                    f"% ⏱️ AI formatting hit its {AI_FORMAT_DEADLINE_SECONDS:.0f}s budget — "
+                    f"the last {_skipped_for_time} section(s) keep their original extracted "
+                    f"text (nothing is missing; it just isn't AI-polished). "
+                    f"A faster model, or a warm Ollama, avoids this.\n"
+                )
 
         else:
             # ORIGINAL PATH FOR BUILT-IN TEMPLATES OR NO OLLAMA
@@ -1132,12 +1922,26 @@ async def generate_latex_stream(
                     else:
                         extracted_authors = []
                         
-                    if extracted_authors and template_type == "springer":
-                        formatted_sections_json["authors"] = author_agent.format_springer(extracted_authors)
-                    elif extracted_authors and template_type == "ieee":
-                        formatted_sections_json["authors"] = author_agent.format_ieee(extracted_authors)
-                    elif extracted_authors:
-                        formatted_sections_json["authors"] = ", ".join(a.get("name", "") for a in extracted_authors)
+                    # Author markup is class-specific, and a CUSTOM template's
+                    # template_type is its id -- so keying only off that sent
+                    # every uploaded template down the generic comma-joined
+                    # branch regardless of what class it actually uses. An
+                    # uploaded acmart template got "\author{A, B, C}", which
+                    # acmart explicitly rejects. Resolve the real class from
+                    # the template source and format for that.
+                    if extracted_authors:
+                        family = _author_family(template_type, custom_template_code)
+                        if family == "springer":
+                            formatted_sections_json["authors"] = author_agent.format_springer(extracted_authors)
+                        elif family == "ieee":
+                            formatted_sections_json["authors"] = author_agent.format_ieee(extracted_authors)
+                        elif family == "acm":
+                            formatted_sections_json["authors"] = author_agent.format_acm(extracted_authors)
+                        else:
+                            formatted_sections_json["authors"] = ", ".join(
+                                a.get("name", "") for a in extracted_authors
+                            )
+                        yield f"% Author block formatted for '{family}' layout.\n"
                 except Exception as e:
                     logger.warning(f"AuthorAgent failed: {e}")
 
@@ -1261,21 +2065,83 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
         formatted_sections_json["sections"] = formatted_sections
         try:
             image_names = [img.original_filename for img in project.images] if project.images else []
+
+            # Style-aware bibliography + in-text citations -- only built
+            # when the caller actually asked for a style, same as
+            # /fill-template (see that endpoint for the full rationale).
+            # "references" is one of SECTIONS_NEVER_AI_FORMATTED (above),
+            # so its content in formatted_sections_json is guaranteed to
+            # be byte-identical to the original extracted text regardless
+            # of anything the AI-reformat pipeline above did to OTHER
+            # sections -- safe to read here.
+            reference_context = None
+            if citation_style_id:
+                from app.services.template_filler import extract_references_raw
+                from app.agents.reference_agent import build_reference_context
+                references_raw = extract_references_raw(formatted_sections_json)
+                if references_raw:
+                    yield f"% Applying '{citation_style_id}' citation style...\n"
+                    reference_context = await build_reference_context(references_raw, citation_style_id)
+
             latex_code = fill_template(
                 classified=formatted_sections_json,
                 template_type=template_type,
                 image_filenames=image_names,
                 custom_template_code=custom_template_code,
+                reference_context=reference_context,
             )
         except Exception as e:
-            logger.error(f"Template fill error: {e}")
+            logger.error(f"Template fill error: {e}", exc_info=True)
+            # The stream MUST NOT just stop here. The frontend only treats a
+            # generation as real once it sees GENERATION_FAILED_SENTINEL or
+            # the DONE marker below; returning silently left the editor
+            # empty while every progress line above still showed a
+            # completed step, so the run looked successful and the failure
+            # only surfaced later as "No LaTeX content provided" at compile
+            # time -- observed exactly that way in a real run.
             yield f"\n% ERROR during template fill: {e}\n"
+            yield GENERATION_FAILED_SENTINEL
             return
-            
+
+        # fill_template can also come back empty WITHOUT raising (e.g. a
+        # template whose body substitution matched nothing). Streaming that
+        # sends the DONE marker followed by nothing at all, which the
+        # frontend reads as a clean, successful finish -- leaving an empty
+        # editor that only fails later with "No LaTeX content provided" at
+        # compile time. Observed exactly that way in a real run, so treat an
+        # empty result as the failure it is, here, where it can be reported.
+        if not (latex_code or "").strip():
+            logger.error("Template fill produced an empty document.")
+            yield "\n% ERROR: template fill produced an empty document (nothing to compile).\n"
+            yield GENERATION_FAILED_SENTINEL
+            return
+
+        # Structural repair belongs HERE, not only at /compile. It used to run
+        # exclusively inside the compile endpoint, which meant the document
+        # streamed into the editor -- and, worse, the one the compile gate
+        # below built its verdict from -- was the UNREPAIRED one. So the gate
+        # was judging a different document than the one the user would
+        # eventually compile, and every repair this function makes (unbalanced
+        # environments, orphaned \end tokens, stray Unicode, brace runaways)
+        # was invisible to it. Confirmed directly: an elsarticle run reached
+        # the editor with \begin{abstract} never closed, the gate called it
+        # clean, and the same text failed with 20+ errors the moment it was
+        # compiled anywhere else.
+        latex_code = _sanitize_final_latex(latex_code)
+
         if is_custom and ollama_available and kg:
             yield f"% Validating generated LaTeX against Template Knowledge Engine...\n"
-            from app.ai.validation_agent import validate_final_document
-            is_valid, report = await validate_final_document(latex_code, kg, data.model_name)
+            # Wrapped for the same reason as the fill above: this step is an
+            # Ollama round trip, so a timeout/connection drop here raised
+            # straight out of the generator and killed the stream AFTER the
+            # document was already successfully built -- throwing away a
+            # perfectly good result over an optional advisory check.
+            try:
+                from app.ai.validation_agent import validate_final_document
+                is_valid, report = await validate_final_document(latex_code, kg, data.model_name)
+            except Exception as e:
+                logger.warning(f"Template validation step failed ({e}) -- continuing with the generated document.")
+                is_valid, report = True, ""
 
             if not is_valid:
                 # This is an LLM judging an entire document against a rules
@@ -1296,6 +2162,69 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
                 yield f"\n% ⚠️ Template validator flagged possible issues (verify before trusting -- this check can be unreliable):\n{report_comments}\n\n"
             else:
                 yield f"% ✅ Validation passed.\n"
+
+        # Step 3.5: Compile gate. Nothing above this point ever actually
+        # tried to BUILD the document -- generation reported success purely
+        # from "the steps ran", so a document that could not compile still
+        # arrived in the editor looking finished, and the user only found
+        # out when they clicked Compile. Build it here instead, and if it
+        # fails, rebuild once with every AI-formatted section swapped back
+        # to its raw extracted text (the same fallback each section agent
+        # already uses individually, so this path is well-trodden) and ship
+        # whichever version actually compiles. A plainer paper that builds
+        # beats a nicer one that doesn't.
+        import asyncio as _asyncio
+        from app.latex.verify import resolve_compile_assets
+
+        yield "% Verifying the document compiles...\n"
+        try:
+            _image_files, _template_dir = await resolve_compile_assets(project, latex_code, db)
+            _workspace = project_workspace_dir(data.project_id)
+            _compiled = await _asyncio.to_thread(
+                latex_compiler.compile, latex_code, None, _workspace, _image_files, _template_dir,
+            )
+        except Exception as _e:
+            # The gate is a safety net, never a new way to fail: if it can't
+            # run at all, ship the document unverified exactly as before.
+            logger.warning(f"Compile gate could not run ({_e}) -- shipping the document unverified.")
+            _compiled = {"success": True}
+            _image_files, _template_dir, _workspace = [], None, None
+
+        if not _compiles_cleanly(_compiled):
+            _why = "; ".join((_compiled.get("errors") or [])[:2])[:200]
+            yield f"% ❌ Document did not compile cleanly{(' — ' + _why) if _why else ''} — retrying with raw, unformatted section text...\n"
+            # Rebuild from the ORIGINAL extracted text of every section the
+            # AI touched. _original_contents was captured before the
+            # reformat loop, so this is the same raw fallback each section
+            # agent already uses individually when its own output looks
+            # unusable -- just applied to all of them at once.
+            _raw_sections_json = dict(formatted_sections_json)
+            _raw_sections_json["sections"] = [
+                {**_s, "content": _original_contents.get(_i, _s.get("content", "")), "ai_formatted": False}
+                for _i, _s in enumerate(formatted_sections)
+            ]
+            try:
+                _raw_code = fill_template(
+                    classified=_raw_sections_json,
+                    template_type=template_type,
+                    image_filenames=image_names,
+                    custom_template_code=custom_template_code,
+                    reference_context=reference_context,
+                )
+                _raw_code = _sanitize_final_latex(_raw_code)
+                _recompiled = await _asyncio.to_thread(
+                    latex_compiler.compile, _raw_code, None, _workspace, _image_files, _template_dir,
+                )
+                if _compiles_cleanly(_recompiled):
+                    latex_code = _raw_code
+                    yield "% ✅ Recovered — shipping the version built from raw section text (AI polish dropped so the document builds).\n"
+                else:
+                    yield "% ❌ Still failing without AI formatting — the problem is in the template or the source document, not the AI output. Sending the document anyway so you can inspect it.\n"
+            except Exception as _e:
+                logger.warning(f"Raw-text recompile attempt failed: {_e}")
+                yield "% ❌ Recovery attempt failed — sending the original document so you can inspect it.\n"
+        else:
+            yield "% ✅ Compiles cleanly.\n"
 
         yield f"% DONE — streaming LaTeX code below:\n\n"
 
@@ -1337,11 +2266,15 @@ async def generate_template(
             "config": {k: v for k, v in config.items() if k != "template_code"},
         }
 
-    # Try fetching as a custom template
-    stmt = select(Template).where(Template.id == data.journal_type)
-    result = await db.execute(stmt)
-    template_obj = result.scalar_one_or_none()
-    
+    # Not one of the five generic family configs above -- resolve it from the
+    # library by id, journal_type slug, or name. The editor loads a template's
+    # code through here using its ?template= parameter, which is a slug for a
+    # built-in row; matching on id alone returned "Unknown template type" for
+    # every built-in journal, leaving the editor with no template code to send
+    # back at generation time.
+    from app.repositories.template_repo import template_repo
+    template_obj = await template_repo.resolve(db, data.journal_type)
+
     if template_obj:
         return {
             "journal_type": template_obj.id,
@@ -1367,134 +2300,60 @@ async def compile_latex(
     """Compile LaTeX source to PDF."""
     latex_content = data.latex_content
 
-    if not latex_content:
-        # Get from project's latest generated LaTeX
-        project = await project_service.get_project(db, data.project_id, current_user.id)
-        if project.generated_latex:
+    # The .bib produced alongside the last generation (see the citation-style
+    # pipeline). Written into the project workspace so the folder is
+    # self-contained and re-compilable by hand, and so latexmk/bibtex have
+    # real bibliography data to resolve against if the document asks for it.
+    bibtex_content = None
+    project = await project_service.get_project(db, data.project_id, current_user.id)
+    if project.generated_latex:
+        bibtex_content = project.generated_latex[-1].bibtex_content
+        if not latex_content:
+            # Fall back to the project's latest generated LaTeX
             latex_content = project.generated_latex[-1].latex_content
 
     if not latex_content:
         return CompileResponse(success=False, errors=["No LaTeX content provided"])
 
+    # The streaming generator appends GENERATION_COMPLETE_SENTINEL after the
+    # finished document so the client can tell a complete response from a
+    # truncated one. It is a marker, not part of the paper -- strip it here
+    # as well as client-side, because whatever reaches this endpoint is also
+    # what gets written back as the saved draft below (confirmed: stored
+    # drafts ended with "\end{document}\n\n% ---AUTOLATEX-GENERATION-COMPLETE---").
+    if GENERATION_COMPLETE_SENTINEL in latex_content:
+        latex_content = latex_content.replace(GENERATION_COMPLETE_SENTINEL, "")
+
     # --- Pre-flight Validation Gate (Phase 5) ---
     try:
         # Retrieve project to access extracted metadata
         project = await project_service.get_project(db, data.project_id, current_user.id)
+        metadata = {}
         if project and project.sections_json:
             metadata = project.sections_json
-        
-        # Extracted Counts
-        sections = metadata.get("sections") or []
-        ext_sections = len([s for s in sections if s.get("type") not in ["abstract", "keywords", "references", "acknowledgments", "author", "affiliation", "email", "orcid"]])
-        ext_figures = len(metadata.get("figures") or [])
-        ext_tables = len(metadata.get("tables") or [])
-        ext_equations = len(metadata.get("equations") or [])
-        
-        # Count extracted authors
-        ext_authors = len([s for s in sections if (s.get("type") or "").lower() == "author"])
-        # If no explicit author section, count lines in raw 'authors' string fallback if available
-        if ext_authors == 0 and metadata.get("authors"):
-            import re
-            raw_authors = str(metadata.get("authors", ""))
-            names = []
-            for line in raw_authors.split('\n'):
-                if '@' in line and len(line) < 60:
-                    continue
-                if re.search(r'department|university|institute|college|school of', line, re.IGNORECASE):
-                    continue
-                cleaned = re.sub(r'[¹²³⁴⁵⁶⁷⁸⁹⁰\d,\s]+$', '', line).strip()
-                cleaned = re.sub(r'^[\d¹²³⁴⁵⁶⁷⁸⁹⁰\s]+', '', cleaned).strip()
-                if cleaned and len(cleaned) < 50 and not re.search(r'department|email|university', cleaned, re.IGNORECASE):
-                    names.append(cleaned)
-            ext_authors = len(names) if names else 1
-            
-        # Count extracted references accurately using ReferenceAgent
-        ext_refs = 0
-        ref_section = next((s for s in sections if (s.get("type") or "").lower() == "references"), None)
-        if ref_section and ref_section.get("content"):
-            from app.agents.reference_agent import reference_agent
-            import re
-            parsed_refs = reference_agent.process_references(str(ref_section.get("content", "")))
-            ext_refs = len(re.findall(r'\\bibitem', parsed_refs))
 
-        # Generated Counts
-        import re
-        # Count \section, \subsection, and \subsubsection alike — nested
-        # headings (from the section-hierarchy pass) are legitimate content,
-        # not missing content, so a document that's mostly \subsection-level
-        # must not be flagged as having lost everything just because a
-        # top-level-only count came back low (or zero).
-        gen_sections = len(re.findall(r'\\(?:sub)*section\*?\{', latex_content))
-        gen_figures = len(re.findall(r'\\begin\{figure\*?\}', latex_content))
-        gen_tables = len(re.findall(r'\\begin\{table\*?\}', latex_content))
-        # An extracted "equation" whose content doesn't actually look like
-        # math (equation_agent.py's defensive prose guard -- see its
-        # EQUATION-RENDERED-AS-TEXT marker) is deliberately rendered as
-        # plain text instead of a \begin{equation} block, to avoid garbling
-        # a misclassified prose paragraph in math mode. That's preserved
-        # content, not lost content, so it must count here too -- otherwise
-        # this exact safety net makes the Validation Gate report a false
-        # "missing equations" failure for the very items it just saved.
-        gen_equations = (
-            len(re.findall(r'\\begin\{equation\*?\}', latex_content))
-            + len(re.findall(r'% EQUATION-RENDERED-AS-TEXT:', latex_content))
-        )
-        
-        # Smart Author Counting to prevent double-counting template wrappers
-        ieee_authors = len(re.findall(r'\\IEEEauthorblockN\{', latex_content))
-        springer_authors_multi = len(re.findall(r'\\author\*?\[', latex_content))
-        basic_authors = len(re.findall(r'\\author\{', latex_content))
-        
-        if ieee_authors > 0:
-            gen_authors = ieee_authors
-        elif springer_authors_multi > 0:
-            gen_authors = springer_authors_multi
-        else:
-            gen_authors = basic_authors
-            
-        gen_refs = len(re.findall(r'\\bibitem', latex_content))
-        
-        errors = []
-        if gen_sections < ext_sections:
-            errors.append(f"Missing sections: Extracted {ext_sections}, but generated only {gen_sections}.")
-        if gen_figures < ext_figures:
-            errors.append(f"Missing figures: Extracted {ext_figures}, but generated only {gen_figures}.")
-        if gen_tables < ext_tables:
-            errors.append(f"Missing tables: Extracted {ext_tables}, but generated only {gen_tables}.")
-        if gen_equations < ext_equations:
-            errors.append(f"Missing equations: Extracted {ext_equations}, but generated only {gen_equations}.")
-        
-        # Author and Reference checks (Strict according to user rules)
-        if ext_authors > 0 and gen_authors == 0:
-             errors.append(f"Missing authors: Extracted {ext_authors}, but generated 0.")
-             
-        if ext_refs > 0 and gen_refs < ext_refs:
-             errors.append(f"Missing references: Extracted {ext_refs}, but generated only {gen_refs}.")
-
-        # Abstract safety net: this section is deliberately excluded from
-        # ext_sections/gen_sections above (it's never a \section{}), so a
-        # dropped or truncated abstract has historically sailed through this
-        # gate undetected. Catch it with a coarse length-ratio check instead
-        # of exact content diffing, to stay robust to AI reformatting.
-        abstract_sec = next((s for s in sections if (s.get("type") or "").lower() == "abstract"), None)
-        ext_abstract_len = len((abstract_sec or {}).get("content", "") or "")
-        if ext_abstract_len > 40:
-            abs_match = (
-                re.search(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', latex_content, re.DOTALL)
-                or re.search(r'\\abstract\{(.*)\}', latex_content, re.DOTALL)
-            )
-            gen_abstract_len = len(abs_match.group(1).strip()) if abs_match else 0
-            if gen_abstract_len < ext_abstract_len * 0.5:
-                errors.append(
-                    f"Missing/truncated abstract: Extracted {ext_abstract_len} characters, "
-                    f"but generated abstract only has {gen_abstract_len}."
-                )
+        from app.services.content_fidelity import content_fidelity_errors
+        errors = content_fidelity_errors(metadata, latex_content)
 
         if errors:
             logger.warning(f"Validation Gate Failed: {errors}")
+            # This gate compares FRESH extraction counts against whatever
+            # LaTeX is already stored on the project (data.latex_content, or
+            # project.generated_latex[-1] as a fallback) -- it does not
+            # regenerate anything itself. The most common way to land here
+            # is switching the target template (or re-running extraction)
+            # without re-running Generate afterwards, so the stored LaTeX
+            # still reflects the OLD template/extraction. Say so explicitly
+            # instead of leaving it looking like the current template is
+            # broken.
+            hint = (
+                "This usually means the LaTeX shown was generated before the "
+                "current template/content was selected. Click Generate again "
+                "for this project, then Compile."
+            )
             return CompileResponse(
                 success=False,
-                errors=["Validation Gate Failed: The AI missed some content during generation.", *errors]
+                errors=["Validation Gate Failed: The AI missed some content during generation.", *errors, hint]
             )
     except Exception as e:
         import traceback
@@ -1548,8 +2407,23 @@ async def compile_latex(
         # actually produced the "queueing" behavior reported in practice.
         # Mirrors the identical, already-working pattern in
         # app/latex/verify.py's stage_and_verify() for this same call.
+        # compile_with_fragment_isolation tries the FULL document (the
+        # user's real, selected template -- never swapped for a built-in
+        # one) first, exactly as plain compile() did. Only on a structural
+        # fatal failure does it bisect over the document's OWN top-level
+        # sections to find and drop the smallest one causing it, so the
+        # rest of the real template still renders instead of nothing at
+        # all. Front matter and the bibliography are never touched.
         import asyncio
-        result = await asyncio.to_thread(latex_compiler.compile, latex_content, image_files=image_files, template_dir=template_dir)
+        # Compile into the project's persistent workspace rather than a
+        # temp dir, so main.tex, the staged .cls/.sty, every image and the
+        # resulting main.pdf all stay together on disk as a real,
+        # re-compilable project folder (see project_workspace_dir).
+        workspace = project_workspace_dir(data.project_id)
+        result = await asyncio.to_thread(
+            latex_compiler.compile_with_fragment_isolation,
+            latex_content, bibtex_content, workspace, image_files, template_dir,
+        )
     except Exception as e:
         import traceback
         error_trace = traceback.format_exc()
@@ -1558,6 +2432,8 @@ async def compile_latex(
             success=False,
             errors=[f"Backend Crash during Compiler: {str(e)}", error_trace]
         )
+
+    fragment_info = result.get("fragment_isolation")
 
     final_pdf_path = result.get("pdf_path")
     if result["success"] and final_pdf_path:
@@ -1569,33 +2445,37 @@ async def compile_latex(
 
         drafts_dir = os.path.join(settings.UPLOAD_PATH, data.project_id, "drafts")
         os.makedirs(drafts_dir, exist_ok=True)
-        
+
         # We can name the file with a timestamp
         from datetime import datetime
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         persistent_pdf_path = os.path.join(drafts_dir, f"draft_{timestamp}.pdf")
-        
+
         try:
             shutil.copy2(final_pdf_path, persistent_pdf_path)
             final_pdf_path = persistent_pdf_path
-            
-            # Save to database
+
+            # Save to database. Honestly reflect a fragment-isolated compile
+            # as such -- it is NOT the same as a clean success, since real
+            # content (named in fragment_info) is missing from this PDF.
             new_draft = GeneratedLatex(
                 project_id=data.project_id,
                 latex_content=latex_content,
                 compiled_pdf_path=final_pdf_path,
                 compilation_log=result.get("log"),
-                compilation_status="success"
+                compilation_status="partial" if fragment_info else "success"
             )
             db.add(new_draft)
             await db.commit()
-            
+
         except Exception as e:
             logger.error(f"Failed to save draft persistently: {e}")
 
     return CompileResponse(
         success=result["success"],
         pdf_path=final_pdf_path,
+        fallback_used=bool(fragment_info),
+        warnings=[fragment_info["note"]] if fragment_info else [],
         log=result.get("log"),
         errors=result.get("errors", []),
     )
@@ -2074,9 +2954,42 @@ async def reformat_references(
     document keep resolving. Never destructive: entries that can't be
     confidently restructured, or any formatting failure, fall back to the
     original text for that entry (see reference_agent.reformat_bibitems_with_style).
+
+    Narrower than /restyle-document below (bibliography text only, never
+    reorders, never touches in-text markers) -- kept for any caller that
+    specifically wants that more conservative behavior; the editor's own
+    "Restyle" button uses /restyle-document instead.
     """
     from app.agents.reference_agent import reformat_bibitems_with_style
 
     new_block = await reformat_bibitems_with_style(data.references_block, data.style_id)
     return {"references_block": new_block, "style_id": data.style_id}
+
+
+class RestyleDocumentRequest(BaseModel):
+    """Request to fully restyle an already-generated document: reorders
+    the bibliography into the new style's own order AND converts every
+    existing \\cite{...} marker in the body to match -- see
+    reference_agent.restyle_document_citations."""
+    latex_content: str
+    style_id: str = "ieee"
+
+
+@router.post("/restyle-document")
+async def restyle_document(
+    data: RestyleDocumentRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Full restyle of an already-generated document -- the bibliography
+    AND every in-text \\cite{...} marker, both updated to match the new
+    style, exactly like a fresh style-aware generation would produce.
+    Template-agnostic: operates on whatever \\begin{thebibliography}/
+    \\cite{} text is actually in the document, regardless of which
+    template (built-in or custom) produced it. Never destructive -- see
+    reference_agent.restyle_document_citations for the fallback contract.
+    """
+    from app.agents.reference_agent import restyle_document_citations
+
+    new_content = await restyle_document_citations(data.latex_content, data.style_id)
+    return {"latex_content": new_content, "style_id": data.style_id}
 

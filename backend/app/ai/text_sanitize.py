@@ -31,6 +31,36 @@ _META_LINE_RE = re.compile(
 )
 _DIVIDER_LINE_RE = re.compile(r"^\s*(?:-{2,}|—+|\*{3,})\s*$")
 
+# Reasoning models (deepseek-r1 and similar, via Ollama) emit their
+# chain-of-thought as literal <think>...</think> text inside the response
+# content -- nothing upstream separates it out. Directly observed reaching
+# a compiled document: a reasoning model's raw internal monologue (natural-
+# language prose, sometimes using braces for set/math notation) landing
+# verbatim inside \author{...}, crashing LaTeX with "Runaway argument...
+# File ended while scanning... Emergency stop." A COMPLETE <think>...</think>
+# block is discarded outright -- it is never the real answer, regardless of
+# what it contains. An UNCLOSED one (the model hit max_tokens while still
+# "thinking," so the real answer was never reached at all) has everything
+# from <think> onward dropped too, rather than risk keeping an unfinished
+# reasoning fragment: there is no reliable "real content" to recover past
+# an unclosed think tag, and stripping it isn't a loss -- see
+# app.ai.template_agents._model_tier_budget for the actual fix (give a
+# reasoning model enough budget to finish thinking AND answer), which this
+# only backstops for whatever still slips through.
+_THINK_BLOCK_RE = re.compile(r'<think>.*?</think>', re.DOTALL | re.IGNORECASE)
+_UNCLOSED_THINK_RE = re.compile(r'<think>.*', re.DOTALL | re.IGNORECASE)
+
+
+def strip_think_blocks(text: str) -> str:
+    """Remove reasoning-model <think>...</think> chain-of-thought text --
+    complete blocks entirely, and everything from an unclosed <think>
+    onward (a response truncated mid-thought, before any real answer)."""
+    if not text:
+        return text
+    text = _THINK_BLOCK_RE.sub('', text)
+    text = _UNCLOSED_THINK_RE.sub('', text)
+    return text
+
 
 def _is_skippable(line: str) -> bool:
     return line.strip() == "" or bool(_META_LINE_RE.match(line)) or bool(_DIVIDER_LINE_RE.match(line))
@@ -72,6 +102,7 @@ def clean_llm_latex_response(text: str) -> str:
     ```\\n...\\n```" even though the fence isn't the first line."""
     if not text:
         return ""
+    text = strip_think_blocks(text)
     text = strip_conversational_filler(text)
     text = strip_code_fences(text)
     return text.strip()

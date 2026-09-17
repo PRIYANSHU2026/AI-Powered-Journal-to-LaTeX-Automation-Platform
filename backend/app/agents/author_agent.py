@@ -117,6 +117,55 @@ Format:
             
         return "\n".join(author_blocks) + "\n\n" + "\n".join(affil_blocks)
         
+    def format_acm(self, authors: list[dict]) -> str:
+        """Format structured authors into ACM acmart blocks.
+
+        acmart requires exactly ONE author per \\author macro. Handing it a
+        comma-joined list (what the generic fallback produced) raises
+        "Class acmart Warning: Do not put several authors in the same
+        \\author macro!" and leaves the class's author machinery iterating
+        over a malformed list -- which is what turns into the runaway
+        "File ended while scanning use of \\next" further down the compile.
+
+        Each author's \\orcid / \\affiliation / \\email must follow its own
+        \\author, and the institution belongs inside \\affiliation.
+        """
+        if not authors:
+            return "\\author{Unknown Author}\n\\affiliation{%\n  \\institution{Unknown}\n}"
+
+        blocks = []
+        for a in authors:
+            name = self._escape(a.get("name", "")) or "Unknown Author"
+            affil = self._escape(a.get("affiliation", ""))
+            email = self._escape(a.get("email", ""))
+            orcid = self._escape(a.get("orcid", ""))
+
+            block = [f"\\author{{{name}}}"]
+            if orcid:
+                block.append(f"\\orcid{{{orcid}}}")
+
+            # acmart hard-errors with "No country present for an affiliation"
+            # unless \country is given. Extracted affiliations are normally
+            # "<institution>, <city>, <country>", so take the trailing
+            # segment rather than inventing a country -- an empty \country{}
+            # satisfies the class without asserting anything false.
+            parts = [p.strip() for p in affil.split(",") if p.strip()]
+            if len(parts) >= 2:
+                institution, country = ", ".join(parts[:-1]), parts[-1]
+            else:
+                institution, country = (affil or "Unaffiliated"), ""
+            block.append(
+                "\\affiliation{%\n"
+                f"  \\institution{{{institution}}}\n"
+                f"  \\country{{{country}}}\n"
+                "}"
+            )
+            if email:
+                block.append(f"\\email{{{email}}}")
+            blocks.append("\n".join(block))
+
+        return "\n\n".join(blocks)
+
     def _escape(self, text: str) -> str:
         if not text:
             return ""
