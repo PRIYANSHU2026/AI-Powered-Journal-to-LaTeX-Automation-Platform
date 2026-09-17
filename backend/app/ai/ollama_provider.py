@@ -36,6 +36,28 @@ def _is_stuck_repeating(text: str, min_period: int = 24, max_period: int = 2000)
     return False
 
 
+def _request_timeout(max_tokens: int) -> float:
+    """HTTP timeout scaled to how many tokens we actually asked for.
+
+    A flat 120s was fine when every call asked for a few hundred tokens,
+    but a reasoning model (deepseek-r1 and similar) asked for 8000 is
+    generating for minutes on typical local hardware -- at a realistic
+    15-30 tok/s that is 260-530s, so the request was being killed
+    mid-generation every time. Directly observed: a real run where
+    sections 3, 5 and 7 each showed exactly 60 two-second progress ticks
+    (= 120s) and then silently fell back to raw unformatted text, while
+    the shorter sections 4 and 6 finished normally. The per-section
+    fallback made it look like nothing was wrong -- the log just never
+    printed a checkmark for those sections.
+
+    Budgets 10s per 100 requested tokens (a deliberately pessimistic
+    ~10 tok/s), floored at the previous 120s so nothing gets FASTER than
+    it used to be, and capped at 15 minutes so a genuinely stuck model
+    still gives up rather than hanging the whole generation forever.
+    """
+    return max(120.0, min(900.0, max_tokens * 0.1))
+
+
 class OllamaProvider(LLMProvider):
     """Ollama-based LLM provider for local model inference."""
 
@@ -77,7 +99,7 @@ class OllamaProvider(LLMProvider):
         messages.append({"role": "user", "content": prompt})
 
         try:
-            async with httpx.AsyncClient(timeout=120.0) as client:
+            async with httpx.AsyncClient(timeout=_request_timeout(max_tokens)) as client:
                 response = await client.post(
                     f"{self.base_url}/api/chat",
                     json={
@@ -130,7 +152,7 @@ class OllamaProvider(LLMProvider):
         last_check_len = 0
 
         try:
-            async with httpx.AsyncClient(timeout=120.0) as client:
+            async with httpx.AsyncClient(timeout=_request_timeout(max_tokens)) as client:
                 async with client.stream(
                     "POST",
                     f"{self.base_url}/api/chat",

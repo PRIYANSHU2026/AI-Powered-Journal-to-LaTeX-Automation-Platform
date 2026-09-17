@@ -1,7 +1,13 @@
 """Springer journal template configuration."""
 
 SPRINGER_CONFIG = {
-    "name": "Springer Nature",
+    # Kept aligned with the name already used by the long-standing seeded
+    # DB row ("Springer Journal") so the name-based dedup in
+    # app.main._seed_templates matches it instead of inserting a second,
+    # separate built-in -- this config's own sn-jnl-based documentclass
+    # is not available in Tectonic's bundled class list, so it must never
+    # be freshly inserted as a working built-in.
+    "name": "Springer Journal",
     "journal_type": "springer",
     "publisher": "Springer Nature",
     "documentclass": r"\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}",

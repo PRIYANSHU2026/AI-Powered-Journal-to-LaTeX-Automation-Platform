@@ -150,6 +150,94 @@ _HIGH_CONFIDENCE_BOILERPLATE_MARKERS = (
 )
 
 
+_ENV_DELIMITER_RE = re.compile(r"\\(?:begin|end)\{")
+
+
+def _sub_outside_comments(pattern: str, repl: str, text: str, flags: int = 0) -> tuple[str, int]:
+    """Like re.subn, but a match is only replaced when it starts OUTSIDE a
+    '%' comment. This codebase's OWN explanatory comments routinely quote
+    the exact LaTeX command pattern they're documenting (e.g. this
+    function's own callers explain "\\bibliographystyle{unsrtnat}
+    \\bibliography{references}" in prose) -- an unguarded regex matches
+    that quoted text too, confirmed directly, corrupting the comment and
+    leaving a dangling sentence fragment behind. Comment-blind text search
+    against LaTeX source is unsafe in general, not just for this one case.
+    """
+    masked = _mask_comments(text)
+    count = 0
+
+    def _repl(m):
+        nonlocal count
+        # A match that falls (even partly) inside a comment has different
+        # text at that span in the masked copy (comments are blanked out
+        # there) than in the original -- a match entirely in real code is
+        # identical in both, since masking never touches non-comment text.
+        if masked[m.start():m.end()] != text[m.start():m.end()]:
+            return m.group(0)  # inside a comment -- leave untouched
+        count += 1
+        return repl
+    result = re.sub(pattern, _repl, text, flags=flags)
+    return result, count
+
+
+_VERBATIM_ENVS = ("verbatim*", "verbatim", "lstlisting")
+
+
+def _mask_comments(text: str) -> str:
+    """Blank out '%' comments AND the CONTENT of verbatim-like environments
+    (verbatim, lstlisting), preserving length/offsets, so a search for a
+    real structural token (like \\begin{document} or \\bibliography{}) never
+    matches one that's only mentioned as prose or shown as literal example
+    text. An escaped \\% is not a comment start. \\begin{verbatim}/
+    \\end{verbatim} themselves are left visible (unmasked) -- only what's
+    between them is blanked -- since those tags are real structure other
+    logic legitimately needs to see. Offsets computed against this masked
+    text are valid indices into the ORIGINAL text, since length is
+    preserved character-for-character.
+
+    A publisher template's own documentation routinely shows a LITERAL
+    "\\begin{abstract}"/"\\bibliography{}"/"\\section{}" as example text
+    inside \\begin{verbatim} (confirmed directly, interact's own sample
+    does this extensively) -- unmasked, that example text is
+    indistinguishable from the real thing to a plain string/regex search.
+    """
+    out = list(text)
+    i, n, in_comment = 0, len(text), False
+    while i < n:
+        ch = text[i]
+        if in_comment:
+            if ch == "\n":
+                in_comment = False
+            else:
+                out[i] = " "
+            i += 1
+            continue
+        if ch == "\\":
+            for _env in _VERBATIM_ENVS:
+                _tag = f"\\begin{{{_env}}}"
+                if text.startswith(_tag, i):
+                    _content_start = i + len(_tag)
+                    _end_tag = f"\\end{{{_env}}}"
+                    _content_end = text.find(_end_tag, _content_start)
+                    if _content_end == -1:
+                        _content_end = n
+                    for j in range(_content_start, _content_end):
+                        if out[j] != "\n":
+                            out[j] = " "
+                    i = _content_end
+                    break
+            else:
+                # A lone trailing backslash (no char to escape) must still
+                # advance i, or this loop never terminates.
+                i += 2 if i + 1 < n else 1
+            continue
+        if ch == "%":
+            in_comment = True
+            out[i] = " "
+        i += 1
+    return "".join(out)
+
+
 def _strip_template_boilerplate(text: str) -> str:
     """Drop paragraphs that are a publisher's OWN leftover template
     instructions (e.g. IEEE's well-known "template text... must be removed
@@ -176,13 +264,52 @@ def _strip_template_boilerplate(text: str) -> str:
     kept = []
     for para in paragraphs:
         lower = para.lower()
-        if any(marker in lower for marker in _HIGH_CONFIDENCE_BOILERPLATE_MARKERS):
+        is_boilerplate = (
+            any(marker in lower for marker in _HIGH_CONFIDENCE_BOILERPLATE_MARKERS)
+            or sum(1 for m in _TEMPLATE_BOILERPLATE_MARKERS if m in lower) >= 2
+        )
+        if not is_boilerplate:
+            kept.append(para)
             continue
-        hits = sum(1 for marker in _TEMPLATE_BOILERPLATE_MARKERS if marker in lower)
-        if hits >= 2:
+
+        # This function removes PROSE. A paragraph is split on blank lines,
+        # so a publisher's reminder sentence can share one with a structural
+        # command -- deleting it then strands the other half of an
+        # environment. Directly reproduced: ACM's CCSXML block, whose
+        # closing \end{CCSXML} sat in the same paragraph as "This template
+        # provides authors with sample text only", left \begin{CCSXML} open.
+        # comment.sty (which implements CCSXML, acks, printonly, ...) then
+        # scans to end of file for its terminator and dies with
+        # "Runaway argument? / File ended while scanning use of \next /
+        # Emergency stop / No pages of output".
+        # Template structure is read-only here: keep any paragraph carrying
+        # one. Leaving a stray sentence of boilerplate in the PDF is a far
+        # smaller failure than producing no PDF at all.
+        if _ENV_DELIMITER_RE.search(para):
+            kept.append(para)
             continue
-        kept.append(para)
-    return "\n\n".join(kept)
+
+    result = "\n\n".join(kept)
+
+    # Belt and braces: whatever the marker rules do, this function must never
+    # change the document's environment structure. If the tallies moved, the
+    # strip is unsafe for this document -- keep the original prose rather
+    # than emit LaTeX that cannot compile.
+    if _env_tally(result) != _env_tally(text):
+        logger.warning(
+            "Boilerplate strip would have unbalanced an environment; keeping "
+            "the original body instead."
+        )
+        return text
+    return result
+
+
+def _env_tally(text: str) -> dict:
+    """Count \\begin{env}/\\end{env} per environment name."""
+    tally: dict = {}
+    for kind, env in re.findall(r"\\(begin|end)\{(\w+\*?)\}", text or ""):
+        tally[env] = tally.get(env, 0) + (1 if kind == "begin" else -1)
+    return tally
 
 
 def _strip_latex_wrappers(text: str) -> str:
@@ -210,13 +337,64 @@ def _strip_latex_wrappers(text: str) -> str:
     text = re.sub(r'\\begin\{IEEEkeywords\}', '', text)
     text = re.sub(r'\\end\{IEEEkeywords\}', '', text)
 
-    # Remove \section{...} tags that the AI hallucinates, as we inject our own
-    text = re.sub(r'\\section\{[^\}]*\}', '', text)
+    # Remove \section{...} tags that the AI hallucinates, as we inject our own.
+    # The starred form has to go too. It used to be missed here while
+    # _first_top_level_section (which decides where the generated body is
+    # spliced into a raw template) DOES recognise \section*{...} -- so a
+    # \section*{} the model emitted inside the ABSTRACT became the template's
+    # apparent body boundary, and the splice then overwrote everything from
+    # the middle of the abstract through \end{abstract}, the highlights,
+    # the keywords and \end{frontmatter}. Confirmed directly on
+    # elsarticle-template-harv and the Radiation Physics template: two thirds
+    # of the abstract vanished and the paper failed with "Not in outer par
+    # mode" on its first heading.
+    #
+    # Brace-MATCHED, not [^}]*: a heading whose text carries its own markup
+    # (\section{\textbf{The Mesa Framework}}, which is exactly what a small
+    # model emits) stops the character-class version at the INNER '}', so the
+    # command disappeared but its outer '}' stayed behind as a stray \} in
+    # the middle of the abstract.
+    text = _remove_command_with_arg(text, ("section",))
 
     text = _strip_template_boilerplate(text)
 
     # Strip any leading/trailing whitespace that might be left over
     return text.strip()
+
+
+
+def _remove_command_with_arg(text: str, names: tuple) -> str:
+    """Delete `\\name{...}` / `\\name*{...}` and its BALANCED brace group.
+
+    A plain `\\name\\{[^}]*\\}` regex cannot express brace matching, so it
+    truncates at the first '}' of a nested argument and strands the rest.
+    """
+    if not text:
+        return text
+    pattern = re.compile(r'\\(?:' + '|'.join(names) + r')\*?\s*\{')
+    while True:
+        m = pattern.search(text)
+        if not m:
+            return text
+        depth, i, n = 1, m.end(), len(text)
+        while i < n and depth:
+            ch = text[i]
+            if ch == '\\':
+                i += 2
+                continue
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+            i += 1
+        if depth:
+            # Never closed -- a section command truncated by a token limit.
+            # Drop only the command token and its dangling '{' (which removes
+            # the unmatched brace too); deleting through end-of-text instead
+            # would throw away every remaining word of a real section just
+            # because the model ran out of budget mid-heading.
+            return text[:m.start()] + text[m.end():]
+        text = text[:m.start()] + text[i:]
 
 
 def _strip_float_environments(text: str) -> str:
@@ -237,6 +415,20 @@ def _strip_float_environments(text: str) -> str:
         text = re.sub(rf'\\begin\{{{env}\}}.*?\\end\{{{env}\}}', '', text, flags=re.DOTALL)
         text = re.sub(rf'\\begin\{{{env}\}}(\[[^\]]*\])?', '', text)
         text = re.sub(rf'\\end\{{{env}\}}', '', text)
+
+    # Cross-reference anchors are equally illegitimate here, and fail in a
+    # much less obvious way. Front-matter text is plain prose as far as this
+    # pipeline is concerned, so it goes through _escape_latex -- which
+    # rightly escapes '_' to '\_' in prose, but a \label KEY is not prose.
+    # "\label{sec:mesa_framework}" therefore reached the document as
+    # "\label{sec:mesa\_framework}", LaTeX wrote that into main.aux, and
+    # reading the .aux back expanded it inside \csname...\endcsname:
+    # "Missing \endcsname inserted" / "Extra \endcsname", three times over,
+    # on a paper that otherwise rendered fine. Confirmed on the Sn Article
+    # template, whose model-written abstract carried three of them.
+    # \ref/\pageref go too: with their targets removed they would only
+    # typeset "??".
+    text = _remove_command_with_arg(text, ("label", "ref", "pageref", "autoref", "eqref"))
     return text.strip()
 
 
@@ -269,14 +461,42 @@ def _first_top_level_section(text: str) -> int:
     moves back to the START of the outermost enclosing \\if, removing the
     conditional whole -- the generated body supplies its own headings, so
     nothing is lost and nothing is left dangling.
+
+    A third trap, and the one that actually destroyed documents: the cut must
+    also be outside every ENVIRONMENT. Everything from this index up to the
+    bibliography is replaced by the generated body, so a \\section matched
+    while \\begin{abstract} (or \\begin{frontmatter}) is still open takes
+    that environment's \\end with it -- the paper then has an abstract that
+    never closes and LaTeX rejects the first real heading with "Not in outer
+    par mode". Confirmed on two elsarticle-family templates, where a
+    model-emitted \\section*{} inside the abstract was the match. Returning
+    -1 when no environment-free \\section exists is safe: the caller falls
+    back to inserting the body just before the bibliography, which leaves the
+    template's own structure completely intact.
     """
     depth = 0
+    env_depth = 0
     if_stack: list[int] = []
     i = 0
     n = len(text)
     while i < n:
         ch = text[i]
         if ch == '\\':
+            # A publisher template's own documentation routinely shows a
+            # LITERAL "\section{...}" as EXAMPLE TEXT inside \begin{verbatim}
+            # (interact's own sample does this extensively) -- content in
+            # there is inert as far as LaTeX is concerned, never a real
+            # command, so this scanner must skip straight to the matching
+            # \end{verbatim} rather than treating that example as a genuine
+            # section boundary. Confirmed directly: not skipping it produced
+            # a cut point inside the verbatim block, corrupting
+            # \begin{document}/\end{verbatim} pairing in the spliced output.
+            _verb_m = re.match(r'\\begin\{(verbatim\*?|lstlisting)\}', text[i:])
+            if _verb_m:
+                _env = _verb_m.group(1)
+                _end = text.find(f'\\end{{{_env}}}', i + _verb_m.end())
+                i = _end + len(f'\\end{{{_env}}}') if _end != -1 else n
+                continue
             if text.startswith('\\newif', i):
                 i += 6
                 continue
@@ -289,7 +509,14 @@ def _first_top_level_section(text: str) -> int:
                 if_stack.append(i)
                 i += 3
                 continue
-            if depth == 0 and re.match(r'\\section\*?\{', text[i:]):
+            _env_m = re.match(r'\\(begin|end)\{(\w+\*?)\}', text[i:])
+            if _env_m:
+                if _env_m.group(2) != 'document':
+                    env_depth += 1 if _env_m.group(1) == 'begin' else -1
+                    env_depth = max(env_depth, 0)
+                i += _env_m.end()
+                continue
+            if depth == 0 and env_depth == 0 and re.match(r'\\section\*?\{', text[i:]):
                 # Inside a conditional -> back up to the outermost \if so
                 # the whole construct is replaced rather than one branch.
                 return if_stack[0] if if_stack else i
@@ -606,9 +833,67 @@ def _parse_authors_for_ieee(raw_authors: str, sections: list = None, author_elem
     return "\n\\and\n".join(author_blocks)
 
 
+# A person's name never legitimately contains these words, so their
+# presence in a comma-split segment is a strong signal that the comma was
+# separating LIST ITEMS (multiple people), not "Lastname, Firstname" within
+# ONE name.
+_NOT_A_NAME_WORD_RE = re.compile(r"\b(?:and|of|for|the|university|institute|department)\b", re.IGNORECASE)
+
+
+def _names_in_single_author_macro(raw_authors: str) -> list[str] | None:
+    """If `raw_authors` is exactly one \\author{...} macro whose argument
+    contains SEVERAL names, return them split apart. Returns None (or a
+    single-item list) when it can't confidently tell -- callers must treat
+    that as "leave this alone", never as "assume one name and truncate".
+    """
+    m = re.search(r"\\author\{(.*)\}\s*$", raw_authors.strip(), re.DOTALL)
+    if not m:
+        return None
+    arg = m.group(1)
+
+    # \\  and \and are unambiguous: no person's name legitimately contains
+    # either, so splitting on them is always safe.
+    if re.search(r"\\\\|\\and\b", arg):
+        parts = re.split(r"\\\\|\\and\b", arg)
+    elif arg.count(",") >= 1:
+        # A bare comma is ambiguous ("Lastname, Firstname" is one person).
+        # Only treat it as a list separator when EVERY resulting segment
+        # still looks like a plausible standalone name -- short, no
+        # institutional words -- which "Firstname" alone from a real
+        # "Last, First" split would typically fail (single word, no
+        # capitalized surname pattern) far less reliably than this
+        # deliberately conservative check requires.
+        candidate_parts = arg.split(",")
+        if len(candidate_parts) >= 3 and all(
+            1 <= len(p.strip().split()) <= 4 and not _NOT_A_NAME_WORD_RE.search(p)
+            for p in candidate_parts
+        ):
+            parts = candidate_parts
+        else:
+            return None
+    else:
+        return None
+
+    names = [p.strip().strip("{}") for p in parts if p.strip()]
+    return names or None
+
+
 def _parse_authors_generic(raw_authors: str, sections: list = None, author_elements: list = None) -> str:
     """Parse authors for generic templates like Springer sn-jnl."""
-    # If the user or AI provided raw LaTeX author block, use it directly
+    # If the user or AI provided raw LaTeX author block, use it directly --
+    # UNLESS it's a single \author{...} macro with several names crammed
+    # into its one argument (comma- or \\-or-\and-separated). That shape
+    # reaches a class like acmart, which hard-requires one \author{} per
+    # person, as a single macro call and produces "Do not put several
+    # authors in the same \author macro!" -- confirmed directly from
+    # acmart.cls's own \renewcommand\author. Trusting it as-is here is
+    # exactly how an upstream LLM-formatted or otherwise malformed author
+    # string reaches the compiler unrepaired; rebuild it as one \author{}
+    # per name instead of passing the blob through.
+    if "\\author" in raw_authors and raw_authors.count("\\author") == 1:
+        names_in_blob = _names_in_single_author_macro(raw_authors)
+        if names_in_blob and len(names_in_blob) > 1:
+            return "\n".join(f"\\author{{{_escape_latex(n)}}}" for n in names_in_blob)
     if "\\author" in raw_authors:
         sanitized = re.sub(r'^[^\\]*\\author', r'\\author', raw_authors, flags=re.MULTILINE)
         sanitized = re.sub(r'\n\s*\n', '\n', sanitized) # Prevent Paragraph ended before \author was complete
@@ -681,6 +966,12 @@ def _parse_authors_generic(raw_authors: str, sections: list = None, author_eleme
 
 def _parse_authors_standard(raw_authors: str, sections: list = None, author_elements: list = None) -> str:
     """Parse authors for standard LaTeX templates (ACM, Elsevier, Nature)."""
+    # See the identical guard and comment in _parse_authors_generic just
+    # above -- ACM in particular hard-requires one \author{} per person.
+    if "\\author" in raw_authors and raw_authors.count("\\author") == 1:
+        names_in_blob = _names_in_single_author_macro(raw_authors)
+        if names_in_blob and len(names_in_blob) > 1:
+            return "\n".join(f"\\author{{{_escape_latex(n)}}}" for n in names_in_blob)
     if "\\author" in raw_authors:
         sanitized = re.sub(r'^[^\\]*\\author', r'\\author', raw_authors, flags=re.MULTILINE)
         sanitized = re.sub(r'\n\s*\n', '\n', sanitized) # Prevent Paragraph ended before \author was complete
@@ -718,6 +1009,17 @@ def _parse_authors_standard(raw_authors: str, sections: list = None, author_elem
     return f"\\author{{{safe_names}}}"
 
 
+# Keyword lists reach \keywords{...} / \begin{IEEEkeywords} as ONE macro
+# argument. Extracted keyword text routinely arrives wrapped across lines,
+# sometimes with a blank line in the middle -- and a blank line is a \par,
+# which a non-\long macro like acmart's \keywords rejects outright:
+# "Paragraph ended before \keywords was complete" (confirmed directly).
+# Newlines carry no meaning in a comma-separated keyword list, so collapse
+# all whitespace runs to single spaces.
+def _normalize_keywords(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
 def _format_keywords_elsevier(keywords_text: str) -> str:
     """Format keywords for Elsevier with \\sep."""
     parts = re.split(r"[,;]|\s*\\sep\s*", keywords_text)
@@ -747,11 +1049,67 @@ SECTION_HEADING_MAP = {
 }
 
 
+def extract_references_raw(classified: dict) -> str:
+    """The raw references text fill_template would use, extracted
+    independently of fill_template itself -- mirrors fill_template's own
+    sections_by_type reduction (same type-collision tie-break: an empty
+    later "references" section never overwrites an already-populated
+    earlier one), so a caller that needs this text BEFORE calling
+    fill_template (see reference_agent.build_reference_context, used to
+    build a style-aware ReferenceFormattingContext ahead of time) gets
+    byte-identical input to what fill_template would derive on its own.
+    """
+    best = None
+    for sec in classified.get("sections", []):
+        # Case-insensitive: the /compile Validation Gate matches this section
+        # with .lower(), so an exact-match comparison here made a section
+        # typed "References"/"REFERENCES" COUNT toward the extracted total
+        # while staying invisible to the filler -- the gate then reported
+        # content the generated document genuinely didn't have ("Extracted
+        # 22, but generated only 1", the 1 being process_references' single-
+        # blob fallback for a different, unnumbered section).
+        if (sec.get("type") or "").strip().lower() != "references":
+            continue
+        if best is None or not (best.get("content") or "").strip():
+            best = sec
+    return (best.get("content") or "").strip() if best else ""
+
+
+def _build_ref_items_and_body(references_raw: str, body: str, reference_context) -> tuple[str, str]:
+    """Returns (ref_items, body) ready to embed: ref_items goes between
+    \\begin{thebibliography}{N} and \\end{thebibliography}; body has its
+    [1]/[1,2]/[1-3] in-text markers converted to match.
+
+    reference_context is None: byte-identical to what every one of the 7
+    template fillers did inline before this function existed -- plain
+    extraction-order \\bibitem text, \\cite{refN} markers. Used whenever no
+    style-aware ReferenceFormattingContext was built (e.g. a caller that
+    hasn't been updated to build one, or the no-Ollama/smoke-test paths
+    that never do network-dependent work).
+
+    reference_context is set (see reference_agent.build_reference_context):
+    uses its already-sorted, already-style-formatted bibliography block,
+    and converts in-text markers via citation_generator.format_intext_citations
+    (which itself only diverges from plain \\cite{refN} for a non-numeric
+    style -- see that function's docstring).
+    """
+    if reference_context is None:
+        ref_items = reference_agent.process_references(references_raw) if references_raw else ""
+        body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
+        return ref_items, body
+
+    body = citation_generator.format_intext_citations(
+        body, reference_context.num_references, reference_context.styled_refs
+    )
+    return reference_context.bibitems_block, body
+
+
 def fill_template(
     classified: dict,
     template_type: str = "ieee",
     image_filenames: list[str] | None = None,
     custom_template_code: str | None = None,
+    reference_context=None,
 ) -> str:
     """Fill a LaTeX template with classified sections.
 
@@ -762,6 +1120,16 @@ def fill_template(
         custom_template_code: If provided, use this template code instead of the
             built-in one. Must contain {{TITLE}}, {{AUTHORS}}, {{ABSTRACT}},
             {{KEYWORDS}}, {{BODY}}, {{REFERENCES}} placeholders.
+        reference_context: Optional reference_agent.ReferenceFormattingContext
+            (see build_reference_context) for a style-aware, sorted
+            bibliography and matching in-text citations. None (default)
+            keeps today's exact behavior: plain extraction-order
+            \\bibitem/\\cite{refN}. Deliberately a plain object, not
+            awaited here -- fill_template stays fully synchronous; callers
+            that need one build it themselves beforehand (network DOI
+            lookups require awaiting build_reference_context, which this
+            function's own callers -- ai/pipeline.py's fast, no-network
+            smoke-test path included -- must not be forced into).
 
     Returns:
         Complete LaTeX document as a string
@@ -774,9 +1142,16 @@ def fill_template(
     # Build sections lookup. First-non-empty-wins: if two sections ever share
     # a type (e.g. a duplicate/misdetected "abstract"), a later empty one
     # must never silently clobber a real, already-populated one.
+    # Keys are normalised to lowercase because every consumer below looks up
+    # lowercase names ("abstract", "keywords", "references", ...), while the
+    # classifiers can emit a capitalised type. Keying on the raw string meant
+    # a section typed "References" was filed under "References" and the
+    # .get("references") lookup missed it entirely -- the section's content
+    # was silently dropped from the generated document while still being
+    # counted as extracted by the /compile Validation Gate.
     sections_by_type = {}
     for sec in sections:
-        t = sec["type"]
+        t = (sec.get("type") or "other").strip().lower()
         existing = sections_by_type.get(t)
         if existing is None or not (existing.get("content") or "").strip():
             sections_by_type[t] = sec
@@ -802,6 +1177,24 @@ def fill_template(
     tpl_config = TEMPLATE_MAP.get(template_type, IEEE_CONFIG)
     template_code = tpl_config.get("template_code", "")
 
+    # TEMPLATE_MAP only holds the five generic family configs. Any other
+    # template_type (a row id, or a built-in slug like "acm_manuscript" /
+    # "ieee_photonics" / "gstarticle") is expected to arrive WITH its own
+    # code in custom_template_code. If it doesn't, the .get() default above
+    # quietly hands back IEEE_CONFIG and the user gets an IEEE Conference
+    # paper for whatever journal they picked -- the single most confusing
+    # failure this pipeline has produced, because nothing anywhere said the
+    # selected template had been dropped. Callers are responsible for
+    # loading the row (see template_repo.resolve); log loudly when one
+    # hasn't, so the substitution is never silent again.
+    if not custom_template_code and template_type not in TEMPLATE_MAP:
+        logger.warning(
+            "fill_template: no template code supplied for template_type=%r and it is "
+            "not one of %s -- falling back to the built-in IEEE template. The caller "
+            "should resolve the template row and pass its template_code.",
+            template_type, sorted(TEMPLATE_MAP),
+        )
+
     # If the provided custom template code is exactly the same as the built-in dummy code,
     # fallback to the highly robust python template generators instead of the naive string replacer.
     if custom_template_code and custom_template_code.strip() == template_code.strip():
@@ -810,16 +1203,19 @@ def fill_template(
     if custom_template_code:
         if "{{TITLE}}" in custom_template_code:
             return _fill_with_placeholders(
-                custom_template_code, title, authors, sections, sections_by_type, image_filenames, template_type, author_elements
+                custom_template_code, title, authors, sections, sections_by_type, image_filenames, template_type, author_elements,
+                reference_context=reference_context,
             )
         else:
             return _fill_custom_template_naive(
-                custom_template_code, title, authors, sections, sections_by_type, image_filenames, author_elements
+                custom_template_code, title, authors, sections, sections_by_type, image_filenames, author_elements,
+                reference_context=reference_context,
             )
 
     if template_code and "{{TITLE}}" in template_code:
         return _fill_with_placeholders(
-            template_code, title, authors, sections, sections_by_type, image_filenames, template_type, author_elements
+            template_code, title, authors, sections, sections_by_type, image_filenames, template_type, author_elements,
+            reference_context=reference_context,
         )
 
     # Fallback: legacy per-template Python filler functions
@@ -831,7 +1227,97 @@ def fill_template(
         "nature": _fill_nature,
     }
     filler = fillers.get(template_type, _fill_ieee)
-    return filler(title, authors, sections, sections_by_type, image_filenames, author_elements)
+    return filler(title, authors, sections, sections_by_type, image_filenames, author_elements, reference_context=reference_context)
+
+
+# Author markup is document-class specific. Matched against the lowercased
+# \documentclass name of the template actually being filled.
+_SPRINGER_AUTHOR_CLASSES = ("sn-jnl", "svjour", "llncs")
+_IEEE_AUTHOR_CLASSES = ("ieeetran", "ieeephot")
+
+
+def _authors_for_template(
+    template_code: str, raw_authors: str, sections: list = None, author_elements: list = None
+) -> str:
+    """Build the author block in the markup the template's OWN class accepts.
+
+    _parse_authors_generic emits Springer sn-jnl markup (\\author*[n]{\\fnm{}},
+    \\affil[n]{\\orgname{}}), and it used to be what every raw/custom template
+    got regardless of class. Those macros exist only in sn-jnl: feeding them
+    to any other class produces "Undefined control sequence" on \\fnm and,
+    because the stray \\author* starts typesetting in the preamble, a
+    following "Missing \\begin{document}" -- which aborts the run before an
+    .aux is written, so the BibTeX pass then fails with the bare "failed to
+    open input file main.aux" and no TeX error is ever surfaced. Confirmed
+    directly on a Global Science Today draft, whose front matter came out as
+    \\author*[1]{\\fnm{...}}.
+
+    The smoke tests never caught this because their synthetic document has no
+    author elements, so the sn-jnl branch was unreachable there -- only real
+    extracted documents, which do have them, ever hit it.
+    """
+    m = re.search(r"\\documentclass(?:\[[^\]]*\])?\{([^}]+)\}", template_code or "")
+    cls = (m.group(1).strip().lower() if m else "")
+    if any(needle in cls for needle in _SPRINGER_AUTHOR_CLASSES):
+        return _parse_authors_generic(raw_authors, sections, author_elements)
+    if any(needle in cls for needle in _IEEE_AUTHOR_CLASSES):
+        block = _parse_authors_for_ieee(raw_authors, sections, author_elements)
+        # _parse_authors_for_ieee returns the INNER markup
+        # (\IEEEauthorblockN{...}\IEEEauthorblockA{...}), because the
+        # placeholder templates wrap it themselves via "\author{{{AUTHORS}}}".
+        # The raw-template path injects this straight into the preamble, so
+        # it has to carry its own \author{} -- a bare \IEEEauthorblockN there
+        # starts typesetting before \begin{document} and fails the run with
+        # "Missing \begin{document}".
+        if "\\author" not in block:
+            block = "\\author{" + block + "}"
+        return block
+    # Everything else (article-derived classes such as gstarticle, the
+    # Revista template, interact, acmart, ...) takes plain LaTeX \author{}.
+    return _parse_authors_standard(raw_authors, sections, author_elements)
+
+
+def _replace_preamble_command_arg(preamble: str, command: str, new_content: str) -> tuple[str, bool]:
+    """Replace the braced argument of a preamble command such as
+    \\abstract{...} or \\keywords{...}, used by journal classes that declare
+    those in the preamble rather than as body environments.
+
+    Returns (text, replaced). Brace-matched rather than regex-matched so a
+    multi-paragraph argument containing its own {...} groups is handled.
+    Occurrences inside comments are skipped -- the templates these classes
+    ship are heavily commented and frequently mention the command in prose.
+    """
+    masked = _mask_comments(preamble)
+    pattern = re.compile(r'\\' + re.escape(command) + r'\s*\{')
+    m = pattern.search(masked)
+    if not m:
+        return preamble, False
+
+    # These classes declare \abstract/\keywords with \newcommand, which is
+    # NOT \long -- a blank line in the argument is a \par and aborts with
+    # "Paragraph ended before \<command> was complete". Single newlines are
+    # harmless, so only the blank lines are collapsed; the text is otherwise
+    # untouched.
+    new_content = re.sub(r'\n\s*\n+', '\n', new_content or '').strip()
+
+    # Walk from the opening brace to its match, honouring nesting and escapes.
+    i = m.end() - 1
+    depth = 0
+    n = len(preamble)
+    while i < n:
+        ch = preamble[i]
+        if ch == '\\':
+            i += 2 if i + 1 < n else 1
+            continue
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if depth == 0:
+                return preamble[:m.end()] + new_content + preamble[i:], True
+        i += 1
+    # Unbalanced braces: leave the template alone rather than corrupt it.
+    return preamble, False
 
 
 def _fill_custom_template_naive(
@@ -842,21 +1328,22 @@ def _fill_custom_template_naive(
     sections_by_type: dict,
     image_filenames: list[str] | None,
     author_elements: list = None,
+    reference_context=None,
 ) -> str:
     """Fallback naive substitution for custom templates lacking placeholders.
     Finds the \\begin{document}...\\end{document} and replaces contents, and manually swaps out \\title and \\author if present.
     """
-    from app.agents.reference_agent import reference_agent
-    
     safe_title = _escape_latex(title)
-    # Generic author block
-    author_block = _parse_authors_generic(authors, sections, author_elements)
+    # Author markup that THIS template's document class actually defines --
+    # see _authors_for_template. Unconditionally emitting sn-jnl's
+    # \author*[n]{\fnm{}} here broke every non-Springer custom template.
+    author_block = _authors_for_template(template_code, authors, sections, author_elements)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
     abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(abstract_raw)))
 
     keywords_raw = sections_by_type.get("keywords", {}).get("content", "")
-    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(keywords_raw)))
+    keywords = _normalize_keywords(_escape_latex(_strip_float_environments(_strip_latex_wrappers(keywords_raw))))
 
     tables = sections_by_type.get("tables", [])
     figures = sections_by_type.get("figures", [])
@@ -864,23 +1351,36 @@ def _fill_custom_template_naive(
     algorithms = [s for s in sections if s["type"] in ["algorithm", "code block"]]
 
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
-    
-    references_raw = sections_by_type.get("references", {}).get("content", "")
-    ref_items = reference_agent.process_references(references_raw) if references_raw else ""
-    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
-    # already-assembled body into real \cite{refN} cross-references to the
-    # \bibitem{refN} keys process_references just assigned (1-indexed, in
-    # extraction order) -- out-of-range markers are left untouched rather
-    # than risk an undefined-reference compile error.
-    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
 
-    # Try to smartly replace content while preserving the custom template's layout
-    doc_match = re.search(r'(.*?\\begin\{document\})(.*?)(\\end\{document\}.*)', template_code, re.DOTALL)
-    
+    references_raw = sections_by_type.get("references", {}).get("content", "")
+    # ref_items goes between \begin{thebibliography}{N} and
+    # \end{thebibliography}; body gets its [1]/[1,2]/[1-3] in-text markers
+    # converted to match -- \cite{refN} for a numeric style, or citeproc's
+    # own rendered text (e.g. "(Smith, 2020)") substituted directly for a
+    # non-numeric one. See _build_ref_items_and_body.
+    ref_items, body = _build_ref_items_and_body(references_raw, body, reference_context)
+
+    # Try to smartly replace content while preserving the custom template's layout.
+    # Split on the FIRST \begin{document}/\end{document} that is NOT inside a
+    # '%' comment. A naive text search for these (as this used to be) matches
+    # the SAME literal phrase the moment a template's own comments mention it
+    # as documentation -- which is common; even this codebase's own
+    # generated compatibility shims explain "\begin{document}" in prose.
+    # Confirmed directly: that phrase inside a comment made this split point
+    # land mid-comment, so `preamble` truncated there and everything meant
+    # to stay in the preamble (the rest of the real shim commands) was
+    # treated as BODY text instead, corrupting the document.
+    _masked_for_split = _mask_comments(template_code)
+    _begin_m = re.search(r'\\begin\{document\}', _masked_for_split)
+    _end_m = None
+    for _end_m in re.finditer(r'\\end\{document\}', _masked_for_split):
+        pass
+    doc_match = bool(_begin_m and _end_m and _end_m.start() >= _begin_m.end())
+
     if doc_match:
-        preamble = doc_match.group(1)
-        original_body = doc_match.group(2)
-        postamble = doc_match.group(3)
+        preamble = template_code[:_begin_m.end()]
+        original_body = template_code[_begin_m.end():_end_m.start()]
+        postamble = template_code[_end_m.start():]
         
         # 1. Inject Title and Authors before \begin{document} to safely override defaults
         if safe_title.strip().startswith("\\title{"):
@@ -888,12 +1388,35 @@ def _fill_custom_template_naive(
         else:
             title_injection = f"\\title{{{safe_title}}}"
             
-        natbib_fix = (
-            "\\makeatletter\n"
-            "\\@ifpackageloaded{natbib}{\\setcitestyle{numbers}}{}\n"
-            "\\makeatother\n"
-        )
-        preamble = preamble.replace("\\begin{document}", f"{natbib_fix}\n{title_injection}\n{author_block}\n\\begin{{document}}")
+        # Forces natbib (if the template happens to load it) into numeric
+        # \cite{} rendering -- needed because linkify_citations always
+        # emits plain \cite{refN}, and natbib's OWN default is author-year
+        # rendering, which would silently turn a numeric \bibitem-numbered
+        # bibliography into mismatched "(ref1)"-style in-text citations.
+        # Only correct when \cite{refN} is actually what's in the body,
+        # though: for a non-numeric reference_context, format_intext_
+        # citations has already substituted real rendered text (no
+        # \cite{} left at all) and _BIBLABEL_SUPPRESSION has already
+        # hidden \bibitem's bracket numbers -- forcing natbib into
+        # "numbers" mode here too fights that: natbib installs its own
+        # bibliography-label machinery for that mode, which can override
+        # or conflict with the \@biblabel redefinition already applied.
+        natbib_fix = ""
+        if reference_context is None or reference_context.is_numeric:
+            natbib_fix = (
+                "\\makeatletter\n"
+                "\\@ifpackageloaded{natbib}{\\setcitestyle{numbers}}{}\n"
+                "\\makeatother\n"
+            )
+        # `preamble` is guaranteed (by construction above) to END with the
+        # one real \begin{document} -- inject right before THAT, via a
+        # slice, not a blind .replace(). A blind replace matches the FIRST
+        # occurrence of the literal text anywhere in `preamble`, including
+        # one that's only mentioned inside an earlier comment, which
+        # inserts the real injection at the wrong spot and leaves the
+        # actual \begin{document} at the end duplicated/dangling.
+        _bod_marker = "\\begin{document}"
+        preamble = preamble[:-len(_bod_marker)] + f"{natbib_fix}\n{title_injection}\n{author_block}\n{_bod_marker}"
         
         # Helper to completely remove a macro and its arguments (handling nested braces)
         def _remove_macro(text: str, macro_name: str) -> str:
@@ -932,23 +1455,68 @@ def _fill_custom_template_naive(
         original_body = _remove_macro(original_body, 'author')
         original_body = _remove_macro(original_body, 'date')
 
-        # 2. Replace Abstract securely
+        # 2. Replace Abstract securely.
+        # Some journal classes (gstarticle, sn-jnl) declare the abstract as a
+        # PREAMBLE COMMAND -- \abstract{...} before \begin{document} -- rather
+        # than as a body environment. For those, \begin{abstract} is not a
+        # valid environment at all: it expands to \abstract, which then grabs
+        # the single next token as its mandatory argument. Injecting an
+        # abstract environment into the body there silently swallowed the
+        # first letter of the real abstract and dumped the rest into the body
+        # as stray prose, while the template's own sample abstract stayed in
+        # the front matter (confirmed directly: a generated Global Science
+        # Today draft opened with "e present a neural surrogate model...").
+        # So rewrite the preamble command's argument when that's the form the
+        # template uses, and only fall back to the body environment otherwise.
         if abstract:
-            abstract_pattern = r'\\begin\{abstract\}(.*?)\\end\{abstract\}'
-            if re.search(abstract_pattern, original_body, re.DOTALL):
-                original_body = re.sub(abstract_pattern, lambda _: f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}", original_body, flags=re.DOTALL)
+            new_preamble, replaced = _replace_preamble_command_arg(preamble, "abstract", abstract)
+            if replaced:
+                preamble = new_preamble
             else:
-                # If no abstract environment, try injecting after maketitle
-                original_body = re.sub(r'(\\maketitle)', lambda m: f"{m.group(1)}\n\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}\n", original_body)
+                abstract_pattern = r'\\begin\{abstract\}(.*?)\\end\{abstract\}'
+                abstract_env = f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}"
+                if re.search(abstract_pattern, original_body, re.DOTALL):
+                    original_body = re.sub(abstract_pattern, lambda _: abstract_env, original_body, flags=re.DOTALL)
+                else:
+                    # If no abstract environment, try injecting after maketitle
+                    original_body, _n_abs = re.subn(
+                        r'(\\maketitle)', lambda m: f"{m.group(1)}\n{abstract_env}\n", original_body
+                    )
+                    if not _n_abs:
+                        # Neither an abstract environment NOR a \maketitle to
+                        # hang it off. A template can legitimately have both:
+                        # the Revista CUCEI template typesets its whole front
+                        # matter, abstract included, as prose inside a
+                        # \twocolumn[...] block. Every replacement path missed,
+                        # so the paper's abstract was silently dropped from the
+                        # generated document entirely (confirmed directly).
+                        # Put it immediately before the first real section so
+                        # it is never lost, even if the placement is plainer
+                        # than the template's own styled front matter.
+                        _first_sec = _first_top_level_section(original_body)
+                        if _first_sec != -1:
+                            original_body = (
+                                original_body[:_first_sec]
+                                + abstract_env + "\n\n"
+                                + original_body[_first_sec:]
+                            )
+                        else:
+                            original_body = abstract_env + "\n\n" + original_body
 
-        # 3. Replace Keywords securely
+        # 3. Replace Keywords securely (same preamble-command case as above --
+        # \keywords{...} is a preamble command in these classes).
         if keywords:
-            kw_pattern = r'\\begin\{keywords\}(.*?)\\end\{keywords\}'
-            if re.search(kw_pattern, original_body, re.DOTALL):
-                original_body = re.sub(kw_pattern, lambda _: f"\\begin{{keywords}}\n{keywords}\n\\end{{keywords}}", original_body, flags=re.DOTALL)
-            elif re.search(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', original_body, re.DOTALL):
-                original_body = re.sub(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', lambda _: f"\\begin{{IEEEkeywords}}\n{keywords}\n\\end{{IEEEkeywords}}", original_body, flags=re.DOTALL)
-                
+            new_preamble, replaced = _replace_preamble_command_arg(preamble, "keywords", keywords)
+            if replaced:
+                preamble = new_preamble
+            else:
+                kw_pattern = r'\\begin\{keywords\}(.*?)\\end\{keywords\}'
+                if re.search(kw_pattern, original_body, re.DOTALL):
+                    original_body = re.sub(kw_pattern, lambda _: f"\\begin{{keywords}}\n{keywords}\n\\end{{keywords}}", original_body, flags=re.DOTALL)
+                elif re.search(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', original_body, re.DOTALL):
+                    original_body = re.sub(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', lambda _: f"\\begin{{IEEEkeywords}}\n{keywords}\n\\end{{IEEEkeywords}}", original_body, flags=re.DOTALL)
+
+
         # 4. Replace Body text (from first section to bibliography).
         # The starting \section{ MUST be one at brace depth 0. Searching for
         # the first \section{ anywhere matched the one NESTED inside
@@ -962,8 +1530,18 @@ def _fill_custom_template_naive(
         # nothing. The compile then "succeeded" with no error but produced
         # "No pages of output"/"document is empty" and no PDF at all.
         start_idx = _first_top_level_section(original_body)
-        bib_match = re.search(r'\\begin\{thebibliography\}|\\bibliographystyle\{|\\bibliography\{', original_body)
-        end_idx = bib_match.start() if bib_match else len(original_body)
+        # Comment-masked search: an unguarded one matches the SAME literal
+        # text the moment a comment mentions it in prose -- confirmed
+        # directly, this function's OWN generated explanatory comments
+        # ("...the instant it sees \bibliography{}, regardless of...")
+        # tripped this, making end_idx land mid-comment and splicing the
+        # real paper's body into the middle of a sentence instead of
+        # before the actual bibliography.
+        _bib_match_masked = re.search(
+            r'\\begin\{thebibliography\}|\\bibliographystyle\{|\\bibliography\{',
+            _mask_comments(original_body),
+        )
+        end_idx = _bib_match_masked.start() if _bib_match_masked else len(original_body)
 
         if start_idx != -1 and start_idx < end_idx:
             # Any \fi whose matching \if sat BEFORE the cut (IEEEtran's
@@ -1024,6 +1602,27 @@ def _fill_custom_template_naive(
         for last_bib_end in re.finditer(r'\\end\{thebibliography\}', original_body):
             pass
 
+        # A template using real BibTeX (\bibliographystyle{}+\bibliography{
+        # name}, no inline thebibliography of its own) has no .bib file this
+        # pipeline can produce -- there is no bibliography DATA file, only
+        # the extracted reference TEXT. Tectonic runs BibTeX automatically
+        # the instant it sees \bibliography{} in the source, regardless of
+        # whether any .bib was ever supplied to compile() -- confirmed
+        # directly: it still invokes BibTeX, which writes a malformed
+        # main.bbl (no matching entries to resolve), and that additionally
+        # coexisting with a real \begin{thebibliography} appended elsewhere
+        # produced "Something's wrong--perhaps a missing \item", no PDF, on
+        # an otherwise perfectly good template. These commands must be
+        # removed, not left alongside the inline block substituted below.
+        original_body, _bibtex_removed = _sub_outside_comments(
+            r'\\bibliographystyle\{[^}]*\}\s*\\bibliography\{[^}]*\}', '', original_body
+        )
+        if not _bibtex_removed:
+            # Handles the (rarer) case of the two commands appearing on
+            # separate, non-adjacent lines rather than back to back.
+            original_body, _ = _sub_outside_comments(r'\\bibliographystyle\{[^}]*\}', '', original_body)
+            original_body, _ = _sub_outside_comments(r'\\bibliography\{[^}]*\}', '', original_body)
+
         if first_bib_begin and last_bib_end:
             span_start, span_end = first_bib_begin.start(), last_bib_end.end()
             if ref_items:
@@ -1040,10 +1639,98 @@ def _fill_custom_template_naive(
         # explanatory paragraph before the first \begin{thebibliography}),
         # plus any other known template reminder text, anywhere in the body.
         original_body = _strip_template_boilerplate(original_body)
-                
+
+        preamble = _ensure_body_packages(preamble, original_body)
+        preamble = _ensure_version_gated_commands(preamble, original_body)
+
         return preamble + "\n" + original_body + postamble
         
     return template_code
+
+
+# Commands this pipeline emits deterministically, and the package each one
+# needs. A built-in template's preamble already loads all of them, but an
+# UPLOADED template only declares what its own sample paper happened to use
+# -- IEEE's bare_adv.tex, for instance, loads nothing but cite. The table
+# agent's \toprule/\bottomrule then hit "Undefined control sequence", which
+# aborts the run with no PDF and a log full of unrelated font warnings.
+_BODY_PACKAGE_REQUIREMENTS = [
+    ("booktabs", r"\\(?:top|mid|bottom)rule\b"),
+    ("graphicx", r"\\includegraphics\b|\\resizebox\b"),
+    ("amsmath", r"\\begin\{(?:align|gather|multline|equation|split)\*?\}"),
+    ("amssymb", r"\\mathbb\b|\\mathfrak\b"),
+    ("multirow", r"\\multirow\b"),
+    ("url", r"\\url\b"),
+]
+
+
+def _ensure_body_packages(preamble: str, body: str) -> str:
+    """Add \\usepackage lines for anything the generated body needs that the
+    template's preamble doesn't already load."""
+    # The "is it already loaded?" test runs against a COMMENT-MASKED copy of
+    # the preamble. Searching the raw text matched a commented-out line just
+    # as happily as a live one -- and IEEE's bare_adv.tex/bare_jrnl_*.tex
+    # ship exactly that, an entire block of "%\usepackage[pdftex]{graphicx}"
+    # guidance. graphicx was therefore judged already present and never
+    # injected, so every \includegraphics the figure agent placed failed with
+    # "Undefined control sequence" (confirmed directly: 59 such errors on one
+    # bare_adv draft).
+    masked_preamble = _mask_comments(preamble)
+    missing = []
+    for pkg, trigger in _BODY_PACKAGE_REQUIREMENTS:
+        if not re.search(trigger, body):
+            continue
+        already = re.search(
+            r"\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{[^}]*\b" + pkg + r"\b[^}]*\}",
+            masked_preamble,
+        )
+        if not already:
+            missing.append(pkg)
+    if not missing:
+        return preamble
+
+    logger.info(f"Injecting packages the custom template omits: {missing}")
+    block = "\n".join(f"\\usepackage{{{p}}}" for p in missing)
+    idx = preamble.rfind("\\begin{document}")
+    if idx == -1:
+        return preamble + "\n" + block + "\n"
+    return preamble[:idx] + block + "\n" + preamble[idx:]
+
+
+# Commands introduced in a NEWER release of a publisher's class than
+# whatever happens to be bundled with the LaTeX engine actually compiling
+# it. Confirmed directly: an official, current ACM sample used
+# \correspondingauthor (a real, valid acmart command -- present in the
+# author's own template, untouched, never something this pipeline wrote),
+# and Tectonic's pinned bundle carries an acmart.cls old enough not to
+# define it -- "Undefined control sequence", no PDF, on a template with
+# nothing wrong with it. The template is the source of truth here, not
+# the engine's bundle, so the fix is a \providecommand guard: it defines
+# the command ONLY if the loaded class hasn't already, so a complete/
+# newer install of the same class is completely unaffected -- this can
+# never override or change real behavior, only fill a genuine gap.
+_VERSION_GATED_COMMAND_FALLBACKS = [
+    (r"\\correspondingauthor\b", "correspondingauthor", ""),
+]
+
+
+def _ensure_version_gated_commands(preamble: str, body: str) -> str:
+    """\\providecommand-guard any command the body uses that a newer class
+    release added but the compiling engine's bundled copy predates."""
+    missing = []
+    for trigger, name, arity in _VERSION_GATED_COMMAND_FALLBACKS:
+        if re.search(trigger, body) and f"\\newcommand{{\\{name}}}" not in preamble \
+                and f"\\def\\{name}" not in preamble:
+            missing.append((name, arity))
+    if not missing:
+        return preamble
+
+    logger.info(f"Guarding version-gated commands the loaded class may predate: {[n for n, _ in missing]}")
+    block = "\n".join(f"\\providecommand{{\\{n}}}{arity}{{}}" for n, arity in missing)
+    idx = preamble.rfind("\\begin{document}")
+    if idx == -1:
+        return preamble + "\n" + block + "\n"
+    return preamble[:idx] + block + "\n" + preamble[idx:]
 
 
 def _replace_placeholder(text: str, name: str, value: str) -> str:
@@ -1074,6 +1761,7 @@ def _fill_with_placeholders(
     image_filenames: list[str] | None,
     template_type: str = "ieee",
     author_elements: list = None,
+    reference_context=None,
 ) -> str:
     """Fill a template that uses {{PLACEHOLDER}} syntax."""
 
@@ -1088,7 +1776,7 @@ def _fill_with_placeholders(
     abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(abstract_raw)))
 
     keywords_raw = sections_by_type.get("keywords", {}).get("content", "")
-    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(keywords_raw)))
+    keywords = _normalize_keywords(_escape_latex(_strip_float_environments(_strip_latex_wrappers(keywords_raw))))
 
     # 2. Extract Document JSON Metadata
     # We now have access to rich structural components extracted by Phase 1 PyMuPDF
@@ -1110,13 +1798,7 @@ def _fill_with_placeholders(
 
     # 4. Extract and Format References via Reference Agent
     references_raw = sections_by_type.get("references", {}).get("content", "")
-    ref_items = reference_agent.process_references(references_raw) if references_raw else ""
-    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
-    # already-assembled body into real \cite{refN} cross-references to the
-    # \bibitem{refN} keys process_references just assigned (1-indexed, in
-    # extraction order) -- out-of-range markers are left untouched rather
-    # than risk an undefined-reference compile error.
-    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
+    ref_items, body = _build_ref_items_and_body(references_raw, body, reference_context)
 
     result = template_code
     result = _replace_placeholder(result, "TITLE", safe_title)
@@ -1132,7 +1814,111 @@ def _fill_with_placeholders(
     else:
         result = _replace_placeholder(result, "REFERENCES", ref_items)
 
+    # A placeholder template is just as likely to omit booktabs/graphicx as a
+    # raw one -- split the document at \begin{document} so only its preamble
+    # is considered "already loaded" and only that half gets the additions.
+    _split = result.find("\\begin{document}")
+    if _split != -1:
+        _pre = result[:_split + len("\\begin{document}")]
+        _body_half = result[_split:]
+        _pre = _ensure_body_packages(_pre, _body_half)
+        _pre = _ensure_version_gated_commands(_pre, _body_half)
+
+        # Same natbib guard the raw-template path applies. A built-in
+        # template can load natbib and pick an author-year bibliography
+        # style (Nature ships \usepackage{natbib} with
+        # \bibliographystyle{naturemag}), but the bibliography assembled
+        # here is numeric \bibitem{refN} with no author-year labels --
+        # natbib then aborts with "Bibliography not compatible with
+        # author-year citations" (confirmed directly). Forcing numeric mode
+        # matches what is actually being emitted. Skipped for a non-numeric
+        # reference_context, where real rendered citation text is already in
+        # place and natbib's numeric label machinery would fight it.
+        if reference_context is None or reference_context.is_numeric:
+            _bod = "\\begin{document}"
+            _pre = _pre[:-len(_bod)] + (
+                "\\makeatletter\n"
+                "\\@ifpackageloaded{natbib}{\\setcitestyle{numbers}}{}\n"
+                "\\makeatother\n"
+            ) + _bod
+
+        result = _pre + result[_split + len("\\begin{document}"):]
+
     return result
+
+
+# Canonical stage order for reordering TOP-LEVEL sections only (see
+# _reorder_top_level_sections). "other" and "methodology" intentionally
+# share a rank: an unrecognized custom-named heading (section_classifier's
+# fallback type) is usually a paper's own core-method content sitting
+# right alongside its Methodology section, not something safely guessable
+# into a more specific slot -- equal rank means a stable sort keeps both
+# in their original relative order as one block, rather than guessing
+# which of two same-tier sections should lead.
+_TOP_LEVEL_CANONICAL_ORDER = {
+    "introduction": 0,
+    "literature_review": 1,
+    "other": 2,
+    "methodology": 2,
+    "experimental_setup": 3,
+    "results": 4,
+    "discussion": 5,
+    "future_work": 6,
+    "conclusion": 7,
+}
+
+
+def _reorder_top_level_sections(body_sections: list[tuple[dict, set]]) -> list[tuple[dict, set]]:
+    """Reorder whole top-level sections into the standard research-paper
+    sequence (Introduction -> Literature Review -> Methodology/other ->
+    Experimental Setup -> Results -> Discussion -> Future Work ->
+    Conclusion) WITHOUT touching the relative order of subsections within
+    each one -- every subsection stays immediately after its own parent
+    heading, exactly where it was.
+
+    A source document's own numbering is sometimes genuinely
+    inconsistent (a real example from this pipeline: "5. Final Model
+    Architecture" -> "5. Methodology" -> ... -> "6. Results" -> "5.7
+    Limitations" appearing AFTER section 6) or gets extracted out of
+    sequence, and this pipeline previously had NO ordering logic at all --
+    body sections rendered in pure extraction order, faithfully
+    reproducing whatever inconsistency was in the source or the parser.
+
+    This deliberately only reorders at the granularity the classifier can
+    actually be trusted at (a top-level heading's own type). Subsections
+    are never moved independently: a subsection's classified type can
+    legitimately differ from its parent's (e.g. a "Findings:" bullet
+    inside a Methodology section, tagged `results`), and moving it out
+    from under its own heading on the strength of that type would corrupt
+    structure instead of fixing it. Preserving the author's original
+    ordering was an explicit prior requirement; this only touches the one
+    part of it that was producing genuinely broken-looking output
+    (top-level sections landing out of sequence), and leaves everything
+    else -- subsection order, paragraph order, media placement -- exactly
+    as extracted.
+    """
+    if not body_sections:
+        return body_sections
+
+    groups: list[list[tuple[dict, set]]] = []
+    for item in body_sections:
+        level = item[0].get("level") or 1
+        if level == 1 or not groups:
+            groups.append([item])
+        else:
+            groups[-1].append(item)
+
+    def _group_rank(group: list[tuple[dict, set]]) -> int:
+        head_type = (group[0][0].get("type") or "other").lower()
+        return _TOP_LEVEL_CANONICAL_ORDER.get(head_type, _TOP_LEVEL_CANONICAL_ORDER["other"])
+
+    # sorted()/list.sort() are stable in Python: groups with equal rank
+    # (including every group whose heading type isn't in the canonical map
+    # at all) keep their original relative order rather than being
+    # shuffled arbitrarily.
+    groups.sort(key=_group_rank)
+
+    return [item for group in groups for item in group]
 
 
 def _build_body_sections(sections: list, sections_by_type: dict, image_filenames: list[str] | None, tables: list = None, figures: list = None, equations: list = None, algorithms: list = None, starred: bool = False) -> str:
@@ -1175,6 +1961,11 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
             continue
         page_range = sec.get("page_range", [])
         body_sections.append((sec, set(page_range) if page_range else set()))
+
+    # Fix top-level sections that come out of standard research-paper
+    # order (e.g. Conclusion-typed content landing before Results) without
+    # disturbing subsection order -- see _reorder_top_level_sections.
+    body_sections = _reorder_top_level_sections(body_sections)
 
     has_any_pages = any(pages for sec, pages in body_sections)
 
@@ -1451,9 +2242,9 @@ def _build_body_sections(sections: list, sections_by_type: dict, image_filenames
     return "\n".join(body_parts)
 
 
-def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
+def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, author_elements=None, reference_context=None):
     abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
-    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
+    keywords = _normalize_keywords(_escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))))
     references = sections_by_type.get("references", {}).get("content", "")
 
     tables = sections_by_type.get("tables", [])
@@ -1464,13 +2255,7 @@ def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, auth
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
     
     author_block = _parse_authors_for_ieee(authors, sections, author_elements)
-    ref_items = reference_agent.process_references(references) if references else ""
-    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
-    # already-assembled body into real \cite{refN} cross-references to the
-    # \bibitem{refN} keys process_references just assigned (1-indexed, in
-    # extraction order) -- out-of-range markers are left untouched rather
-    # than risk an undefined-reference compile error.
-    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
+    ref_items, body = _build_ref_items_and_body(references, body, reference_context)
     safe_title = _escape_latex(title)
 
     return f"""\\documentclass[conference]{{IEEEtran}}
@@ -1510,9 +2295,9 @@ def _fill_ieee(title, authors, sections, sections_by_type, image_filenames, auth
 """
 
 
-def _fill_springer(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
+def _fill_springer(title, authors, sections, sections_by_type, image_filenames, author_elements=None, reference_context=None):
     abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
-    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
+    keywords = _normalize_keywords(_escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
@@ -1522,13 +2307,7 @@ def _fill_springer(title, authors, sections, sections_by_type, image_filenames, 
     
     kw_formatted = _format_keywords_springer(keywords) if keywords else ""
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
-    ref_items = reference_agent.process_references(references) if references else ""
-    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
-    # already-assembled body into real \cite{refN} cross-references to the
-    # \bibitem{refN} keys process_references just assigned (1-indexed, in
-    # extraction order) -- out-of-range markers are left untouched rather
-    # than risk an undefined-reference compile error.
-    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
+    ref_items, body = _build_ref_items_and_body(references, body, reference_context)
     safe_title = _escape_latex(title)
     author_block = _parse_authors_generic(authors, sections, author_elements)
 
@@ -1574,9 +2353,9 @@ def _fill_springer(title, authors, sections, sections_by_type, image_filenames, 
 """
 
 
-def _fill_acm(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
+def _fill_acm(title, authors, sections, sections_by_type, image_filenames, author_elements=None, reference_context=None):
     abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
-    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
+    keywords = _normalize_keywords(_escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
     figures = sections_by_type.get("figures", [])
@@ -1584,13 +2363,7 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames, autho
     algorithms = [s for s in sections if s["type"] in ["algorithm", "code block"]]
 
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
-    ref_items = reference_agent.process_references(references) if references else ""
-    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
-    # already-assembled body into real \cite{refN} cross-references to the
-    # \bibitem{refN} keys process_references just assigned (1-indexed, in
-    # extraction order) -- out-of-range markers are left untouched rather
-    # than risk an undefined-reference compile error.
-    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
+    ref_items, body = _build_ref_items_and_body(references, body, reference_context)
     safe_title = _escape_latex(title)
     author_block = _parse_authors_standard(authors, sections, author_elements)
 
@@ -1620,9 +2393,9 @@ def _fill_acm(title, authors, sections, sections_by_type, image_filenames, autho
 """
 
 
-def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
+def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, author_elements=None, reference_context=None):
     abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
-    keywords = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", ""))))
+    keywords = _normalize_keywords(_escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("keywords", {}).get("content", "")))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
     tables = sections_by_type.get("tables", [])
@@ -1632,13 +2405,7 @@ def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, 
 
     kw_formatted = _format_keywords_elsevier(keywords) if keywords else ""
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms)
-    ref_items = reference_agent.process_references(references) if references else ""
-    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
-    # already-assembled body into real \cite{refN} cross-references to the
-    # \bibitem{refN} keys process_references just assigned (1-indexed, in
-    # extraction order) -- out-of-range markers are left untouched rather
-    # than risk an undefined-reference compile error.
-    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
+    ref_items, body = _build_ref_items_and_body(references, body, reference_context)
     safe_title = _escape_latex(title)
     author_block = _parse_authors_standard(authors, sections, author_elements)
 
@@ -1690,7 +2457,7 @@ def _fill_elsevier(title, authors, sections, sections_by_type, image_filenames, 
 """
 
 
-def _fill_nature(title, authors, sections, sections_by_type, image_filenames, author_elements=None):
+def _fill_nature(title, authors, sections, sections_by_type, image_filenames, author_elements=None, reference_context=None):
     abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(sections_by_type.get("abstract", {}).get("content", ""))))
     acknowledgments = _escape_latex(_strip_latex_wrappers(sections_by_type.get("acknowledgments", {}).get("content", "")))
     references = sections_by_type.get("references", {}).get("content", "")
@@ -1700,13 +2467,7 @@ def _fill_nature(title, authors, sections, sections_by_type, image_filenames, au
     algorithms = [s for s in sections if s["type"] in ["algorithm", "code block"]]
 
     body = _build_body_sections(sections, sections_by_type, image_filenames, tables, figures, equations, algorithms, starred=True)
-    ref_items = reference_agent.process_references(references) if references else ""
-    # Convert numbered inline citation markers ([1], [1,2], [1-3]) in the
-    # already-assembled body into real \cite{refN} cross-references to the
-    # \bibitem{refN} keys process_references just assigned (1-indexed, in
-    # extraction order) -- out-of-range markers are left untouched rather
-    # than risk an undefined-reference compile error.
-    body = citation_generator.linkify_citations(body, ref_items.count("\\bibitem"))
+    ref_items, body = _build_ref_items_and_body(references, body, reference_context)
     safe_title = _escape_latex(title)
     author_block = _parse_authors_standard(authors, sections, author_elements)
 
@@ -1723,6 +2484,12 @@ def _fill_nature(title, authors, sections, sections_by_type, image_filenames, au
 \\usepackage{{booktabs}}
 \\usepackage{{hyperref}}
 \\usepackage{{natbib}}
+% The bibliography assembled below is numeric \\bibitem{{refN}} with no
+% author-year labels, but natbib defaults to author-year and then rejects it
+% outright: "Package natbib Error: Bibliography not compatible with
+% author-year citations" (confirmed directly). Match natbib to what is
+% actually being emitted.
+\\setcitestyle{{numbers}}
 \\usepackage{{geometry}}
 
 \\geometry{{margin=1in}}

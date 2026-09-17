@@ -22,6 +22,43 @@ class TemplateRepository(BaseRepository[Template]):
         )
         return result.scalar_one_or_none()
 
+    async def resolve(self, db: AsyncSession, identifier: str) -> Template | None:
+        """Find the template a client meant by `identifier`, which may be its
+        id, its journal_type, or its display name.
+
+        Clients do not all use the same key: the editor passes whatever is in
+        its ?template= URL parameter, which is a row id for an uploaded
+        template but a journal_type slug for a built-in one. Resolving only
+        by id (as the callers used to) found nothing for a built-in slug like
+        "acm_manuscript", so the selected template's real code never loaded
+        and generation fell through to the stock IEEE default -- every
+        journal produced an IEEE Conference paper.
+
+        journal_type and name are not unique columns, so this deliberately
+        takes the first match rather than erroring on duplicates; built-ins
+        are preferred so a user's copy of a template can never shadow the
+        library one for the same slug.
+        """
+        if not identifier or not str(identifier).strip():
+            return None
+        ident = str(identifier).strip()
+
+        result = await db.execute(select(Template).where(Template.id == ident))
+        row = result.scalars().first()
+        if row:
+            return row
+
+        for column in (Template.journal_type, Template.name):
+            result = await db.execute(
+                select(Template)
+                .where(column == ident)
+                .order_by(Template.is_builtin.desc())
+            )
+            row = result.scalars().first()
+            if row:
+                return row
+        return None
+
     async def get_builtin_templates(self, db: AsyncSession) -> list[Template]:
         """Get all built-in templates."""
         result = await db.execute(

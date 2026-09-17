@@ -1,6 +1,7 @@
 """Equation Agent — Converts extracted equation text into LaTeX math syntax."""
 
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +159,18 @@ class EquationAgent:
         # contain it ("% of degradation rate = (Co-Ct/Co)*100" is a real
         # equation from a real paper), and it destroyed that whole block.
         latex_text_safe = _re_sub_unescaped_percent(latex_text_safe)
+        # Math mode has no paragraphs. A blank line inside \begin{equation}
+        # (or inside the $...$ measuring/resizing arguments below) is a \par,
+        # which TeX rejects with "Missing $ inserted" / "Display math should
+        # end with $$" -- and, because the error leaves math mode open, every
+        # later equation in the document fails too. Extracted equation text
+        # routinely carries leading/trailing newlines (a formula lifted from a
+        # PDF as its own block), and joining those into the \else branch below
+        # produced exactly that blank line -- confirmed on a real run, where a
+        # single equation whose text was "\nd\tau\n" took the whole document
+        # down. Newlines are only whitespace to TeX here, so collapsing them
+        # changes nothing about what is typeset.
+        latex_text_safe = re.sub(r'\s*\n\s*\n\s*', ' ', latex_text_safe).strip()
         math_body_for_measuring = f"$\\displaystyle {latex_text_safe} $"
         math_content = f"\\displaystyle {latex_text_safe}"
         latex_lines = []
@@ -165,7 +178,13 @@ class EquationAgent:
         latex_lines.append("\\makeatletter")
         latex_lines.append(f"\\settowidth{{\\@tempdima}}{{{math_body_for_measuring}}}")
         latex_lines.append("\\ifdim\\@tempdima>\\columnwidth")
-        latex_lines.append(f"\\resizebox{{\\columnwidth}}{{!}}{{{math_content}}}")
+        # \resizebox typesets its content in TEXT mode even here inside
+        # \begin{equation}, so this argument needs its own $...$ exactly like
+        # the \settowidth measurement above -- without it \displaystyle runs
+        # in text mode and the compile dies with "Missing $ inserted". The
+        # \else branch below needs no $: it renders directly in the
+        # equation's own math mode.
+        latex_lines.append(f"\\resizebox{{\\columnwidth}}{{!}}{{${math_content}$}}")
         latex_lines.append("\\else")
         latex_lines.append(math_content)
         latex_lines.append("\\fi")

@@ -61,8 +61,18 @@ Author contributions statement goes here.
 \section*{Competing Interests}
 The authors declare no competing interests.
 
-\bibliographystyle{naturemag}
-\bibliography{references}
+% This template used \bibliographystyle{naturemag}\bibliography{references},
+% but this pipeline has no .bib file to give BibTeX -- it extracts reference
+% TEXT from the user's manuscript and assembles it here. Two things went
+% wrong with the BibTeX form: there is no {{REFERENCES}} slot, so every
+% extracted reference was silently dropped from the document, and natbib
+% (loaded above) validated the author-year \bibstyle written to the .aux
+% against numeric citations and aborted with "Bibliography not compatible
+% with author-year citations". An inline thebibliography, as every other
+% built-in template here uses, resolves both.
+\begin{thebibliography}{00}
+{{REFERENCES}}
+\end{thebibliography}
 
 \end{document}
 """,

@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 import subprocess
 import tempfile
 import shutil
@@ -12,14 +13,77 @@ logger = logging.getLogger(__name__)
 class LatexCompiler:
     """Compiles LaTeX source into PDF using pdflatex + bibtex."""
 
+    # Journal classes this app actually generates documents against. A
+    # local TeX install is only preferred over tectonic when it can already
+    # resolve these offline -- see _local_texlive_is_complete.
+    _TEXLIVE_PROBE_FILES = ("IEEEtran.cls", "elsarticle.cls", "acmart.cls")
+
     def __init__(self):
         self.pdflatex_cmd = self._find_command("pdflatex")
+        self.xelatex_cmd = self._find_command("xelatex")
         self.bibtex_cmd = self._find_command("bibtex")
+        self.kpsewhich_cmd = self._find_command("kpsewhich")
+        # latexmk ships with every TeX Live install and is what Overleaf's
+        # own compile service runs (services/clsi/app/js/LatexRunner.js:
+        # `latexmk -cd -interaction=batchmode -f -pdf`). Preferred over the
+        # hand-rolled pdflatex->bibtex->pdflatex->pdflatex sequence below
+        # because it works out the real number of passes from the .aux/.fdb
+        # state and runs bibtex/biber itself, and because -f keeps going
+        # after an error and still emits whatever PDF it can -- several
+        # documents that died here as "No pages of output" are ones
+        # Overleaf renders, and that flag is most of the difference.
+        self.latexmk_cmd = self._find_command("latexmk")
+
+        # LATEX_ENGINE: auto (default) | texlive | tectonic | xelatex | pdflatex
+        self.engine_preference = (os.getenv("LATEX_ENGINE") or "auto").strip().lower()
+
+        # XeTeX by default so the local path matches tectonic's engine
+        # (tectonic IS XeTeX): same Unicode handling, same font model. Only
+        # an explicit LATEX_ENGINE=pdflatex opts into 8-bit pdflatex, whose
+        # "Unicode character not set up for use with LaTeX" failures are
+        # exactly what the sanitizer's character map exists to paper over.
+        if self.engine_preference == "pdflatex":
+            self.local_engine_cmd = self.pdflatex_cmd
+        else:
+            self.local_engine_cmd = self.xelatex_cmd or self.pdflatex_cmd
+
+        self._texlive_complete: bool | None = None
 
     def _find_command(self, cmd: str) -> str | None:
         """Find the full path to a command."""
         result = shutil.which(cmd)
         return result
+
+    def _local_texlive_is_complete(self) -> bool:
+        """True only when the local TeX tree already carries the journal
+        classes this app targets.
+
+        Presence of xelatex alone is NOT enough: macOS's install.sh sets up
+        BasicTeX, a deliberately minimal distribution that HAS the engine
+        but not IEEEtran/elsarticle/acmart. Preferring it there would trade
+        tectonic's on-demand package fetching for hard missing-.cls errors.
+        A full TeX Live scheme (what install.bat sets up on Windows) passes
+        this probe, and for that machine skipping tectonic avoids paying for
+        a package-fetch safety net the install already provides.
+        """
+        if self._texlive_complete is not None:
+            return self._texlive_complete
+
+        if not self.kpsewhich_cmd or not self.local_engine_cmd:
+            self._texlive_complete = False
+            return False
+        try:
+            result = subprocess.run(
+                [self.kpsewhich_cmd, *self._TEXLIVE_PROBE_FILES],
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=15,
+            )
+            found = len([ln for ln in result.stdout.splitlines() if ln.strip()])
+            self._texlive_complete = found == len(self._TEXLIVE_PROBE_FILES)
+        except Exception as e:
+            logger.warning(f"kpsewhich probe for a complete TeX Live failed: {e}")
+            self._texlive_complete = False
+        return self._texlive_complete
 
     # pdfTeX/XeTeX (and therefore tectonic) can only embed PDF, PNG, JPEG
     # and EPS. Anything else -- TIFF, WMF/EMF, BMP, GIF -- fails with
@@ -102,6 +166,99 @@ class LatexCompiler:
                 )
         return latex_content
 
+    # (marker in the document source, asset directory under
+    # app/journal_templates/assets/). See _stage_template_assets.
+    _TEMPLATE_ASSET_SETS = (
+        ("sn-jnl", "springer"),
+        ("IEEEphot", "ieeephot"),
+        ("gstarticle", "gstarticle"),
+        ("acmart", "acmmanuscript"),
+        ("Revista Proyectos Modulares", "revista"),
+    )
+
+    @staticmethod
+    def _preamble_brace_fault(latex_content: str) -> str | None:
+        """Return a human-readable description if the preamble's braces don't
+        balance, else None.
+
+        TeX cannot diagnose this usefully. An unclosed brace in the preamble
+        makes it scan to end of file looking for the closer, so \\begin{document}
+        never runs, no .aux is ever written, and tectonic reports only
+        'failed to open input file "main.aux"' -- with no file, no line, and no
+        mention of the actual problem (confirmed directly: a document whose
+        preamble ended in a dangling "\\usepackage{" produced exactly that and
+        nothing else, under both -Z continue-on-errors and a strict re-run).
+        Checking it ourselves is the only way to tell the user what is wrong.
+
+        Comment-aware: a '%' comments out the rest of its line, so braces after
+        one must not be counted.
+        """
+        end = latex_content.find("\\begin{document}")
+        if end == -1:
+            return None
+
+        depth = 0
+        offender_line = None
+        for lineno, line in enumerate(latex_content[:end].split("\n"), 1):
+            m = re.search(r'(?<!\\)%', line)
+            code = line[:m.start()] if m else line
+            i = 0
+            while i < len(code):
+                ch = code[i]
+                if ch == "\\":
+                    i += 2
+                    continue
+                if ch == "{":
+                    if depth == 0:
+                        offender_line = (lineno, line)
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                i += 1
+
+        if depth == 0:
+            return None
+        if depth > 0 and offender_line:
+            lineno, line = offender_line
+            return (
+                f"The document preamble has {depth} unclosed '{{' (first opened at line "
+                f"{lineno}: {line.strip()[:90]!r}). LaTeX never reaches \\begin{{document}}, "
+                "so no PDF can be produced. This usually means the preamble was rewritten or "
+                "truncated after it was generated -- reload the template and regenerate rather "
+                "than editing the preamble by hand."
+            )
+        return (
+            f"The document preamble closes {abs(depth)} more '}}' than it opens, so LaTeX "
+            "never reaches \\begin{document}."
+        )
+
+    def _stage_template_assets(self, latex_content: str, work_dir: str):
+        """Copy the class/figure/bibliography files this project ships for
+        built-in journal templates whose publisher class is not in the LaTeX
+        engine's bundle.
+
+        Never overwrites a file already in work_dir: anything the user's own
+        template upload provided (or the project's own generated references)
+        wins over the shipped fallback copy.
+        """
+        assets_root = os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "../journal_templates/assets")
+        )
+        for marker, subdir in self._TEMPLATE_ASSET_SETS:
+            if marker not in latex_content:
+                continue
+            asset_dir = os.path.join(assets_root, subdir)
+            if not os.path.isdir(asset_dir):
+                continue
+            for item in os.listdir(asset_dir):
+                src = os.path.join(asset_dir, item)
+                dst = os.path.join(work_dir, item)
+                if os.path.isfile(src) and not os.path.exists(dst):
+                    try:
+                        shutil.copy2(src, dst)
+                    except Exception as e:
+                        logger.warning(f"Could not stage template asset {item}: {e}")
+
     def _generate_dummy_class(self, cls_name: str, target_dir: str):
         """Write a permissive stand-in .cls when a custom template's real
         class file is missing (e.g. a journal-specific .cls the user's
@@ -167,9 +324,19 @@ class LatexCompiler:
         output_dir: str | None = None,
         image_files: list | None = None,
         template_dir: str | None = None,
+        timeout: int | None = None,
     ) -> dict:
         """
         Compile LaTeX source to PDF.
+
+        timeout: seconds to allow the tectonic subprocess before giving up
+        (default 180 if not given). A real user compile should keep the
+        generous default; a fast validation probe -- see
+        template_analyzer.smoke_test_template -- passes a much shorter one,
+        since it only needs to know pass/fail quickly, not wait out a rare
+        pathological case (an under-filled two-column class's output
+        routine failing to converge was observed directly, taking the full
+        180s every time) to report it.
 
         Returns dict with: success, pdf_path, log, errors
         """
@@ -192,14 +359,53 @@ class LatexCompiler:
                     latex_content = latex_content[doc_match.start():]
 
         # 1. First, check for local Tectonic portable executable, else system tectonic
+        # Cheap structural pre-flight. See _preamble_brace_fault: TeX reports
+        # this particular breakage only as a missing main.aux, which names
+        # neither the file, the line, nor the cause -- so catch it here, where
+        # we can say exactly what is wrong, instead of handing that back.
+        _preamble_fault = self._preamble_brace_fault(latex_content)
+        if _preamble_fault:
+            logger.warning(f"Refusing to compile: {_preamble_fault}")
+            return {
+                "success": False,
+                "pdf_path": None,
+                "log": f"=== Pre-flight check ===\n{_preamble_fault}",
+                "errors": [_preamble_fault],
+            }
+
         backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
         local_tectonic = os.path.join(backend_dir, "tectonic.exe") if os.name == 'nt' else os.path.join(backend_dir, "tectonic")
         tectonic_cmd = local_tectonic if os.path.exists(local_tectonic) else self._find_command("tectonic")
 
+        # Engine choice. tectonic leads by default because it recovers from a
+        # missing .cls/.sty by fetching it, which a minimal TeX install
+        # cannot. That safety net is redundant on a machine whose TeX Live
+        # already resolves the journal classes offline, and it isn't free --
+        # tectonic fetches over HTTP, so a cold package cache costs real time
+        # on every compile until it warms. Prefer the local tree there.
+        if self.engine_preference in ("texlive", "xelatex", "pdflatex"):
+            prefer_local = bool(self.local_engine_cmd)
+            if not prefer_local:
+                logger.warning(
+                    f"LATEX_ENGINE={self.engine_preference} requested but no local "
+                    f"LaTeX engine was found; falling back to tectonic."
+                )
+        elif self.engine_preference == "tectonic":
+            prefer_local = False
+        else:  # auto
+            prefer_local = self._local_texlive_is_complete()
+
+        if prefer_local and self.local_engine_cmd:
+            logger.info(
+                f"Using local LaTeX engine {os.path.basename(self.local_engine_cmd)} "
+                f"(LATEX_ENGINE={self.engine_preference}); skipping tectonic."
+            )
+            tectonic_cmd = None
+
         tectonic_timed_out = False
         if tectonic_cmd:
-            result = self._compile_with_tectonic(tectonic_cmd, latex_content, bibtex_content, output_dir, image_files, template_dir)
-            if not result.get("timed_out") or not self.pdflatex_cmd:
+            result = self._compile_with_tectonic(tectonic_cmd, latex_content, bibtex_content, output_dir, image_files, template_dir, timeout)
+            if not result.get("timed_out") or not self.local_engine_cmd:
                 return result
             # Tectonic fetches LaTeX packages over HTTP on demand rather than
             # using one offline bundle, so it timing out with zero progress
@@ -212,18 +418,35 @@ class LatexCompiler:
             tectonic_timed_out = True
             logger.warning("Tectonic timed out fetching packages over the network; falling back to pdflatex")
 
-        # 2. Fallback to pdflatex
-        if not self.pdflatex_cmd:
+        # 2. Fallback to the local TeX engine (xelatex by default, pdflatex
+        # when that's all that exists or LATEX_ENGINE says so).
+        if not self.local_engine_cmd:
             return {
                 "success": False,
                 "pdf_path": None,
-                "log": "Neither local tectonic, system tectonic, nor pdflatex found. Please run install.bat to download the compiler.",
+                "log": "No LaTeX compiler found: neither tectonic, xelatex, nor pdflatex is installed. Run install.bat (Windows) or install.sh (Mac/Linux) to set one up.",
                 "errors": ["LaTeX compiler command not found"],
             }
 
         # Create a temporary working directory
         work_dir = output_dir or tempfile.mkdtemp(prefix="autolatex_")
         os.makedirs(work_dir, exist_ok=True)
+
+        # Delete any PDF left by a PREVIOUS compile in this directory.
+        # Success is decided further down by "does main.pdf exist" -- which
+        # was safe only while every compile got a fresh mkdtemp. Now that a
+        # project compiles into a persistent workspace (see
+        # project_workspace_dir), a stale main.pdf from an earlier good run
+        # makes the next FAILING run look successful. Caught exactly that
+        # way: two templates whose documents genuinely don't build were
+        # reported as compiling cleanly because the previous run's PDF was
+        # still sitting there.
+        _stale_pdf = os.path.join(work_dir, "main.pdf")
+        if os.path.exists(_stale_pdf):
+            try:
+                os.remove(_stale_pdf)
+            except OSError as _e:
+                logger.warning(f"Could not remove stale {_stale_pdf}: {_e}")
 
         try:
             tex_path = os.path.join(work_dir, "main.tex")
@@ -249,14 +472,20 @@ class LatexCompiler:
                         if item.lower() != "main.tex":
                             shutil.copy2(item_path, os.path.join(work_dir, item))
 
-            # Robust fallback for Springer sn-jnl class if it wasn't provided in the template_dir
-            if "sn-jnl" in latex_content and not os.path.exists(os.path.join(work_dir, "sn-jnl.cls")):
-                springer_assets = os.path.abspath(os.path.join(os.path.dirname(__file__), "../journal_templates/assets/springer"))
-                if os.path.exists(springer_assets):
-                    for item in os.listdir(springer_assets):
-                        item_path = os.path.join(springer_assets, item)
-                        if os.path.isfile(item_path):
-                            shutil.copy2(item_path, os.path.join(work_dir, item))
+            # Built-in journal templates whose document class, sample figures
+            # or sample .bib are not in the LaTeX engine's bundle, and which
+            # this project therefore ships itself (see
+            # app/journal_templates/assets/<dir>/). Each entry is
+            # (marker in the document source, asset directory). The marker is
+            # matched against the source rather than the template id so this
+            # works for an uploaded copy or a user-edited variant of the same
+            # template too, not only the seeded built-in row.
+            #
+            # Shipping the real class is what lets these templates keep their
+            # own \documentclass and front matter instead of being rewritten
+            # onto plain article with shim commands, which changed the page
+            # design the journal actually specifies.
+            self._stage_template_assets(latex_content, work_dir)
 
             # Copy image files to root working directory, converting any
             # format LaTeX can't embed (TIFF/WMF/BMP/...) to PNG and
@@ -331,25 +560,57 @@ class LatexCompiler:
                     if tectonic_timed_out else []
                 )
 
+                if self.latexmk_cmd:
+                    # Overleaf-style single invocation: latexmk works out the
+                    # pass count and runs bibtex/biber itself, and -f keeps
+                    # going after an error to still emit a PDF where possible.
+                    result = self._run_latexmk(work_dir, tex_path)
+                    full_log.append(f"=== latexmk (-f, batchmode) ===\n{result['output']}")
+                    errors.extend(result.get("errors", []))
+                    # Fall through to the retry/missing-.cls handling below
+                    # with whatever latexmk produced; no extra passes needed.
+                    _ran_latexmk = True
+                else:
+                    _ran_latexmk = False
+
                 # First pdflatex pass
-                result = self._run_pdflatex(work_dir, tex_path)
-                full_log.append(f"=== First pdflatex pass ===\n{result['output']}")
-                errors.extend(result.get("errors", []))
+                if not _ran_latexmk:
+                    result = self._run_pdflatex(work_dir, tex_path)
+                    full_log.append(f"=== First pdflatex pass ===\n{result['output']}")
+                    errors.extend(result.get("errors", []))
 
-                # BibTeX pass (if .bib file exists)
-                if bibtex_content and self.bibtex_cmd:
-                    result = self._run_bibtex(work_dir)
-                    full_log.append(f"=== BibTeX pass ===\n{result['output']}")
+                # The 2nd and 3rd passes exist to resolve cross-references and
+                # citations, which is meaningless once the document has already
+                # died on a structural error -- the source is unchanged between
+                # passes, so they only reproduce the identical failure and
+                # triple the wait. Observed directly: three consecutive
+                # "Runaway argument / Emergency stop" blocks in one log.
+                if _ran_latexmk:
+                    pass  # latexmk already ran every pass it needed, incl. bibtex
+                elif not self._is_structurally_fatal(result.get("errors", [])):
+                    # BibTeX pass (if .bib file exists)
+                    if bibtex_content and self.bibtex_cmd:
+                        result = self._run_bibtex(work_dir)
+                        full_log.append(f"=== BibTeX pass ===\n{result['output']}")
 
-                # Second pdflatex pass
-                result = self._run_pdflatex(work_dir, tex_path)
-                full_log.append(f"=== Second pdflatex pass ===\n{result['output']}")
-                errors.extend(result.get("errors", []))
+                    # Second pdflatex pass
+                    result = self._run_pdflatex(work_dir, tex_path)
+                    full_log.append(f"=== Second pdflatex pass ===\n{result['output']}")
+                    errors.extend(result.get("errors", []))
 
-                # Third pdflatex pass (final)
-                result = self._run_pdflatex(work_dir, tex_path)
-                full_log.append(f"=== Third pdflatex pass ===\n{result['output']}")
-                errors.extend(result.get("errors", []))
+                    # Third pdflatex pass (final)
+                    result = self._run_pdflatex(work_dir, tex_path)
+                    full_log.append(f"=== Third pdflatex pass ===\n{result['output']}")
+                    errors.extend(result.get("errors", []))
+                else:
+                    logger.warning(
+                        "Structural LaTeX failure on the first pass; skipping the "
+                        "remaining passes, which would recompile identical source."
+                    )
+                    full_log.append(
+                        "=== Remaining passes skipped: the first pass failed with a "
+                        "structural error and the source has not changed. ==="
+                    )
 
                 # Detect a missing .cls/.sty BEFORE trusting a produced PDF
                 # as real success -- see the identical, directly-confirmed
@@ -403,7 +664,7 @@ class LatexCompiler:
                 "errors": [str(e)],
             }
 
-    def _compile_with_tectonic(self, tectonic_cmd: str, latex_content: str, bibtex_content: str | None, output_dir: str | None, image_files: list[str] | None, template_dir: str | None = None) -> dict:
+    def _compile_with_tectonic(self, tectonic_cmd: str, latex_content: str, bibtex_content: str | None, output_dir: str | None, image_files: list[str] | None, template_dir: str | None = None, timeout: int | None = None) -> dict:
         """Compile using tectonic (single pass, handles bibtex automatically)."""
         work_dir = output_dir or tempfile.mkdtemp(prefix="autolatex_")
         os.makedirs(work_dir, exist_ok=True)
@@ -424,6 +685,16 @@ class LatexCompiler:
                         # Don't overwrite main.tex if it exists in the template
                         if item.lower() != "main.tex":
                             shutil.copy2(item_path, os.path.join(work_dir, item))
+
+            # Ship the class/figure/bib files for built-in templates whose
+            # publisher class isn't in the engine's bundle. This is the path
+            # that actually runs whenever tectonic is installed, so it needs
+            # the same staging the pdflatex branch does -- without it the
+            # missing-.cls recovery further down substitutes a permissive
+            # dummy class, which silently drops every journal-specific
+            # command and fails with a wall of "Undefined control sequence"
+            # plus "Missing \begin{document}" (confirmed directly).
+            self._stage_template_assets(latex_content, work_dir)
 
             # Same conversion pass as the pdflatex path -- see _stage_images.
             # MUST run before main.tex is written: converting e.g. a TIFF to
@@ -508,6 +779,7 @@ class LatexCompiler:
                 # so compile() can fall back to pdflatex instead of just
                 # failing outright when the network looks blocked rather
                 # than merely slow.
+                _effective_timeout = timeout if timeout is not None else 180
                 try:
                     result = subprocess.run(
                         [tectonic_cmd, "-X", "compile", "-Z", "continue-on-errors", "main.tex"],
@@ -515,7 +787,7 @@ class LatexCompiler:
                         text=True,
                         encoding="utf-8",
                         errors="replace",
-                        timeout=180,
+                        timeout=_effective_timeout,
                         cwd=work_dir,
                     )
                 except subprocess.TimeoutExpired:
@@ -523,13 +795,43 @@ class LatexCompiler:
                         "success": False,
                         "pdf_path": None,
                         "timed_out": True,
-                        "log": "Tectonic timed out -- it fetches LaTeX packages over the network on first use, "
-                               "so this usually means a slow or blocked internet connection rather than a document problem.",
-                        "errors": ["Tectonic compilation timed out (likely a network/firewall issue reaching its package server)."],
+                        "log": "Tectonic timed out -- either it's fetching LaTeX packages over a slow/blocked "
+                               "network connection, or (also observed directly) the document's own layout is "
+                               "pathological enough that its column/page-balancing pass never converges.",
+                        "errors": [f"Tectonic compilation timed out after {_effective_timeout}s."],
                     }
 
                 log_output = f"=== Tectonic pass ===\n{result.stdout}\n{result.stderr}"
                 errors = self._extract_errors(result.stderr or result.stdout)
+
+                # "failed to open input file main.aux" on its own is a
+                # SYMPTOM, never the cause: -Z continue-on-errors makes TeX
+                # push past the real fatal error and finish in a state where
+                # it never wrote an .aux, and tectonic's next pass then
+                # reports only the missing .aux. The genuine diagnostic
+                # (e.g. "! File ended while scanning use of \chead" from a
+                # comment that swallowed a closing brace) is nowhere in the
+                # output, which leaves the failure impossible to act on.
+                # Re-run once WITHOUT continue-on-errors, which halts at the
+                # first real error and prints it, and report that instead.
+                if errors and all("main.aux" in e for e in errors):
+                    try:
+                        strict = subprocess.run(
+                            [tectonic_cmd, "-X", "compile", "main.tex"],
+                            capture_output=True, text=True, encoding="utf-8",
+                            errors="replace", timeout=_effective_timeout, cwd=work_dir,
+                        )
+                        strict_errors = self._extract_errors(strict.stderr or strict.stdout)
+                        strict_errors = [e for e in strict_errors if "main.aux" not in e]
+                        if strict_errors:
+                            errors = strict_errors
+                            log_output += (
+                                "\n=== Strict pass (re-run to surface the real error behind "
+                                "the missing main.aux) ===\n"
+                                f"{strict.stdout}\n{strict.stderr}"
+                            )
+                    except subprocess.TimeoutExpired:
+                        logger.warning("Strict re-run for main.aux diagnosis timed out; keeping original error.")
 
                 # Check for a missing .cls/.sty BEFORE trusting a produced
                 # PDF as real success. -Z continue-on-errors means tectonic
@@ -565,11 +867,12 @@ class LatexCompiler:
             return {"success": False, "pdf_path": None, "log": str(e), "errors": [str(e)]}
             
     def _run_pdflatex(self, work_dir: str, tex_path: str) -> dict:
-        """Run a single pdflatex pass."""
+        """Run a single pass of the local TeX engine (xelatex unless
+        pdflatex is all that's available, or LATEX_ENGINE asked for it)."""
         try:
             result = subprocess.run(
                 [
-                    self.pdflatex_cmd,
+                    self.local_engine_cmd,
                     "-interaction=nonstopmode",
                     "-output-directory", work_dir,
                     tex_path,
@@ -592,6 +895,55 @@ class LatexCompiler:
         except Exception as e:
             return {"success": False, "output": str(e), "errors": [str(e)]}
 
+    def _run_latexmk(self, work_dir: str, tex_path: str) -> dict:
+        """Run latexmk over the document, mirroring the flags Overleaf's own
+        compile service uses (services/clsi/app/js/LatexRunner.js).
+
+        -f is the important one: keep going after an error and still write
+        whatever PDF is possible, instead of stopping with "No pages of
+        output". -interaction=batchmode never prompts. latexmk decides the
+        pass count and runs bibtex/biber itself, so the manual
+        pdflatex->bibtex->pdflatex->pdflatex sequence isn't needed on this
+        path. The engine flag follows the same xelatex-by-default choice
+        the rest of this class makes, so behaviour matches the tectonic
+        path (tectonic IS XeTeX).
+        """
+        engine_flag = "-pdf" if self.local_engine_cmd == self.pdflatex_cmd else "-pdfxe"
+        try:
+            result = subprocess.run(
+                [
+                    self.latexmk_cmd,
+                    "-cd",
+                    engine_flag,
+                    "-interaction=batchmode",
+                    "-f",
+                    "-outdir=" + work_dir,
+                    tex_path,
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                # Generous vs a single pass: latexmk is doing every pass plus
+                # bibtex inside this one call, not one pass like _run_pdflatex.
+                timeout=300,
+                cwd=work_dir,
+            )
+            combined = (result.stdout or "") + "\n" + (result.stderr or "")
+            return {
+                # latexmk exits non-zero whenever any pass reported an error,
+                # even with -f and even when it still produced a usable PDF --
+                # so returncode alone must NOT decide success here. The caller
+                # checks for main.pdf on disk, same as the tectonic path.
+                "success": result.returncode == 0,
+                "output": combined[-3000:] if len(combined) > 3000 else combined,
+                "errors": self._extract_errors(combined),
+            }
+        except subprocess.TimeoutExpired:
+            return {"success": False, "output": "latexmk timed out", "errors": ["Timeout"]}
+        except Exception as e:
+            return {"success": False, "output": str(e), "errors": [str(e)]}
+
     def _run_bibtex(self, work_dir: str) -> dict:
         """Run bibtex."""
         try:
@@ -611,12 +963,199 @@ class LatexCompiler:
         except Exception as e:
             return {"success": False, "output": str(e)}
 
+    # Failures that mean the source itself is malformed, so recompiling the
+    # same file cannot succeed. A missing .cls/.sty is deliberately NOT here:
+    # that one IS retryable, via the dummy-class generation above.
+    _STRUCTURAL_FATAL_MARKERS = (
+        "runaway argument",
+        "file ended while scanning",
+        "emergency stop",
+        "missing \\end",
+        "\\begin{document} ended",
+        "too many }",
+        "missing } inserted",
+    )
+
+    def _is_structurally_fatal(self, errors: list[str]) -> bool:
+        """True when the errors indicate malformed source rather than a
+        missing file, i.e. further identical passes are pointless."""
+        blob = "\n".join(errors).lower()
+        return any(marker in blob for marker in self._STRUCTURAL_FATAL_MARKERS)
+
+    @staticmethod
+    def _mask_comments(text: str) -> str:
+        """Blank out '%' comments, preserving length/offsets, so a
+        \\section-like string inside one is never mistaken for a real
+        command. An escaped \\% is not a comment start."""
+        out = list(text)
+        i, n, in_comment = 0, len(text), False
+        while i < n:
+            ch = text[i]
+            if in_comment:
+                if ch == "\n":
+                    in_comment = False
+                else:
+                    out[i] = " "
+            elif ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            elif ch == "%":
+                in_comment = True
+                out[i] = " "
+            i += 1
+        return "".join(out)
+
+    def _top_level_section_spans(self, body: str) -> list[tuple[int, int, str]]:
+        """Find each TOP-LEVEL \\section{...}/\\section*{...} in `body`
+        (environment-nesting depth 0 -- not one buried inside a table,
+        figure, or other block), and return (start, end, heading) spans
+        running from that \\section command to the position just before
+        the next one (or end of body). These are the units fragment
+        isolation is allowed to drop -- never anything before the FIRST
+        one (front matter: title/author/abstract/keywords/maketitle) and
+        never inside \\begin{thebibliography} (references), both handled
+        by the caller stopping candidate spans there.
+        """
+        masked = self._mask_comments(body)
+        depth = 0
+        section_starts: list[int] = []
+        for m in re.finditer(r"\\(begin|end)\{(\w+\*?)\}|\\section\*?\{", masked):
+            if m.group(0).startswith("\\section"):
+                if depth == 0:
+                    section_starts.append(m.start())
+                continue
+            if m.group(1) == "begin":
+                depth += 1
+            else:
+                depth = max(0, depth - 1)
+
+        result: list[tuple[int, int, str]] = []
+        for idx, start in enumerate(section_starts):
+            end = section_starts[idx + 1] if idx + 1 < len(section_starts) else len(body)
+            heading_m = re.match(r"\\section\*?\{([^}]*)\}", body[start:start + 200])
+            heading = heading_m.group(1) if heading_m else "(untitled section)"
+            result.append((start, end, heading))
+        return result
+
+    def compile_with_fragment_isolation(
+        self,
+        latex_content: str,
+        bibtex_content: str | None = None,
+        output_dir: str | None = None,
+        image_files: list | None = None,
+        template_dir: str | None = None,
+        max_rounds: int = 4,
+    ) -> dict:
+        """Compile the document AS-IS first. If it fails with a structural
+        fatal error, bisect over its own top-level body sections -- NEVER
+        swapping to a different template -- to find the smallest section
+        (or run of sections) causing it, drop ONLY that, and recompile so
+        the rest of the user's REAL template still renders.
+
+        Front matter (everything before the first \\section) and the
+        bibliography are never candidates for removal: losing either is
+        worse than no PDF. If no safe drop makes it compile within
+        `max_rounds` attempts, returns the ORIGINAL failure unchanged --
+        this never fabricates a success.
+        """
+        first = self.compile(latex_content, bibtex_content, output_dir, image_files, template_dir)
+        if first.get("success") or not self._is_structurally_fatal(first.get("errors", [])):
+            return first
+
+        doc_m = re.search(r"(\\begin\{document\})([\s\S]*?)(\\end\{document\})", latex_content)
+        if not doc_m:
+            return first
+        pre, body, post = doc_m.group(1), doc_m.group(2), doc_m.group(3)
+
+        spans = self._top_level_section_spans(body)
+        if len(spans) < 1:
+            return first  # nothing but front matter -- can't isolate anything
+
+        # A run of sections starting at or after the bibliography is
+        # references, not body content -- never a drop candidate.
+        bib_m = re.search(r"\\begin\{thebibliography\}|\\bibliography\{", self._mask_comments(body))
+        if bib_m:
+            spans = [s for s in spans if s[0] < bib_m.start()]
+        if not spans:
+            return first
+
+        def build_candidate(drop_lo: int, drop_hi: int) -> str:
+            dropped_headings = [h for s, e, h in spans[drop_lo:drop_hi]]
+            placeholder = (
+                f"\n% [omitted: {len(dropped_headings)} section(s) removed -- "
+                f"caused a fatal LaTeX error: {', '.join(dropped_headings)[:200]}]\n"
+            )
+            start = spans[drop_lo][0]
+            end = spans[drop_hi - 1][1]
+            new_body = body[:start] + placeholder + body[end:]
+            return latex_content[:doc_m.start()] + pre + new_body + post + latex_content[doc_m.end():]
+
+        lo, hi = 0, len(spans)  # candidate range that (may) contain the fault
+        rounds = 0
+        while hi - lo > 1 and rounds < max_rounds:
+            rounds += 1
+            mid = (lo + hi) // 2
+            # Try dropping the SECOND half of the current range; if that
+            # compiles, the fault is in the second half -- narrow there.
+            # If it still fails structurally, the fault is in the first
+            # half (or the second half alone isn't sufficient because
+            # there are two independent faults -- either way, narrowing
+            # to the first half is the safe direction to keep searching).
+            probe = self.compile(
+                build_candidate(mid, hi), bibtex_content, output_dir, image_files, template_dir
+            )
+            if probe.get("success"):
+                lo = mid
+            elif self._is_structurally_fatal(probe.get("errors", [])):
+                hi = mid
+            else:
+                # A different, non-fatal failure than the one we're
+                # hunting -- stop guessing further and report the ORIGINAL
+                # failure rather than risk dropping the wrong section.
+                return first
+
+        final = self.compile(
+            build_candidate(lo, hi), bibtex_content, output_dir, image_files, template_dir
+        )
+        if not final.get("success"):
+            return first  # never fabricate success
+
+        dropped = [h for _, _, h in spans[lo:hi]]
+        final["fragment_isolation"] = {
+            "dropped_sections": dropped,
+            "note": (
+                f"{len(dropped)} section(s) could not be included -- they caused a "
+                f"fatal LaTeX error and were omitted so the rest of the document "
+                f"(your real template, unchanged otherwise) could still compile: "
+                + ", ".join(dropped)
+            ),
+        }
+        logger.warning(f"Fragment isolation dropped section(s) to allow compilation: {dropped}")
+        return final
+
     def _extract_errors(self, log: str) -> list[str]:
-        """Extract error messages from LaTeX log output."""
-        errors = []
+        """Extract error messages from LaTeX log output.
+
+        Two engines, two formats: TeX starts an error line with '!', while
+        tectonic prefixes it 'error:' (lowercase, so neither the '!' test nor
+        the capitalised 'Error' test saw it). Because tectonic runs with
+        -Z continue-on-errors and still writes a main.pdf after a fatal
+        error, missing that form meant a document that died on "Undefined
+        control sequence" reported an EMPTY error list and a produced PDF --
+        i.e. a silently corrupt paper presented as a successful compile.
+        Deduplicated because tectonic repeats each error on every pass.
+        """
+        errors: list[str] = []
         for line in log.split("\n"):
-            if line.startswith("!") or "Error" in line:
-                errors.append(line.strip())
+            s = line.strip()
+            if not s:
+                continue
+            if s.startswith("!") or s.startswith("error:") or "Error" in s:
+                # Tectonic's own epilogue line, not a distinct failure.
+                if "halted on potentially-recoverable error" in s:
+                    continue
+                if s not in errors:
+                    errors.append(s)
         return errors
 
 

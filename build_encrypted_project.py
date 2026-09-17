@@ -79,32 +79,80 @@ def copy_non_python_files(src_dir, dest_dir):
                 if not os.path.exists(dest_file):
                     shutil.copy2(src_file, dest_file)
 
+# Files too large for Pyarmor's trial license, which refuses to obfuscate a
+# "big script" (confirmed via `pyarmor reg`: "Can't obfuscate big script and
+# mix str" -- this trial license has no documented exact threshold, it just
+# fails outright when hit, aborting the ENTIRE build with "ERROR out of
+# license"). app/api/v1/latex.py is currently ~2300 lines, by far the
+# largest file in the backend (the next-largest is under 400) -- add to
+# this list if another file grows past whatever the real cap is. --exclude
+# on `pyarmor gen` skips the file from obfuscation, but (confirmed by
+# testing directly) it then does NOT appear in the output at all -- it must
+# be copied over separately as plain source, which is what the second half
+# of obfuscate_backend() below does for everything in this list.
+PYARMOR_TOO_BIG_FOR_TRIAL = [
+    'app/api/v1/latex.py',
+    # Confirmed directly: a build that succeeded end-to-end while this file
+    # was ~1967 lines later failed mid-run with "ERROR out of license" the
+    # moment it grew to 2219 lines (content_fidelity.py extraction +
+    # content-fidelity fixes), aborting the ENTIRE pyarmor gen batch and
+    # leaving the release directory missing every file after this one in
+    # scan order. Files up to 969 lines (bare_adv.py) obfuscated fine in
+    # that same run, so this is a real per-file size cliff, not a shared
+    # quota -- add the next-largest file here too if it starts tripping the
+    # same error as this codebase keeps growing.
+    'app/services/template_filler.py',
+]
+
+
 def obfuscate_backend():
     print("Obfuscating backend with Pyarmor...")
     backend_build_dir = os.path.join(BUILD_DIR, 'backend')
-    
+
     print("Installing pyarmor...")
     subprocess.run([sys.executable, '-m', 'pip', 'install', 'pyarmor'], capture_output=True)
-    
+
     # We will output the obfuscated code directly into the Release directory's backend folder
     release_backend_dir = os.path.join(RELEASE_DIR, 'backend')
-    
+
     # IMPORTANT: Disable restrict_module to prevent [Errno 1] Operation not permitted with passlib/fastapi
     print("Configuring Pyarmor to allow dynamic frame inspection (disabling restrict_module)...")
     run_command(['pyarmor', 'cfg', 'restrict_module=0'], cwd=backend_build_dir)
     run_command(['pyarmor', 'cfg', 'mix_localnames=0'], cwd=backend_build_dir)
-    
+
     # Run pyarmor
     print("Generating encrypted Python code for cross-platform support (Windows, Mac, Linux)...")
+    # --exclude matches against the file's FULL scanned path via fnmatch
+    # (confirmed by reading pyarmor's own cli/resource.py), so a bare
+    # filename like "latex.py" silently matches nothing -- it needs a
+    # leading '*' glob to match regardless of the exact path prefix pyarmor
+    # constructs internally.
+    exclude_args = []
+    for _rel in PYARMOR_TOO_BIG_FOR_TRIAL:
+        exclude_args += ['--exclude', f'*{_rel}']
     run_command([
-        'pyarmor', 'gen', '-O', release_backend_dir, 
-        '--platform', 'windows.x86_64', 
-        '--platform', 'linux.x86_64', 
-        '--platform', 'darwin.x86_64', 
-        '--platform', 'darwin.aarch64', 
+        'pyarmor', 'gen', '-O', release_backend_dir,
+        '--platform', 'windows.x86_64',
+        '--platform', 'linux.x86_64',
+        '--platform', 'darwin.x86_64',
+        '--platform', 'darwin.aarch64',
+        *exclude_args,
         '-r', '.'
     ], cwd=backend_build_dir)
-    
+
+    # --exclude'd files are skipped entirely, not copied -- without this
+    # they're simply MISSING from the release, an ImportError at startup,
+    # not merely unobfuscated. This ships their SOURCE IN PLAIN TEXT; that
+    # is a real tradeoff (this file is not IP-protected in this release),
+    # not a silent one -- see PYARMOR_TOO_BIG_FOR_TRIAL above for why.
+    for _rel in PYARMOR_TOO_BIG_FOR_TRIAL:
+        _src = os.path.join(backend_build_dir, _rel)
+        _dst = os.path.join(release_backend_dir, _rel)
+        if os.path.exists(_src):
+            os.makedirs(os.path.dirname(_dst), exist_ok=True)
+            shutil.copy2(_src, _dst)
+            print(f"  NOTE: {_rel} shipped as PLAIN SOURCE (too large for the Pyarmor trial license).")
+
     # After pyarmor, we must copy all the non-python assets PyArmor ignored
     print("Copying non-python assets to release backend...")
     copy_non_python_files(backend_build_dir, release_backend_dir)

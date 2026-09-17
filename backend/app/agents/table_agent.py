@@ -71,7 +71,7 @@ class TableAgent:
         raw_caption = table.get('caption', f"Table from page {table.get('page', '?')}")
         # Strip hallucinated prefixes to prevent double-numbering (e.g. "Table I. Table I.")
         import re
-        clean_caption = re.sub(r'^(?:(?i)table[\s.:\-]*[IVXLCDM\d]+[\.\:\-]?\s*)+', '', raw_caption).strip()
+        clean_caption = re.sub(r'^(?:table[\s.:\-]*[IVXLCDM\d]+[\.\:\-]?\s*)+', '', raw_caption, flags=re.IGNORECASE).strip()
         if not clean_caption:
             clean_caption = "Extracted table."
             
