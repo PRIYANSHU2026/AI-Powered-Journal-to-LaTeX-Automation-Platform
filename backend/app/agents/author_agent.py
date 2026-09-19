@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from app.ai.ollama_provider import OllamaProvider
 
 logger = logging.getLogger(__name__)
@@ -166,9 +167,34 @@ Format:
 
         return "\n\n".join(blocks)
 
+    # Single-pass, so a replacement's own backslash/braces are never
+    # re-escaped by a later rule in the same call.
+    _ESCAPES = {
+        "\\": "\\textbackslash{}",
+        "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_",
+        "{": "\\{", "}": "\\}",
+        "~": "\\textasciitilde{}", "^": "\\textasciicircum{}",
+    }
+    _ESCAPE_RE = re.compile(r"[\\&%$#_{}~^]")
+
     def _escape(self, text: str) -> str:
+        """Make extracted author text safe inside a LaTeX command argument.
+
+        Braces were NOT escaped here, and these values come from an LLM
+        parsing messy PDF-extracted author lines -- so a single stray '}' in
+        an affiliation went straight into the preamble. Two distinct real
+        failures, same cause: on IEEEtran it printed as a literal '}' at the
+        end of the author block, and on a template whose preamble opens a
+        group across several lines (Revista's \\chead[C]{...}) it closed that
+        group early, which then made the template's OWN closing brace look
+        stray -- it was escaped to '\\}', leaving \\chead permanently open and
+        the document unable to reach \\begin{document} at all.
+
+        A person's name, institution, email or ORCID never legitimately
+        contains LaTeX markup, so escaping all of it is lossless here.
+        """
         if not text:
             return ""
-        return text.replace("&", "\\&").replace("%", "\\%").replace("$", "\\$").replace("#", "\\#").replace("_", "\\_")
+        return self._ESCAPE_RE.sub(lambda m: self._ESCAPES[m.group(0)], text)
 
 author_agent = AuthorAgent()

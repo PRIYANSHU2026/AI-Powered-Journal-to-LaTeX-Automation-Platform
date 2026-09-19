@@ -863,7 +863,14 @@ def _names_in_single_author_macro(raw_authors: str) -> list[str] | None:
         # "Last, First" split would typically fail (single word, no
         # capitalized surname pattern) far less reliably than this
         # deliberately conservative check requires.
-        candidate_parts = arg.split(",")
+        # An Oxford comma leaves the last segment as "and C. Scholar", and
+        # _NOT_A_NAME_WORD_RE matches "and" -- which rejected the WHOLE list
+        # over that one word, so "A. Author, B. Writer, and C. Scholar" stayed
+        # a single author. Strip a leading conjunction before judging.
+        candidate_parts = [
+            re.sub(r'^\s*(?:and|&)\s+', '', p, flags=re.IGNORECASE)
+            for p in arg.split(",")
+        ]
         if len(candidate_parts) >= 3 and all(
             1 <= len(p.strip().split()) <= 4 and not _NOT_A_NAME_WORD_RE.search(p)
             for p in candidate_parts
@@ -1236,6 +1243,71 @@ _SPRINGER_AUTHOR_CLASSES = ("sn-jnl", "svjour", "llncs")
 _IEEE_AUTHOR_CLASSES = ("ieeetran", "ieeephot")
 
 
+
+_SNJNL_AUTHOR_OK_RE = re.compile(r'\\author\s*\*?\s*\[')
+
+
+def _ensure_snjnl_author_markup(block: str) -> str:
+    """sn-jnl redefines \\author to REQUIRE the \\author*[n]{...} form.
+
+    A plain \\author{A, B and C} -- which _parse_authors_generic falls back to
+    whenever it cannot structure the author list -- does not match that
+    definition, and sn-jnl fails with "Use of \\@authornostar doesn't match
+    its definition" followed by "Too many }'s". The document still limps to a
+    PDF under -f, so this went unnoticed: the built-in Springer template
+    emitted it on every run where authors weren't already structured.
+
+    Rewrites only the plain form; anything already carrying \\author[n] or
+    \\author*[n] is left exactly as it is.
+    """
+    if not block or _SNJNL_AUTHOR_OK_RE.search(block):
+        return block
+    m = re.search(r'\\author\s*\{', block)
+    if not m:
+        return block
+    start = m.end()
+    depth, i = 1, start
+    while i < len(block) and depth:
+        if block[i] == '\\':
+            i += 2
+            continue
+        if block[i] == '{':
+            depth += 1
+        elif block[i] == '}':
+            depth -= 1
+        i += 1
+    if depth:
+        return block
+    arg = block[start:i - 1]
+
+    entries = [e.strip() for e in re.split(r'\s*\\and\s*', arg) if e.strip()] or [arg.strip()]
+    # One entry may still be a comma-separated list of people. Reuse the
+    # deliberately conservative splitter rather than a bare .split(",") --
+    # "Lastname, Firstname" is ONE author, and it refuses to guess when the
+    # segments don't all look like standalone names.
+    if len(entries) == 1:
+        split_names = _names_in_single_author_macro("\\author{" + entries[0] + "}")
+        if split_names and len(split_names) > 1:
+            entries = split_names
+    out = []
+    for n, entry in enumerate(entries, 1):
+        # _split_flattened_author_blob may have attached the affiliation as
+        # "Name \\ \textit{Affiliation}"; sn-jnl wants those separated.
+        parts = re.split(r'\s*\\\\\s*', entry, maxsplit=1)
+        name = parts[0].strip()
+        affil = ""
+        if len(parts) > 1:
+            affil = re.sub(r'^\\textit\{(.*)\}$', r'\1', parts[1].strip())
+        if not name:
+            continue
+        out.append("\\author*[%d]{\\fnm{%s}}" % (n, name))
+        if affil:
+            out.append("\\affil[%d]{\\orgname{%s}}" % (n, affil))
+    if not out:
+        return block
+    return block[:m.start()] + "\n".join(out) + block[i:]
+
+
 def _authors_for_template(
     template_code: str, raw_authors: str, sections: list = None, author_elements: list = None
 ) -> str:
@@ -1259,7 +1331,12 @@ def _authors_for_template(
     m = re.search(r"\\documentclass(?:\[[^\]]*\])?\{([^}]+)\}", template_code or "")
     cls = (m.group(1).strip().lower() if m else "")
     if any(needle in cls for needle in _SPRINGER_AUTHOR_CLASSES):
-        return _parse_authors_generic(raw_authors, sections, author_elements)
+        block = _parse_authors_generic(raw_authors, sections, author_elements)
+        # svjour3/llncs take plain \author{}; only sn-jnl demands the
+        # starred, numbered form -- so this conversion is scoped to it.
+        if "sn-jnl" in cls:
+            block = _ensure_snjnl_author_markup(block)
+        return block
     if any(needle in cls for needle in _IEEE_AUTHOR_CLASSES):
         block = _parse_authors_for_ieee(raw_authors, sections, author_elements)
         # _parse_authors_for_ieee returns the INNER markup
@@ -1771,6 +1848,13 @@ def _fill_with_placeholders(
         author_block = _parse_authors_for_ieee(authors, sections, author_elements)
     else:
         author_block = _parse_authors_generic(authors, sections, author_elements)
+        # Branching on template_type alone is not enough: the built-in
+        # "springer" config ships sn-jnl template code, and sn-jnl rejects the
+        # plain \author{...} that _parse_authors_generic falls back to. Decide
+        # from the class the document ACTUALLY declares.
+        _cls_m = re.search(r"\\documentclass(?:\[[^\]]*\])?\{([^}]+)\}", template_code or "")
+        if _cls_m and "sn-jnl" in _cls_m.group(1).strip().lower():
+            author_block = _ensure_snjnl_author_markup(author_block)
 
     abstract_raw = sections_by_type.get("abstract", {}).get("content", "")
     abstract = _escape_latex(_strip_float_environments(_strip_latex_wrappers(abstract_raw)))

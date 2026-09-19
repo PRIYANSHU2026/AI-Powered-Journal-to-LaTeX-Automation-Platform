@@ -274,8 +274,16 @@ _FATAL_LOG_MARKERS = (
 # command's argument, since a false positive here would close a group early.
 _PREAMBLE_TOP_LEVEL_RE = _re.compile(
     r'^[ \t]*\\(?:author|title|affiliation|usepackage|documentclass'
-    r'|IEEEauthorblockN|begin\{document\})\b'
+    r'|begin\{document\})\b'
 )
+# NOT in the list above, and it must stay out: \IEEEauthorblockN is the
+# opposite of a top-level command -- it exists only INSIDE \author{...}, one
+# per author. Listing it made this repair fire on every valid multi-author
+# IEEEtran block: it saw \author{ still open at the second author's line,
+# "closed" it with an injected '}', and the real closing brace at the end of
+# the block then looked stray and was escaped to '\}'. The result typeset a
+# literal '}' in the preamble and failed with "Missing \begin{document}" --
+# a break this function INTRODUCED into documents that were already correct.
 
 
 def _compiles_cleanly(compiled: dict) -> bool:
@@ -1655,7 +1663,7 @@ async def generate_latex_stream(
             yield f"% Using Intelligent Template Agent Pipeline...\n"
             from app.ai.template_agents import (
                 verify_title_format, verify_author_format, verify_abstract_format,
-                format_section, format_sections_batch,
+                format_section, format_sections_batch, _braces_balanced,
             )
             
             import asyncio
@@ -1702,7 +1710,25 @@ async def generate_latex_stream(
                             "ieee": _author_agent.format_ieee,
                             "springer": _author_agent.format_springer,
                         }[author_family]
-                        formatted_sections_json["authors"] = formatter(extracted)
+                        _block = formatter(extracted)
+                        # Belt and braces. The formatters build balanced
+                        # markup from escaped fields, so this should always
+                        # hold -- but an author block is substituted into the
+                        # PREAMBLE, where one unbalanced brace does not
+                        # degrade the output, it stops LaTeX reaching
+                        # \\begin{document} at all and produces no PDF with
+                        # nothing in the log naming the cause. Keeping the raw
+                        # extracted text costs formatting; shipping a broken
+                        # preamble costs the whole document.
+                        if _braces_balanced(_block):
+                            formatted_sections_json["authors"] = _block
+                        else:
+                            logger.warning(
+                                "Deterministic %s author block came back with "
+                                "unbalanced braces -- keeping the raw author "
+                                "text rather than breaking the preamble.",
+                                author_family,
+                            )
                     yield "✅\n"
                 else:
                     yield "% Verifying Author block layout...\n% "
