@@ -274,8 +274,16 @@ _FATAL_LOG_MARKERS = (
 # command's argument, since a false positive here would close a group early.
 _PREAMBLE_TOP_LEVEL_RE = _re.compile(
     r'^[ \t]*\\(?:author|title|affiliation|usepackage|documentclass'
-    r'|IEEEauthorblockN|begin\{document\})\b'
+    r'|begin\{document\})\b'
 )
+# NOT in the list above, and it must stay out: \IEEEauthorblockN is the
+# opposite of a top-level command -- it exists only INSIDE \author{...}, one
+# per author. Listing it made this repair fire on every valid multi-author
+# IEEEtran block: it saw \author{ still open at the second author's line,
+# "closed" it with an injected '}', and the real closing brace at the end of
+# the block then looked stray and was escaped to '\}'. The result typeset a
+# literal '}' in the preamble and failed with "Missing \begin{document}" --
+# a break this function INTRODUCED into documents that were already correct.
 
 
 def _compiles_cleanly(compiled: dict) -> bool:
@@ -874,8 +882,10 @@ def _sanitize_final_latex(content: str) -> str:
     #     \author{A}\n\affiliation{%\n \institution{X}\n \country{Y}\n\author{B}
     # back into a correctly closed \affiliation before the next \author,
     # which is both compilable and semantically right.
-    _doc_pos = content.find('\\begin{document}')
-    if _doc_pos > 0:
+    def _repair_preamble_braces(content: str) -> str:
+        _doc_pos = content.find('\\begin{document}')
+        if _doc_pos <= 0:
+            return content
         _pre, _rest = content[:_doc_pos], content[_doc_pos:]
         _out_lines: list = []
         _depth = 0
@@ -884,14 +894,18 @@ def _sanitize_final_latex(content: str) -> str:
                 _out_lines.append('}' * _depth)
                 _depth = 0
             _out_lines.append(_line)
-            _m = _re.search(r'(?<!\\)%', _line)
-            _code = _line[:_m.start()] if _m else _line
+            # Comment detection happens INSIDE the escape-aware scan rather
+            # than via a (?<!\\)% lookbehind, which misreads "\\%" (a line
+            # break followed by a comment -- Revista's own header uses it) as
+            # an escaped percent and would then count braces in the comment.
             _i = 0
-            while _i < len(_code):
-                _ch = _code[_i]
+            while _i < len(_line):
+                _ch = _line[_i]
                 if _ch == '\\':
                     _i += 2
                     continue
+                if _ch == '%':
+                    break
                 if _ch == '{':
                     _depth += 1
                 elif _ch == '}':
@@ -901,17 +915,19 @@ def _sanitize_final_latex(content: str) -> str:
         _new_pre = '\n'.join(_out_lines)
         if _depth > 0:
             # Nothing left to close it before -- close it immediately before
-            # \begin{document}, which is still the last point at which
-            # closing it does any good at all.
+            # \begin{document}, the last point at which closing it helps.
             _new_pre = _new_pre + '\n' + '}' * _depth + '\n'
-        if _new_pre != _pre:
-            logger.warning(
-                "Preamble had unclosed '{' groups -- closing them in the "
-                "preamble. Appending them before \\end{document} (the "
-                "document-wide repair) would balance the count while leaving "
-                "\\begin{document} unreachable."
-            )
-            content = _new_pre + _rest
+        if _new_pre == _pre:
+            return content
+        logger.warning(
+            "Preamble had unclosed '{' groups -- closing them in the "
+            "preamble. Appending them before \\end{document} (the "
+            "document-wide repair) would balance the count while leaving "
+            "\\begin{document} unreachable."
+        )
+        return _new_pre + _rest
+
+    content = _repair_preamble_braces(content)
 
     # 3.4 Document-level brace repair. template_filler balances braces per
     # SECTION, but nothing ever checked the fully assembled document, so an
@@ -995,6 +1011,12 @@ def _sanitize_final_latex(content: str) -> str:
             # into "\begin{document} ended by \end{itemize}". Re-balance
             # against the text as it now stands.
             content = _repair_environment_balance(content)
+            # Braces too, for the same reason. A commented-out line takes its
+            # braces with it, and this step runs AFTER the preamble brace repair
+            # above -- so a stray prose line carrying the '}' a group needed (a
+            # reasoning model's "...included within the \title environment.}")
+            # left that group open with nothing left to notice.
+            content = _repair_preamble_braces(content)
 
     # 3.6 A list environment whose body starts before its first \item is
     # "Something's wrong--perhaps a missing \item". Give any such block a
@@ -1616,6 +1638,18 @@ async def generate_latex_stream(
         # The compile gate near the end of this generator rebuilds from
         # these if the AI-formatted document turns out not to compile.
         _original_contents = {_i: _s.get("content", "") for _i, _s in enumerate(formatted_sections)}
+        # Title and authors live OUTSIDE formatted_sections, as top-level
+        # fields, so the snapshot above never covered them -- and the gate's
+        # raw-text rebuild therefore kept whatever the AI had put there. A
+        # reasoning model's malformed author block (\\author[...]{ a & b \\\\ },
+        # observed from deepseek-r1 on Revista) then broke BOTH builds, and the
+        # gate reported "the problem is in the template or the source document,
+        # not the AI output" -- when the AI output was exactly the problem.
+        _original_front = {
+            _k: formatted_sections_json.get(_k)
+            for _k in ("title", "authors")
+            if _k in formatted_sections_json
+        }
         
         # Load Knowledge Graph if it's a custom template
         kg = {}
@@ -1655,7 +1689,7 @@ async def generate_latex_stream(
             yield f"% Using Intelligent Template Agent Pipeline...\n"
             from app.ai.template_agents import (
                 verify_title_format, verify_author_format, verify_abstract_format,
-                format_section, format_sections_batch,
+                format_section, format_sections_batch, _braces_balanced,
             )
             
             import asyncio
@@ -1702,7 +1736,25 @@ async def generate_latex_stream(
                             "ieee": _author_agent.format_ieee,
                             "springer": _author_agent.format_springer,
                         }[author_family]
-                        formatted_sections_json["authors"] = formatter(extracted)
+                        _block = formatter(extracted)
+                        # Belt and braces. The formatters build balanced
+                        # markup from escaped fields, so this should always
+                        # hold -- but an author block is substituted into the
+                        # PREAMBLE, where one unbalanced brace does not
+                        # degrade the output, it stops LaTeX reaching
+                        # \\begin{document} at all and produces no PDF with
+                        # nothing in the log naming the cause. Keeping the raw
+                        # extracted text costs formatting; shipping a broken
+                        # preamble costs the whole document.
+                        if _braces_balanced(_block):
+                            formatted_sections_json["authors"] = _block
+                        else:
+                            logger.warning(
+                                "Deterministic %s author block came back with "
+                                "unbalanced braces -- keeping the raw author "
+                                "text rather than breaking the preamble.",
+                                author_family,
+                            )
                     yield "✅\n"
                 else:
                     yield "% Verifying Author block layout...\n% "
@@ -2199,6 +2251,7 @@ CRITICAL: Output ONLY valid LaTeX code. NO conversational filler (e.g. 'Here is.
             # agent already uses individually when its own output looks
             # unusable -- just applied to all of them at once.
             _raw_sections_json = dict(formatted_sections_json)
+            _raw_sections_json.update(_original_front)
             _raw_sections_json["sections"] = [
                 {**_s, "content": _original_contents.get(_i, _s.get("content", "")), "ai_formatted": False}
                 for _i, _s in enumerate(formatted_sections)

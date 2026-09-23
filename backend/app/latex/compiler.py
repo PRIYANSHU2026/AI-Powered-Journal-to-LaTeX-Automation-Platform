@@ -200,14 +200,18 @@ class LatexCompiler:
         depth = 0
         offender_line = None
         for lineno, line in enumerate(latex_content[:end].split("\n"), 1):
-            m = re.search(r'(?<!\\)%', line)
-            code = line[:m.start()] if m else line
+            # '%' is judged inside the escape-aware scan: a (?<!\\)% lookbehind
+            # misreads "\\\\%" -- a line break, then a comment -- as an escaped
+            # percent, and would count braces inside that comment.
+            code = line
             i = 0
             while i < len(code):
                 ch = code[i]
                 if ch == "\\":
                     i += 2
                     continue
+                if ch == "%":
+                    break
                 if ch == "{":
                     if depth == 0:
                         offender_line = (lineno, line)
@@ -395,6 +399,13 @@ class LatexCompiler:
         else:  # auto
             prefer_local = self._local_texlive_is_complete()
 
+        # Held separately so the local path can still fall back to it below.
+        # Preferring the local engine used to DISCARD tectonic entirely, so a
+        # local toolchain that trips on one document had nothing behind it and
+        # the whole compile failed -- even though tectonic would have built
+        # the same source. Observed on Windows/TeX Live 2026, where latexmk's
+        # xelatex produced no main.xdv at all.
+        tectonic_backup_cmd = tectonic_cmd
         if prefer_local and self.local_engine_cmd:
             logger.info(
                 f"Using local LaTeX engine {os.path.basename(self.local_engine_cmd)} "
@@ -429,7 +440,15 @@ class LatexCompiler:
             }
 
         # Create a temporary working directory
-        work_dir = output_dir or tempfile.mkdtemp(prefix="autolatex_")
+        # ABSOLUTE, always. Callers pass a project workspace that is relative
+        # to the server's CWD (e.g. "./storage/projects/<id>"), and every
+        # engine below runs with cwd=work_dir -- so a relative path is then
+        # resolved a second time, from INSIDE itself, and points at a
+        # directory that does not exist. On Windows it also mixes separators
+        # ("./storage\\projects\\<id>"), which is how it surfaced:
+        # "Latexmk: Error in changing directory to
+        # './storage/projects/<id>'. I must stop".
+        work_dir = os.path.abspath(output_dir or tempfile.mkdtemp(prefix="autolatex_"))
         os.makedirs(work_dir, exist_ok=True)
 
         # Delete any PDF left by a PREVIOUS compile in this directory.
@@ -648,6 +667,23 @@ class LatexCompiler:
                         "errors": errors,
                     }
 
+                if tectonic_backup_cmd and not tectonic_timed_out:
+                    logger.warning(
+                        "Local LaTeX engine produced no PDF; retrying with "
+                        "tectonic before reporting failure."
+                    )
+                    _fallback = self._compile_with_tectonic(
+                        tectonic_backup_cmd, latex_content, bibtex_content,
+                        output_dir, image_files, template_dir, timeout,
+                    )
+                    if _fallback.get("success"):
+                        _fallback["log"] = (
+                            "\n".join(full_log)
+                            + "\n=== Local engine produced no PDF; recovered with tectonic ===\n"
+                            + (_fallback.get("log") or "")
+                        )
+                        return _fallback
+
                 return {
                     "success": False,
                     "pdf_path": None,
@@ -666,7 +702,15 @@ class LatexCompiler:
 
     def _compile_with_tectonic(self, tectonic_cmd: str, latex_content: str, bibtex_content: str | None, output_dir: str | None, image_files: list[str] | None, template_dir: str | None = None, timeout: int | None = None) -> dict:
         """Compile using tectonic (single pass, handles bibtex automatically)."""
-        work_dir = output_dir or tempfile.mkdtemp(prefix="autolatex_")
+        # ABSOLUTE, always. Callers pass a project workspace that is relative
+        # to the server's CWD (e.g. "./storage/projects/<id>"), and every
+        # engine below runs with cwd=work_dir -- so a relative path is then
+        # resolved a second time, from INSIDE itself, and points at a
+        # directory that does not exist. On Windows it also mixes separators
+        # ("./storage\\projects\\<id>"), which is how it surfaced:
+        # "Latexmk: Error in changing directory to
+        # './storage/projects/<id>'. I must stop".
+        work_dir = os.path.abspath(output_dir or tempfile.mkdtemp(prefix="autolatex_"))
         os.makedirs(work_dir, exist_ok=True)
         
         try:
@@ -874,8 +918,10 @@ class LatexCompiler:
                 [
                     self.local_engine_cmd,
                     "-interaction=nonstopmode",
-                    "-output-directory", work_dir,
-                    tex_path,
+                    # Same reasoning as _run_latexmk: this runs with
+                    # cwd=work_dir, so both of these must be relative to it.
+                    "-output-directory", ".",
+                    os.path.basename(tex_path),
                 ],
                 capture_output=True,
                 text=True,
@@ -885,6 +931,9 @@ class LatexCompiler:
                 cwd=work_dir,
             )
             errors = self._extract_errors(result.stdout)
+            for _e in self._read_tex_log_errors(work_dir):
+                if _e not in errors:
+                    errors.append(_e)
             return {
                 "success": result.returncode == 0,
                 "output": result.stdout[-3000:] if len(result.stdout) > 3000 else result.stdout,
@@ -917,8 +966,14 @@ class LatexCompiler:
                     engine_flag,
                     "-interaction=batchmode",
                     "-f",
-                    "-outdir=" + work_dir,
-                    tex_path,
+                    # cwd IS work_dir (below), so the job is addressed by
+                    # BASENAME and the output directory is ".". Passing the
+                    # caller's path for either one re-resolves it relative to
+                    # work_dir itself -- the directory-not-found failure this
+                    # replaced. Basenames are also separator-agnostic, so
+                    # nothing here depends on the host's path style.
+                    "-outdir=.",
+                    os.path.basename(tex_path),
                 ],
                 capture_output=True,
                 text=True,
@@ -930,6 +985,9 @@ class LatexCompiler:
                 cwd=work_dir,
             )
             combined = (result.stdout or "") + "\n" + (result.stderr or "")
+            log_errors = self._read_tex_log_errors(work_dir)
+            if log_errors:
+                combined += "\n=== main.log ===\n" + "\n".join(log_errors)
             return {
                 # latexmk exits non-zero whenever any pass reported an error,
                 # even with -f and even when it still produced a usable PDF --
@@ -937,12 +995,54 @@ class LatexCompiler:
                 # checks for main.pdf on disk, same as the tectonic path.
                 "success": result.returncode == 0,
                 "output": combined[-3000:] if len(combined) > 3000 else combined,
-                "errors": self._extract_errors(combined),
+                "errors": self._extract_errors(combined) + [
+                    e for e in log_errors if e not in self._extract_errors(combined)
+                ],
             }
         except subprocess.TimeoutExpired:
             return {"success": False, "output": "latexmk timed out", "errors": ["Timeout"]}
         except Exception as e:
             return {"success": False, "output": str(e), "errors": [str(e)]}
+
+
+    @staticmethod
+    def _read_tex_log_errors(work_dir: str) -> list[str]:
+        """Pull the real errors out of main.log.
+
+        With -interaction=batchmode (what latexmk and the pdflatex passes both
+        use) TeX writes essentially nothing to stdout -- every error goes to
+        main.log. Reading only stdout therefore produced an EMPTY error list
+        for a document that had failed outright, so the user saw latexmk's
+        bare "Errors, in force_mode: so I tried finishing targets" with
+        nothing naming the cause, and _compiles_cleanly had nothing to judge.
+        Reported from a Windows TeX Live run where xelatex made no main.xdv.
+
+        TeX writes the offending source line as an "l.<n> ..." line right
+        after the "! ..." message, so both are kept and paired.
+        """
+        log_path = os.path.join(work_dir, "main.log")
+        if not os.path.exists(log_path):
+            return []
+        try:
+            with open(log_path, "r", encoding="utf-8", errors="replace") as fh:
+                lines = fh.read().split("\n")
+        except Exception:
+            return []
+
+        errors: list[str] = []
+        for i, line in enumerate(lines):
+            stripped = line.rstrip()
+            if not stripped.startswith("!"):
+                continue
+            entry = stripped
+            # The source line TeX was reading, if it recorded one.
+            for follow in lines[i + 1:i + 6]:
+                if follow.startswith("l."):
+                    entry += "  " + follow.strip()
+                    break
+            if entry not in errors:
+                errors.append(entry)
+        return errors
 
     def _run_bibtex(self, work_dir: str) -> dict:
         """Run bibtex."""

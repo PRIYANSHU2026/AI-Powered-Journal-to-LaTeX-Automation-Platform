@@ -592,3 +592,93 @@ def test_unparseable_reference_still_returns_none():
     from app.agents.reference_agent import extract_structured_reference
     assert extract_structured_reference("GIS-Based Urban Traffic Simulation by Mesa Framework 7", "ref1") is None
     assert extract_structured_reference("Juan Gonzalez et al. Some scenario paper. 2021.", "ref9") is None
+
+
+# --- Author fields must not smuggle braces into the preamble ------------------
+
+def test_author_escape_covers_braces_and_backslash():
+    """An author block lands in the PREAMBLE: one stray brace there stops
+    LaTeX reaching \\begin{document} at all."""
+    from app.agents.author_agent import author_agent
+    assert author_agent._escape("Institute, Bengaluru, India}") == r"Institute, Bengaluru, India\}"
+    assert author_agent._escape("{x}") == r"\{x\}"
+    assert author_agent._escape("A & B_C 50%") == r"A \& B\_C 50\%"
+    assert author_agent._escape("plain name") == "plain name"
+    # Single pass: a replacement's own braces must not be re-escaped.
+    assert author_agent._escape("a\\b") == r"a\textbackslash{}b"
+
+
+def test_deterministic_author_formatters_stay_balanced_with_hostile_input():
+    from app.agents.author_agent import author_agent
+    from app.ai.template_agents import _braces_balanced
+    hostile = [{"name": "A. Author}", "affiliation": "Uni}} of {Test", "email": "a@b.c}"}]
+    for fmt in (author_agent.format_ieee, author_agent.format_acm, author_agent.format_springer):
+        out = fmt(hostile)
+        assert _braces_balanced(out), f"{fmt.__name__} produced unbalanced braces: {out!r}"
+
+
+def test_stray_close_brace_in_author_does_not_break_a_grouped_preamble():
+    """Reproduces the Revista failure shape: a preamble command whose group
+    spans several lines, with an extra '}' arriving before it closes."""
+    from app.latex.compiler import LatexCompiler
+    src = (
+        "\\documentclass{article}\n"
+        "\\chead[C]{\n  \\begin{tabular}{ll}\n  a & b\n  \\end{tabular}%\n}\n"
+        "\\title{T}\n\\author{A. Author}\n"
+        "\\begin{document}\n\\section{S}\nBody.\n\\end{document}\n"
+    )
+    assert LatexCompiler._preamble_brace_fault(_sanitize_final_latex(src)) is None
+
+
+def test_valid_multi_author_ieee_block_is_left_alone():
+    """\\IEEEauthorblockN lives INSIDE \\author{...}, one per author. Treating
+    it as a top-level preamble command split valid blocks in two."""
+    src = (
+        "\\documentclass{IEEEtran}\n"
+        "\\author{\\IEEEauthorblockN{A. Author}\n"
+        "\\IEEEauthorblockA{\\textit{Dept}}\n"
+        "\\and\n"
+        "\\IEEEauthorblockN{B. Writer}\n"
+        "\\IEEEauthorblockA{\\textit{Dept}}}\n"
+        "\\begin{document}\n\\section{S}\nBody.\n\\end{document}\n"
+    )
+    out = _sanitize_final_latex(src)
+    pre = out[:out.index("\\begin{document}")]
+    assert pre.count("\\author{") == 1
+    assert "\\}" not in pre, "a real closing brace was escaped into a literal"
+    assert pre.count("{") == pre.count("}"), "preamble braces unbalanced after repair"
+    # The \and must still sit INSIDE the single \author group.
+    assert out.index("\\and") < out.index("\\begin{document}")
+    assert "\\IEEEauthorblockN{B. Writer}" in out
+
+
+# --- sn-jnl requires \author*[n]{\fnm{}} ---------------------------------------
+
+def test_snjnl_author_markup_is_enforced():
+    """A plain \\author{} fails sn-jnl with "\\@authornostar doesn't match its
+    definition" -- but only as a non-fatal error, so it shipped unnoticed."""
+    from app.services.template_filler import _ensure_snjnl_author_markup
+    out = _ensure_snjnl_author_markup(r"\author{A. Author, B. Writer, and C. Scholar}")
+    assert out.count(r"\author*[") == 3
+    assert r"\fnm{A. Author}" in out and r"\fnm{C. Scholar}" in out
+    # "Lastname, Firstname" is ONE person, not two.
+    single = _ensure_snjnl_author_markup(r"\author{Tiwari, Priyanshu}")
+    assert single.count(r"\author*[") == 1
+    # Already-correct markup is untouched.
+    good = r"\author*[1]{\fnm{A}}" + "\n" + r"\affil[1]{\orgname{X}}"
+    assert _ensure_snjnl_author_markup(good) == good
+
+
+def test_builtin_springer_emits_snjnl_author_form():
+    out = fill_template(classified=classified(), template_type="springer",
+                        image_filenames=[], custom_template_code=None)
+    if "sn-jnl" in out.split("\n")[0]:
+        assert re.search(r"\\author\*?\[\d+\]\{", out), "plain \\author{} reached sn-jnl"
+
+
+def test_oxford_comma_does_not_defeat_name_splitting():
+    from app.services.template_filler import _names_in_single_author_macro
+    names = _names_in_single_author_macro(r"\author{A. Author, B. Writer, and C. Scholar}")
+    assert names == ["A. Author", "B. Writer", "C. Scholar"]
+    # An institution in the list still means "don't guess".
+    assert _names_in_single_author_macro(r"\author{A. Author, University of Testing, India}") is None
