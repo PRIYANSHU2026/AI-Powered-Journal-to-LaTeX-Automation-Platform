@@ -91,6 +91,140 @@ def _safe_command_arg(text: str) -> str:
     return ' \\\\ '.join(escaped_segments)
 
 
+
+# Commands that may legitimately sit at the TOP LEVEL of a title/author
+# answer. Anything else found outside a brace group is dropped: an unknown
+# command there is at best a formatting macro (\textbf) that typesets in the
+# preamble -- "Missing \begin{document}" -- and at worst prose-embedded LaTeX.
+_TITLE_TOPLEVEL = frozenset({"title", "subtitle", "shorttitle", "titlerunning"})
+_AUTHOR_TOPLEVEL = frozenset({
+    "author", "affiliation", "affil", "address", "email", "ead", "orcid",
+    "inst", "institute", "and", "thanks", "authornote", "authornotemark",
+    "additionalaffiliation", "corref", "cortext", "fnref", "fntext",
+    "IEEEauthorblockN", "IEEEauthorblockA", "correspondingauthor",
+    "authorrunning",
+})
+_ARGLESS_OK = frozenset({"and", "correspondingauthor"})
+_CMD_RE = re.compile(r"\\([A-Za-z@]+)\*?")
+
+
+def _skip_group(text: str, i: int, opener: str, closer: str) -> int:
+    """Index just past the group opened at text[i], or -1 if it never closes.
+    Escape- and comment-aware, so \\} and '%...}' don't end it early."""
+    depth, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "%" and opener == "{":
+            nl = text.find("\n", i)
+            i = n if nl == -1 else nl + 1
+            continue
+        if ch == opener:
+            depth += 1
+        elif ch == closer:
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return -1
+
+
+def _extract_preamble_commands(text: str, allowed: frozenset) -> str:
+    """Keep only whitelisted top-level commands (with their [..]/{..} args).
+
+    Reasoning models reliably wrap the answer in explanation even when told
+    not to -- observed verbatim from deepseek-r1:
+
+        The LaTeX code formatted according to the specified rules is:
+
+        \\title{...}
+        This ensures only the exact content of the title is included ...}
+
+    Every word of that went straight into the PREAMBLE. Prose before
+    \\begin{document} is fatal on its own, and the stray '}' ending that
+    explanation unbalanced the preamble -- which on the Revista CUCEI template
+    surfaced as "1 unclosed '{' (first opened at line 30: '\\chead[C]{')". The
+    validators passed it: braces roughly balanced, and prose contains no
+    forbidden command. Extracting the commands themselves makes the chatter
+    irrelevant instead of trying to recognise every phrasing of it.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "%":
+            nl = text.find("\n", i)
+            i = n if nl == -1 else nl + 1
+            continue
+        if ch == "\\" and i + 1 < n and text[i + 1].isalpha():
+            m = _CMD_RE.match(text, i)
+            name, j = m.group(1), m.end()
+            has_arg = False
+            while True:
+                k = j
+                while k < n and text[k] in " \t":
+                    k += 1
+                if k < n and text[k] in "[{":
+                    end = _skip_group(text, k, text[k], "]" if text[k] == "[" else "}")
+                    if end == -1:
+                        # Unclosed argument: keep it so the balance check
+                        # below rejects the answer, rather than silently
+                        # truncating it into something that looks valid.
+                        j, has_arg = n, True
+                        break
+                    j, has_arg = end, has_arg or text[k] == "{"
+                    continue
+                break
+            if name in allowed and (has_arg or name in _ARGLESS_OK):
+                out.append(text[i:j].strip())
+            i = j
+            continue
+        i += 1
+    return "\n".join(out)
+
+
+# Commands an author block may contain INSIDE its arguments -- names,
+# affiliations, contact details, and plain text formatting. Unknown commands
+# are rejected rather than guessed at: deepseek-r1 produced
+# "\textit{\nomails1337@gmail.com}", an email address with a stray backslash,
+# which is an undefined control sequence and a failed build.
+_AUTHOR_INNER_OK = _AUTHOR_TOPLEVEL | frozenset({
+    "textit", "textbf", "emph", "textsc", "textrm", "textsf", "texttt",
+    "textsuperscript", "textsubscript", "mbox", "url", "href", "orcidlink",
+    "small", "footnotesize", "normalsize", "large", "itshape", "bfseries",
+    "upshape", "rmfamily", "sffamily", "ttfamily",
+    "institution", "department", "streetaddress", "city", "state", "country",
+    "postcode", "fnm", "sur", "spfx", "orgname", "orgdiv", "orgaddress",
+    "street", "name", "tabular", "begin", "end", "centering", "newline",
+    "hspace", "vspace", "quad", "qquad", "textendash", "textemdash",
+})
+
+
+def _author_block_sane(text: str) -> bool:
+    """Reject author markup that is balanced but still can't compile.
+
+    Observed from deepseek-r1 on the Revista template:
+
+        \author[Priyanshu Tiwari 1 , ...] {
+            \textit{Priyanshu Tiwari} & Sir M. Visvesvaraya ... \\
+            \textit{Himanshu Tiwari} & 2 , \textit{\nomails1337@gmail.com} \\
+
+    Braces balance, no forbidden environment, so every other check passed it
+    -- yet '&' outside a tabular is a misplaced alignment tab, and
+    \nomails1337 is undefined. (The [..] option is left alone: elsarticle and
+    sn-jnl genuinely take one; only the classes that don't will object.)
+    """
+    code = re.sub(r"(?<!\\)%.*", "", text)
+    for name in re.findall(r"\\([A-Za-z@]+)", code):
+        if name not in _AUTHOR_INNER_OK:
+            return False
+    # '&' is only legal inside a tabular-like environment.
+    outside = re.sub(r"\\begin\{tabular\*?\}[\s\S]*?\\end\{tabular\*?\}", "", code)
+    return re.search(r"(?<!\\)&", outside) is None
+
+
 async def verify_title_format(title: str, kg: dict, model_name: str | None = None) -> str:
     rules = _get_rules(kg).get("heading_styles", "Use standard \\title{}")
     system = f"""You are a LaTeX Title Formatting Agent.
@@ -109,7 +243,10 @@ Return ONLY the exact LaTeX code for the title (e.g. \\title{{My Title}}). Do no
         # a reasoning model's chain-of-thought prose (which can easily have
         # its own, unrelated brace usage) skewing the balance check one way
         # or the other relative to what actually gets returned.
-        cleaned = _clean_latex(response)
+        cleaned = _extract_preamble_commands(_clean_latex(response), _TITLE_TOPLEVEL)
+        if cleaned.count("\\title") != 1:
+            logger.warning("Title agent returned no single \\title{...} command. Falling back to raw text.")
+            return f"\\title{{{_safe_command_arg(title)}}}"
         if _is_hallucinated(cleaned, title):
             logger.warning("Title agent hallucinated. Falling back to raw text.")
             return f"\\title{{{_safe_command_arg(title)}}}"
@@ -144,7 +281,16 @@ Return ONLY the exact LaTeX code (e.g. \\author{{...}} or \\IEEEauthorblockN{{..
         response = await provider.generate(prompt=authors, system_prompt=system, temperature=0.1, max_tokens=max_tokens, num_ctx=num_ctx, model_name=model_name)
         # Clean (incl. stripping any <think> reasoning block) BEFORE the
         # hallucination check -- see verify_title_format for why.
-        cleaned = _clean_latex(response)
+        cleaned = _extract_preamble_commands(_clean_latex(response), _AUTHOR_TOPLEVEL)
+        if "\\author" not in cleaned:
+            logger.warning("Author agent returned no \\author command. Falling back to raw text.")
+            return f"\\author{{{_safe_command_arg(authors)}}}"
+        if not _author_block_sane(cleaned):
+            logger.warning(
+                "Author agent returned markup that cannot compile (an '&' outside a "
+                "tabular, or an unknown command). Falling back to raw text."
+            )
+            return f"\\author{{{_safe_command_arg(authors)}}}"
         if _is_hallucinated(cleaned, authors):
             logger.warning("Author agent hallucinated. Falling back to raw text.")
             return f"\\author{{{_safe_command_arg(authors)}}}"
@@ -181,6 +327,13 @@ Return ONLY the exact LaTeX code including the abstract environment. Do not incl
         # Clean (incl. stripping any <think> reasoning block) BEFORE the
         # hallucination check -- see verify_title_format for why.
         cleaned = _clean_latex(response)
+        # Same chatter problem as the title/author agents: a reasoning model
+        # returns "Here is the formatted abstract:\n\\begin{abstract}...\\end{abstract}
+        # This keeps it concise." and all of it used to become abstract text.
+        # When the environment is present, keep exactly that span.
+        _ab = re.search(r"\\begin\{abstract\}[\s\S]*\\end\{abstract\}", cleaned)
+        if _ab:
+            cleaned = _ab.group(0)
         if _is_hallucinated(cleaned, abstract):
             logger.warning("Abstract agent hallucinated. Falling back to raw text.")
             return f"\\begin{{abstract}}\n{_escape_latex_text(abstract)}\n\\end{{abstract}}"
@@ -323,6 +476,18 @@ Return ONLY the formatted LaTeX body text. Do not include \\begin{{document}} or
                 "section would be swallowed into it. Falling back to raw text."
             )
             return _escape_latex_text(section_content)
+        if not _math_delims_balanced(cleaned):
+            logger.warning(
+                "Section agent left a $ or $$ unpaired -- math mode would run on "
+                "into the rest of the document. Falling back to raw text."
+            )
+            return _escape_latex_text(section_content)
+        if not _body_structure_safe(cleaned):
+            logger.warning(
+                "Section agent used an environment body text can't (or an \\item "
+                "outside any list). Falling back to raw text for this section."
+            )
+            return _escape_latex_text(section_content)
         return cleaned
     except Exception as e:
         logger.warning(f"Section agent failed: {e}")
@@ -429,6 +594,8 @@ Reproduce each "@@SECTION_n@@" marker EXACTLY as given, alone on its own line, i
                 or _has_forbidden_media_construct(cleaned)
                 or not _media_mentions_preserved(content, cleaned)
                 or not _envs_balanced(cleaned)
+                or not _math_delims_balanced(cleaned)
+                or not _body_structure_safe(cleaned)
             ):
                 results.append(_escape_latex_text(content))
             else:
@@ -565,6 +732,62 @@ def _is_preamble_safe(text: str) -> bool:
 
 
 _ENV_TOKEN_RE = re.compile(r'\\(begin|end)\{(\w+\*?)\}')
+
+
+
+# Environments a reformatted body section may legitimately contain. Anything
+# else is either class-specific (beamer's "block", only defined in slides) or
+# invented outright -- both observed from deepseek-r1, including
+# "\begin{title cmd}", a name with a space in it. Each one is fatal at
+# compile time ("Environment ... undefined"), and until now it cost the AI
+# formatting of the ENTIRE document at the compile gate instead of just the
+# one section that produced it. Figures/tables are policed separately by
+# _has_forbidden_media_construct.
+_BODY_SAFE_ENVS = frozenset({
+    "itemize", "enumerate", "description",
+    "equation", "equation*", "align", "align*", "gather", "gather*",
+    "multline", "multline*", "split", "aligned", "cases", "array",
+    "matrix", "pmatrix", "bmatrix", "vmatrix",
+    "quote", "quotation", "center", "flushleft", "flushright", "verbatim",
+})
+_LIST_ENVS = frozenset({"itemize", "enumerate", "description"})
+_ENV_OR_ITEM_RE = re.compile(r"\\(begin|end)\{([^}]*)\}|\\item\b")
+
+
+def _body_structure_safe(text: str) -> bool:
+    """False if the text uses an environment body text can't, or an \\item
+    outside every list ("Lonely \\item--perhaps a missing list environment")."""
+    code = re.sub(r"(?<!\\)%.*", "", text)
+    list_depth = 0
+    for m in _ENV_OR_ITEM_RE.finditer(code):
+        kind, env = m.group(1), m.group(2)
+        if kind is None:  # \item
+            if list_depth == 0:
+                return False
+            continue
+        if env not in _BODY_SAFE_ENVS:
+            return False
+        if env in _LIST_ENVS:
+            list_depth += 1 if kind == "begin" else -1
+            list_depth = max(list_depth, 0)
+    return True
+
+
+def _math_delims_balanced(text: str) -> bool:
+    """True if $$...$$ and $...$ pair up (ignoring escaped \$ and comments).
+
+    An unpaired $$ leaves display math open, and TeX then meets the next blank
+    line inside it: "Missing $ inserted / Display math should end with $$".
+    Confirmed from deepseek-r1 formatting a methods section -- it opened $$
+    for a formula and never closed it. Rejecting the one section keeps every
+    other section's AI formatting; without this the compile gate had to throw
+    away the AI output for the WHOLE document to recover.
+    """
+    code = re.sub(r"(?<!\\)%.*", "", text)
+    code = code.replace("\\$", "")
+    if code.count("$$") % 2:
+        return False
+    return code.replace("$$", "").count("$") % 2 == 0
 
 
 def _envs_balanced(text: str) -> bool:

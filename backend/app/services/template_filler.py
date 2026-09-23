@@ -1141,6 +1141,7 @@ def fill_template(
     Returns:
         Complete LaTeX document as a string
     """
+
     title = classified.get("title", "Untitled Paper")
     authors = classified.get("authors", "Author Name")
     sections = classified.get("sections", [])

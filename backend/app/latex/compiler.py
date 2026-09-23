@@ -200,14 +200,18 @@ class LatexCompiler:
         depth = 0
         offender_line = None
         for lineno, line in enumerate(latex_content[:end].split("\n"), 1):
-            m = re.search(r'(?<!\\)%', line)
-            code = line[:m.start()] if m else line
+            # '%' is judged inside the escape-aware scan: a (?<!\\)% lookbehind
+            # misreads "\\\\%" -- a line break, then a comment -- as an escaped
+            # percent, and would count braces inside that comment.
+            code = line
             i = 0
             while i < len(code):
                 ch = code[i]
                 if ch == "\\":
                     i += 2
                     continue
+                if ch == "%":
+                    break
                 if ch == "{":
                     if depth == 0:
                         offender_line = (lineno, line)
