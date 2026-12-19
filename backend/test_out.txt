@@ -1,3 +1,0 @@
-Keys: dict_keys(['id', 'user_id', 'title', 'description', 'status', 'template_id', 'journal_template_id', 'sections_json', 'created_at', 'updated_at', 'documents', 'images'])
-Documents length: 1
-Doc file type: pdf

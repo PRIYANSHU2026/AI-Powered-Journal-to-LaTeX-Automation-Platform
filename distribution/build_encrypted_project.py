@@ -5,7 +5,7 @@ import sys
 import zipfile
 
 # Configuration
-PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD_DIR = os.path.abspath(os.path.join(PROJECT_ROOT, '..', 'Encrypted-Project-Build'))
 RELEASE_DIR = os.path.abspath(os.path.join(PROJECT_ROOT, '..', 'Encrypted-Project-Release'))
 ZIP_NAME = 'Release.zip'
