@@ -14,6 +14,10 @@ Unlike naive LLM wrappers that rewrite an entire paper in a single prompt—ofte
 
 It runs with local open-weight models via **Ollama** by default (preserving manuscript privacy), with optional support for **OpenAI** and **Google Gemini**.
 
+<p align="center">
+  <img src="docs/assets/conversion-demo.gif" alt="AutoLaTeX manuscript-to-LaTeX conversion walkthrough" width="900" />
+</p>
+
 ---
 
 ## Table of Contents
@@ -24,6 +28,7 @@ It runs with local open-weight models via **Ollama** by default (preserving manu
 - [Tech Stack](#tech-stack)
 - [Repository Structure](#repository-structure)
 - [Getting Started](#getting-started)
+- [User Manual](#user-manual)
 - [Configuration](#configuration)
 - [API Overview](#api-overview)
 - [Testing & Linting](#testing--linting)
@@ -64,6 +69,13 @@ It runs with local open-weight models via **Ollama** by default (preserving manu
 
 ## Architecture
 
+<p align="center">
+  <img src="docs/assets/architecture.gif" alt="AutoLaTeX local-first working architecture" width="900" />
+</p>
+
+<details>
+<summary>View text-based Mermaid architecture diagram</summary>
+
 ```mermaid
 flowchart LR
     A["Input Manuscript (PDF / DOCX / Scanned)"] --> B["Structural Parsers & OCR"]
@@ -78,6 +90,10 @@ flowchart LR
     H --> I["LaTeX Compiler (tectonic / latexmk / xelatex)"]
     I --> J["Interactive PDF Preview & Export (PDF / TEX / ZIP / BIB)"]
 ```
+
+</details>
+
+> The animations above are reproducibly generated from `scripts/generate_gifs/build_all.py` (uses `Pillow`, `numpy`, and `imageio`; see `docs/assets/architecture-preview.png` for a static poster).
 
 ---
 
@@ -234,6 +250,130 @@ make frontend
 ```
 
 Open the URL printed by Vite (typically `http://localhost:5173`), register a local account, complete the **Setup Wizard** if using Ollama, upload a manuscript (`.pdf`/`.docx`), review extracted sections, choose a journal template, generate LaTeX, edit, and compile to PDF.
+
+---
+
+## User Manual
+
+A complete, illustrated **10-step visual guide** from uploading a draft manuscript to exporting a compiled, journal-ready LaTeX package.
+
+| Step | Section | Step | Section |
+| --- | --- | --- | --- |
+| 1 | [The Dashboard](#1-the-dashboard-dashboard) | 6 | [LaTeX Editor Workspace](#6-latex-editor-workspace-editor) |
+| 2 | [Upload Center](#2-upload-center-upload) | 7 | [Compilation & AI Assistant](#7-compilation-logs--the-ai-assistant-editor) |
+| 3 | [Document Blueprint & AI Status](#3-review--classification--document-blueprint--ai-status) | 8 | [PDF Preview & Export](#8-pdf-preview--submission-export-preview) |
+| 4 | [Section Editing & AI Enhancement](#4-review--classification--section-editing--ai-enhancement) | 9 | [CrossRef & Citation Styles](#9-crossref-integration--citation-styles) |
+| 5 | [Template Library & Manager](#5-template-library--template-manager-templates) | 10 | [Global Settings](#10-global-settings-settings) |
+
+### 1. The Dashboard (`/dashboard`)
+
+Your project command center — a live overview of every manuscript conversion pipeline, quick workflow steps, and recent projects.
+
+<p align="center">
+  <img src="docs/assets/user-manual/01-dashboard.jpg" alt="Section 1: The Dashboard overview with navigation sidebar, project stats, and workflow shortcuts" width="880" />
+</p>
+
+- **What it does:** Spins up isolated project workspaces (auto-named on first upload), displays color-coded status badges (**Compiled**, **Processing**, **Failed**), supports one-click resume (restoring unsaved LaTeX edits), and provides sidebar navigation across **Dashboard**, **Upload Center**, **Templates**, **Journal Library**, **LaTeX Editor**, **PDF Preview**, **History**, **Saved Projects**, **Settings**, **Light/Dark Mode**, and **Logout**.
+- **Key controls:** **`+ New LaTeX Project`** (creates workspace and opens Upload Center), **Open / Resume** (returns to Editor or Review), and **Delete** (trash icon to remove a project permanently).
+
+### 2. Upload Center (`/upload`)
+
+The intake engine where raw manuscripts and separate figure assets are ingested and prepared for structural parsing.
+
+<p align="center">
+  <img src="docs/assets/user-manual/02-upload-center.jpg" alt="Section 2: Upload Center supporting drag-and-drop multi-format batch upload and template quick-select" width="880" />
+</p>
+
+- **What it does:** Supports drag-and-drop or file-picker batch uploads up to **100 MB** across `.pdf`, `.docx`, `.md`, `.txt`, and images (`.png`, `.jpg`, `.svg`). `.docx` preserves heading metadata best. Automatically extracts text, locates images, detects tables, isolates equations, creates a project named after your primary document, and offers quick target-journal selection (**IEEE**, **Springer**, **ACM**, **Elsevier**, **Nature**).
+- **Key controls:** **Browse Files / Drag-and-Drop**, **`X`** (remove file before processing), **Upload More Files**, and **Review Classification & PDF**.
+
+### 3. Review & Classification — Document Blueprint & AI Status
+
+Before generating LaTeX, AutoLaTeX breaks your manuscript into a structured, inspectable blueprint alongside a live document preview.
+
+<p align="center">
+  <img src="docs/assets/user-manual/03-document-blueprint-ai-status.jpg" alt="Section 3: Review and Classification screen showing Ollama status, Paper Title/Author metadata, and Document Blueprint" width="880" />
+</p>
+
+- **What it does:** Displays **Ollama Connection Status** (active local LLM and OCR/Vision model), the full **Document Blueprint** in reading order with original numbering and nesting preserved, and extracted **`PAPER TITLE`** / **`AUTHORS`** metadata fields fed directly into the LaTeX preamble.
+- **Why it matters:** Verifying the hierarchy, title, and authors here avoids unnecessary re-compiles later. An active Ollama connection unlocks the AI formatting helpers in the next step.
+
+### 4. Review & Classification — Section Editing & AI Enhancement
+
+Inspect and correct automated parsing **before** it turns into LaTeX code.
+
+<p align="center">
+  <img src="docs/assets/user-manual/04-section-editing-ai-enhancement.jpg" alt="Section 4: Editing detected sections, AI Table/List/Format converters, and reviewing extracted equations, tables, and figures" width="880" />
+</p>
+
+- **What it does:** Tags every block (`Abstract`, `Introduction`, `Literature Review`, `Methodology`, etc.) with an editable category dropdown; exposes per-section AI helpers when Ollama is connected (**AI Table Converter**, **AI List Converter**, **AI LaTeX Format Fix**); lists **Detected Equations**, **Detected Tables**, and **Uploaded Images** (included via `\includegraphics`); and supports **Re-extraction** from the original file.
+- **Key controls:** **`+ Add Section`**, **Edit Content** (pencil icon), **AI Action Icons** (table / list / magic wand), **Delete Section** (trash icon), and **Merge Up / Merge Down** where available.
+
+### 5. Template Library & Template Manager (`/templates`)
+
+The formatting engine bridging your verified manuscript structure and publisher-specific LaTeX rules.
+
+<p align="center">
+  <img src="docs/assets/user-manual/05-template-library.jpg" alt="Section 5: Template Manager for uploading custom .zip/.tex/.cls/.sty templates and inspecting the Template Knowledge Graph" width="880" />
+</p>
+
+- **What it does:** Hosts built-in publisher templates alongside custom uploads (`.zip`, `.tex`, `.cls`, `.sty`, `.bst`, `.bib`). Uploaded packages are extracted, analyzed for main `.tex` and `\input{}`/`\include{}` dependencies, and converted into a **Template Knowledge Graph** showing document class, publisher, bibliography/citation style, detected features, required sections, environments, and bundled files.
+- **Key controls:** **`All` / `Built-in` / `Custom`** filters, search bar, **Preview / Knowledge Graph** inspector, and **Select Template**.
+
+### 6. LaTeX Editor Workspace (`/editor`)
+
+The core split-view workspace combining your parsed manuscript sidebar, a Monaco-based LaTeX IDE (plus TipTap/KaTeX visual mode), and live compiled PDF preview.
+
+<p align="center">
+  <img src="docs/assets/user-manual/06-latex-editor-workspace.jpg" alt="Section 6: Split-view LaTeX Editor showing template selection, AI Generate, Compile PDF, Monaco source editor, and live PDF preview" width="880" />
+</p>
+
+- **3-step generation flow:** **(1)** Select your **Journal Template**, **(2)** click **`AI Generate`** (or **`Fill Template`** for fast deterministic injection with zero AI wait), and **(3)** click **`Compile PDF`** once generation finishes.
+- **Key controls:** **`Hide / Show Sources`** (toggles `Sections`/`Template`/`Sources`/`Drafts` sidebar), **`Fill Template`**, **`AI Generate`**, **`Code` / `Visual`** editor toggle, and **`Download .tex`**.
+
+### 7. Compilation, Logs & the AI Assistant (`/editor`)
+
+Compile, inspect errors, and request targeted AI edits—without leaving the Editor.
+
+<p align="center">
+  <img src="docs/assets/user-manual/07-compilation-and-ai-assistant.jpg" alt="Section 7: Compiler logs streaming step-by-step progress, Compile PDF button, and AI Chat Assistant toggle" width="880" />
+</p>
+
+- **What it does:** **Terminal – Compiler Log** streams step-by-step generation progress, validation checks, and raw LaTeX compiler output so you can pinpoint exact failing lines. **`AI Chat`** opens a context-aware copilot that understands your active template and source—supporting targeted edits (e.g., generating a 3-column table), compile-checked anchored diffs, and compiler-error explanations.
+- **Key controls:** **`Compile PDF`**, **`Live preview`**, **`Saved`** sync status, **`AI Chat`** drawer toggle, and expandable **`Terminal – Compiler Log`**.
+
+### 8. PDF Preview & Submission Export (`/preview`)
+
+Final quality assurance, side-by-side comparison, and journal submission packaging.
+
+<p align="center">
+  <img src="docs/assets/user-manual/08-pdf-preview.jpg" alt="Section 8: PDF Preview workspace comparing Uploaded Draft side-by-side with AI Generated compiled PDF and Document Outline" width="880" />
+</p>
+
+- **What it does:** Compares the original **Uploaded Draft** side-by-side against the **AI Generated** compiled PDF, provides a clickable **Document Outline** and **Saved Papers** library, keeps previews synchronized (**`Sync: ON`**), and packages deliverables (**`PDF`**, `.tex`, `.bib`, and full **`ZIP`** bundle with figures). Workspace controls also include **Hide Library**, **Compare Versions**, **Publication Readiness**, and **Simulate Peer Review**.
+- **Key controls:** **Prev / Next** page navigation, **Zoom Out / Zoom In / Fit to Page**, **`Download PDF`**, and **`Download ZIP`**.
+
+### 9. CrossRef Integration & Citation Styles
+
+Standardize references and switch citation formats directly inside the Editor using **CrossRef DOI lookup** and **CSL (`citeproc-py`)**.
+
+<p align="center">
+  <img src="docs/assets/user-manual/09-crossref-and-citation-styles.jpg" alt="Section 9: Citation style dropdown supporting 12 curated CSL styles including IEEE, APA 7th, Nature, ACM, Springer, Elsevier, ACS, and AMA" width="880" />
+</p>
+
+- **What it does:** Supports **12 curated citation styles** (**IEEE**, **APA 7th Edition**, **Nature**, **ACM**, **MLA**, **Chicago (Author-Date)**, **Springer (Author-Date)**, **Springer (Vancouver/Numeric)**, **IOP (Numeric)**, **Elsevier (Harvard)**, **ACS**, and **AMA**), one-click **`Restyle`** without regenerating the full document, and CrossRef metadata enrichment for embedded DOIs.
+- **Tip:** Pick your desired citation style **before** clicking `AI Generate`—or switch anytime using the dropdown + **`Restyle`**. Always verify DOI-less references before submission.
+
+### 10. Global Settings (`/settings`)
+
+Configure workspace appearance, default author profile metadata, and local compiler behavior.
+
+<p align="center">
+  <img src="docs/assets/user-manual/10-global-settings.jpg" alt="Section 10: Global Settings overview covering theme toggle, default author profile, and compiler configuration" width="880" />
+</p>
+
+- **What it does:** Toggles **Light / Dark Mode**, stores a default **Author Profile** (name, affiliation, email), and configures the LaTeX engine (`pdflatex` for standard speed, `xelatex` for Unicode/system fonts—matching `tectonic`'s engine—or `lualatex` for heavy-memory documents).
+- **Config note:** Engine preference can also be controlled via `LATEX_ENGINE` (`auto`, `texlive`, `tectonic`, `xelatex`, or `pdflatex`) in `backend/.env` (see [Configuration](#configuration)).
 
 ---
 
