@@ -60,3 +60,10 @@ htmlcov/
 # Celery
 celerybeat-schedule
 celerybeat.pid
+
+# Scratch / debug artifacts
+backend/scratch/
+backend/static/
+*.py_patch
+*.tex.bak
+422_errors.log
